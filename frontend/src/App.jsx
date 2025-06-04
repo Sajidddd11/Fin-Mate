@@ -17,7 +17,7 @@ import NotFound from './pages/NotFound';
 import Layout from './components/Layout';
 
 // Protected route component
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   
   if (loading) {
@@ -44,7 +44,7 @@ const theme = createTheme({
   },
 });
 
-const AppContent: React.FC = () => {
+const AppContent = () => {
   return (
     <Router>
       <Routes>
@@ -77,7 +77,7 @@ const AppContent: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
+const App = () => {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />

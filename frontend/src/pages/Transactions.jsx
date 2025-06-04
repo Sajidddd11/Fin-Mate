@@ -37,26 +37,6 @@ import { transactionService, accountService } from '../services/api';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 
-interface Transaction {
-  id: string;
-  type: 'income' | 'expense' | 'transfer';
-  amount: number;
-  description: string;
-  category: string;
-  date: string;
-  from_account_id: string | null;
-  to_account_id: string | null;
-  from_account: Account | null;
-  to_account: Account | null;
-  created_at: string;
-}
-
-interface Account {
-  id: string;
-  name: string;
-  type: string;
-}
-
 const transactionCategories = [
   // Income categories
   { value: 'salary', label: 'Salary', type: 'income' },
@@ -81,14 +61,14 @@ const transactionCategories = [
   { value: 'transfer', label: 'Transfer', type: 'transfer' },
 ];
 
-const Transactions: React.FC = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+const Transactions = () => {
+  const [transactions, setTransactions] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+  const [transactionToDelete, setTransactionToDelete] = useState(null);
 
   const validationSchema = Yup.object({
     type: Yup.string()
@@ -101,12 +81,12 @@ const Transactions: React.FC = () => {
     category: Yup.string(),
     date: Yup.date().required('Required'),
     from_account_id: Yup.string().when('type', {
-      is: (val: string) => val === 'expense' || val === 'transfer',
+      is: (val) => val === 'expense' || val === 'transfer',
       then: (schema) => schema.required('From account is required'),
       otherwise: (schema) => schema
     }),
     to_account_id: Yup.string().when('type', {
-      is: (val: string) => val === 'income' || val === 'transfer',
+      is: (val) => val === 'income' || val === 'transfer',
       then: (schema) => schema.required('To account is required'),
       otherwise: (schema) => schema
     })
@@ -126,7 +106,7 @@ const Transactions: React.FC = () => {
     onSubmit: async (values, { resetForm }) => {
       try {
         const transactionData = {
-          type: values.type as 'income' | 'expense' | 'transfer',
+          type: values.type,
           amount: Number(values.amount),
           description: values.description,
           category: values.category,
@@ -142,7 +122,7 @@ const Transactions: React.FC = () => {
         
         handleCloseDialog();
         resetForm();
-      } catch (err: any) {
+      } catch (err) {
         setError(err.response?.data?.message || 'An error occurred');
       }
     },
@@ -157,7 +137,7 @@ const Transactions: React.FC = () => {
     try {
       const data = await accountService.getAccounts();
       setAccounts(data);
-    } catch (err: any) {
+    } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch accounts');
     }
   };
@@ -168,7 +148,7 @@ const Transactions: React.FC = () => {
       const data = await transactionService.getTransactions();
       setTransactions(data);
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch transactions');
     } finally {
       setLoading(false);
@@ -184,7 +164,7 @@ const Transactions: React.FC = () => {
     setOpenDialog(false);
   };
 
-  const handleDeleteClick = (transaction: Transaction) => {
+  const handleDeleteClick = (transaction) => {
     setTransactionToDelete(transaction);
     setDeleteConfirmOpen(true);
   };
@@ -196,24 +176,24 @@ const Transactions: React.FC = () => {
         setTransactions(transactions.filter((t) => t.id !== transactionToDelete.id));
         setDeleteConfirmOpen(false);
         setTransactionToDelete(null);
-      } catch (err: any) {
+      } catch (err) {
         setError(err.response?.data?.message || 'Failed to delete transaction');
       }
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
     }).format(amount);
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const getTransactionTypeIcon = (type: string) => {
+  const getTransactionTypeIcon = (type) => {
     switch (type) {
       case 'income':
         return <IncomeIcon color="success" />;
@@ -365,21 +345,25 @@ const Transactions: React.FC = () => {
               helperText={formik.touched.amount && formik.errors.amount}
             />
 
-            <DatePicker
-              label="Date"
-              value={formik.values.date}
-              onChange={(newValue: Date | null) => {
-                formik.setFieldValue('date', newValue);
-              }}
-              slotProps={{
-                textField: {
-                  margin: 'normal',
-                  fullWidth: true,
-                  error: formik.touched.date && Boolean(formik.errors.date),
-                  helperText: formik.touched.date && (formik.errors.date as string),
-                },
-              }}
-            />
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label="Date"
+                value={formik.values.date}
+                onChange={(newValue) => {
+                  formik.setFieldValue('date', newValue);
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    margin="normal"
+                    required
+                    fullWidth
+                    error={formik.touched.date && Boolean(formik.errors.date)}
+                    helperText={formik.touched.date && formik.errors.date}
+                  />
+                )}
+              />
+            </LocalizationProvider>
 
             {(formik.values.type === 'expense' || formik.values.type === 'transfer') && (
               <FormControl

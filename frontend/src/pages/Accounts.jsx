@@ -23,19 +23,14 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
-import { Delete as DeleteIcon, Edit as EditIcon, Add as AddIcon } from '@mui/icons-material';
+import {
+  Delete as DeleteIcon,
+  Edit as EditIcon,
+  Add as AddIcon,
+} from '@mui/icons-material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { accountService } from '../services/api';
-
-interface Account {
-  id: string;
-  name: string;
-  type: string;
-  balance: number;
-  initial_balance: number;
-  created_at: string;
-}
 
 const accountTypes = [
   { value: 'cash', label: 'Cash' },
@@ -46,15 +41,15 @@ const accountTypes = [
   { value: 'other', label: 'Other' },
 ];
 
-const Accounts: React.FC = () => {
-  const [accounts, setAccounts] = useState<Account[]>([]);
+const Accounts = () => {
+  const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'create' | 'edit'>('create');
-  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [dialogMode, setDialogMode] = useState('create');
+  const [selectedAccount, setSelectedAccount] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
+  const [accountToDelete, setAccountToDelete] = useState(null);
 
   const formik = useFormik({
     initialValues: {
@@ -83,7 +78,7 @@ const Accounts: React.FC = () => {
         }
         handleCloseDialog();
         resetForm();
-      } catch (err: any) {
+      } catch (err) {
         setError(err.response?.data?.message || 'An error occurred');
       }
     },
@@ -99,7 +94,7 @@ const Accounts: React.FC = () => {
       const data = await accountService.getAccounts();
       setAccounts(data);
       setError(null);
-    } catch (err: any) {
+    } catch (err) {
       setError(err.response?.data?.message || 'Failed to fetch accounts');
     } finally {
       setLoading(false);
@@ -112,7 +107,7 @@ const Accounts: React.FC = () => {
     setOpenDialog(true);
   };
 
-  const handleOpenEditDialog = (account: Account) => {
+  const handleOpenEditDialog = (account) => {
     formik.setValues({
       name: account.name,
       type: account.type,
@@ -128,7 +123,7 @@ const Accounts: React.FC = () => {
     setSelectedAccount(null);
   };
 
-  const handleDeleteClick = (account: Account) => {
+  const handleDeleteClick = (account) => {
     setAccountToDelete(account);
     setDeleteConfirmOpen(true);
   };
@@ -140,13 +135,13 @@ const Accounts: React.FC = () => {
         setAccounts(accounts.filter((acc) => acc.id !== accountToDelete.id));
         setDeleteConfirmOpen(false);
         setAccountToDelete(null);
-      } catch (err: any) {
+      } catch (err) {
         setError(err.response?.data?.message || 'Failed to delete account');
       }
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',

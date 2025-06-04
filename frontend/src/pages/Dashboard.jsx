@@ -23,30 +23,11 @@ import {
 } from '@mui/icons-material';
 import { accountService, transactionService } from '../services/api';
 
-interface Account {
-  id: string;
-  name: string;
-  type: string;
-  balance: number;
-  initial_balance: number;
-}
-
-interface Transaction {
-  id: string;
-  type: 'income' | 'expense' | 'transfer';
-  amount: number;
-  description: string;
-  category: string;
-  date: string;
-  from_account: Account | null;
-  to_account: Account | null;
-}
-
-const Dashboard: React.FC = () => {
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+const Dashboard = () => {
+  const [accounts, setAccounts] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -63,7 +44,7 @@ const Dashboard: React.FC = () => {
         setTransactions(transactionsData);
         
         setError(null);
-      } catch (err: any) {
+      } catch (err) {
         setError(err.response?.data?.message || 'Failed to fetch data');
       } finally {
         setLoading(false);
@@ -81,18 +62,18 @@ const Dashboard: React.FC = () => {
     return [...transactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5);
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
     }).format(amount);
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const getTransactionTypeIcon = (type: string) => {
+  const getTransactionTypeIcon = (type) => {
     switch (type) {
       case 'income':
         return <IncomeIcon color="success" />;
