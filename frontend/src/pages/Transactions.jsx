@@ -30,6 +30,7 @@ import {
   ArrowUpward as ExpenseIcon,
   ArrowDownward as IncomeIcon,
   SwapHoriz as TransferIcon,
+  Edit as EditIcon,
 } from '@mui/icons-material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
@@ -69,6 +70,7 @@ const Transactions = () => {
   const [openDialog, setOpenDialog] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState(null);
+  const [editingTransaction, setEditingTransaction] = useState(null);
 
   const validationSchema = Yup.object({
     type: Yup.string()
@@ -115,7 +117,11 @@ const Transactions = () => {
           to_account_id: values.to_account_id || undefined,
         };
 
-        await transactionService.createTransaction(transactionData);
+        if (editingTransaction) {
+          await transactionService.updateTransaction(editingTransaction.id, transactionData);
+        } else {
+          await transactionService.createTransaction(transactionData);
+        }
         
         // Refresh the transactions list
         await fetchTransactions();
@@ -158,10 +164,12 @@ const Transactions = () => {
   const handleOpenCreateDialog = () => {
     formik.resetForm();
     setOpenDialog(true);
+    setEditingTransaction(null);
   };
 
   const handleCloseDialog = () => {
     setOpenDialog(false);
+    setEditingTransaction(null);
   };
 
   const handleDeleteClick = (transaction) => {
@@ -180,6 +188,36 @@ const Transactions = () => {
         setError(err.response?.data?.message || 'Failed to delete transaction');
       }
     }
+  };
+
+  const handleEditClick = (transaction) => {
+    setEditingTransaction(transaction);
+    
+    // Set form values based on transaction type
+    let fromAccountId = '';
+    let toAccountId = '';
+    
+    if (transaction.type === 'expense') {
+      fromAccountId = transaction.from_account ? transaction.from_account.id : '';
+      toAccountId = '';
+    } else if (transaction.type === 'income') {
+      fromAccountId = '';
+      toAccountId = transaction.to_account ? transaction.to_account.id : '';
+    } else if (transaction.type === 'transfer') {
+      fromAccountId = transaction.from_account ? transaction.from_account.id : '';
+      toAccountId = transaction.to_account ? transaction.to_account.id : '';
+    }
+    
+    formik.setValues({
+      type: transaction.type,
+      amount: transaction.amount,
+      description: transaction.description || '',
+      category: transaction.category || '',
+      date: new Date(transaction.date),
+      from_account_id: fromAccountId,
+      to_account_id: toAccountId,
+    });
+    setOpenDialog(true);
   };
 
   const formatCurrency = (amount) => {
@@ -210,6 +248,19 @@ const Transactions = () => {
   const filteredCategories = transactionCategories.filter(
     (cat) => cat.type === formik.values.type || (cat.type === 'transfer' && formik.values.type === 'transfer')
   );
+
+  const handleTypeChange = (e) => {
+    const newType = e.target.value;
+    
+    // Reset account fields based on new type
+    if (newType === 'income') {
+      formik.setFieldValue('from_account_id', '');
+    } else if (newType === 'expense') {
+      formik.setFieldValue('to_account_id', '');
+    }
+    
+    formik.setFieldValue('type', newType);
+  };
 
   return (
     <Box>
@@ -292,6 +343,13 @@ const Transactions = () => {
                     >
                       <DeleteIcon />
                     </IconButton>
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => handleEditClick(transaction)}
+                    >
+                      <EditIcon />
+                    </IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -302,7 +360,7 @@ const Transactions = () => {
 
       {/* Create Transaction Dialog */}
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>Create New Transaction</DialogTitle>
+        <DialogTitle>{editingTransaction ? 'Edit Transaction' : 'Create New Transaction'}</DialogTitle>
         <DialogContent>
           <Box component="form" onSubmit={formik.handleSubmit} sx={{ mt: 1 }}>
             <FormControl
@@ -317,7 +375,7 @@ const Transactions = () => {
                 name="type"
                 value={formik.values.type}
                 label="Transaction Type"
-                onChange={formik.handleChange}
+                onChange={handleTypeChange}
                 onBlur={formik.handleBlur}
               >
                 <MenuItem value="income">Income</MenuItem>
@@ -468,7 +526,7 @@ const Transactions = () => {
             variant="contained"
             disabled={formik.isSubmitting}
           >
-            Create
+            {editingTransaction ? 'Update' : 'Create'}
           </Button>
         </DialogActions>
       </Dialog>

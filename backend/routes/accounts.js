@@ -89,7 +89,7 @@ router.put('/:id', auth, async (req, res) => {
   try {
     const userId = req.user.id;
     const accountId = req.params.id;
-    const { name, type } = req.body;
+    const { name, type, balance } = req.body;
 
     // Check if account exists and belongs to user
     const { data: existingAccount } = await supabase
@@ -106,6 +106,7 @@ router.put('/:id', auth, async (req, res) => {
     const updates = {};
     if (name) updates.name = name;
     if (type) updates.type = type;
+    if (balance !== undefined) updates.balance = balance;
 
     const { data: updatedAccount, error } = await supabase
       .from('accounts')

@@ -84,6 +84,11 @@ export const transactionService = {
     const response = await api.delete(`/transactions/${id}`);
     return response.data;
   },
+  
+  updateTransaction: async (id, transactionData) => {
+    const response = await api.put(`/transactions/${id}`, transactionData);
+    return response.data;
+  },
 };
 
 export default api; 

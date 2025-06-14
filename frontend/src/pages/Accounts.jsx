@@ -56,11 +56,13 @@ const Accounts = () => {
       name: '',
       type: '',
       initial_balance: 0,
+      balance: 0,
     },
     validationSchema: Yup.object({
       name: Yup.string().required('Required'),
       type: Yup.string().required('Required'),
       initial_balance: Yup.number().required('Required'),
+      balance: Yup.number().required('Required'),
     }),
     onSubmit: async (values, { resetForm }) => {
       try {
@@ -71,6 +73,7 @@ const Accounts = () => {
           const updatedAccount = await accountService.updateAccount(selectedAccount.id, {
             name: values.name,
             type: values.type,
+            balance: values.balance,
           });
           setAccounts(
             accounts.map((acc) => (acc.id === updatedAccount.id ? updatedAccount : acc))
@@ -102,7 +105,14 @@ const Accounts = () => {
   };
 
   const handleOpenCreateDialog = () => {
-    formik.resetForm();
+    formik.resetForm({
+      values: {
+        name: '',
+        type: '',
+        initial_balance: 0,
+        balance: 0
+      }
+    });
     setDialogMode('create');
     setOpenDialog(true);
   };
@@ -112,6 +122,7 @@ const Accounts = () => {
       name: account.name,
       type: account.type,
       initial_balance: account.initial_balance,
+      balance: account.balance,
     });
     setSelectedAccount(account);
     setDialogMode('edit');
@@ -192,8 +203,7 @@ const Accounts = () => {
               <TableRow>
                 <TableCell>Name</TableCell>
                 <TableCell>Type</TableCell>
-                <TableCell align="right">Initial Balance</TableCell>
-                <TableCell align="right">Current Balance</TableCell>
+                <TableCell align="right">Balance</TableCell>
                 <TableCell align="center">Actions</TableCell>
               </TableRow>
             </TableHead>
@@ -205,7 +215,6 @@ const Accounts = () => {
                     {accountTypes.find((type) => type.value === account.type)?.label ||
                       account.type}
                   </TableCell>
-                  <TableCell align="right">{formatCurrency(account.initial_balance)}</TableCell>
                   <TableCell align="right">{formatCurrency(account.balance)}</TableCell>
                   <TableCell align="center">
                     <IconButton
@@ -293,6 +302,22 @@ const Accounts = () => {
               error={formik.touched.initial_balance && Boolean(formik.errors.initial_balance)}
               helperText={formik.touched.initial_balance && formik.errors.initial_balance}
               disabled={dialogMode === 'edit'}
+            />
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              id="balance"
+              label="Current Balance"
+              name="balance"
+              type="number"
+              InputProps={{ inputProps: { step: '0.01' } }}
+              value={formik.values.balance}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.balance && Boolean(formik.errors.balance)}
+              helperText={formik.touched.balance && formik.errors.balance}
+              disabled={dialogMode === 'create'}
             />
           </Box>
         </DialogContent>
