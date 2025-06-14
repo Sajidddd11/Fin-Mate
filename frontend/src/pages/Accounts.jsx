@@ -161,14 +161,21 @@ const Accounts = () => {
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Accounts</Typography>
+      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+        <Typography variant="h5" sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>Accounts</Typography>
         <Button
           variant="contained"
           startIcon={<AddIcon />}
           onClick={handleOpenCreateDialog}
+          size="small"
+          sx={{ 
+            borderRadius: 1,
+            textTransform: 'none',
+            fontWeight: 'bold',
+            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+          }}
         >
-          Add Account
+          ADD ACCOUNT
         </Button>
       </Box>
 
@@ -179,57 +186,58 @@ const Accounts = () => {
       )}
 
       {loading ? (
-        <Box display="flex" justifyContent="center" my={4}>
+        <Box display="flex" justifyContent="center" my={3}>
           <CircularProgress />
         </Box>
       ) : accounts.length === 0 ? (
-        <Paper sx={{ p: 3, textAlign: 'center' }}>
-          <Typography variant="body1" color="textSecondary">
+        <Paper sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Typography variant="body1" color="textSecondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
             No accounts found. Create your first account to get started.
           </Typography>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleOpenCreateDialog}
-            sx={{ mt: 2 }}
+            sx={{ mt: 2, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+            size="small"
           >
             Add Account
           </Button>
         </Paper>
       ) : (
-        <TableContainer component={Paper}>
-          <Table>
+        <TableContainer component={Paper} sx={{ overflowX: 'auto', boxShadow: 'none', borderRadius: 0 }}>
+          <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell align="right">Balance</TableCell>
-                <TableCell align="center">Actions</TableCell>
+                <TableCell sx={{ borderBottom: '1px solid rgba(224, 224, 224, 1)', fontWeight: 'bold', fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>Name</TableCell>
+                <TableCell sx={{ borderBottom: '1px solid rgba(224, 224, 224, 1)', fontWeight: 'bold', fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>Type</TableCell>
+                <TableCell align="right" sx={{ borderBottom: '1px solid rgba(224, 224, 224, 1)', fontWeight: 'bold', fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>Balance</TableCell>
+                <TableCell align="center" sx={{ borderBottom: '1px solid rgba(224, 224, 224, 1)', fontWeight: 'bold', fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {accounts.map((account) => (
-                <TableRow key={account.id}>
-                  <TableCell>{account.name}</TableCell>
-                  <TableCell>
+                <TableRow key={account.id} hover>
+                  <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>{account.name}</TableCell>
+                  <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>
                     {accountTypes.find((type) => type.value === account.type)?.label ||
                       account.type}
                   </TableCell>
-                  <TableCell align="right">{formatCurrency(account.balance)}</TableCell>
-                  <TableCell align="center">
+                  <TableCell align="right" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>{formatCurrency(account.balance)}</TableCell>
+                  <TableCell align="center" sx={{ py: { xs: 0.5, sm: 1 }, whiteSpace: 'nowrap' }}>
                     <IconButton
                       size="small"
                       color="primary"
                       onClick={() => handleOpenEditDialog(account)}
                     >
-                      <EditIcon />
+                      <EditIcon fontSize="small" />
                     </IconButton>
                     <IconButton
                       size="small"
                       color="error"
                       onClick={() => handleDeleteClick(account)}
                     >
-                      <DeleteIcon />
+                      <DeleteIcon fontSize="small" />
                     </IconButton>
                   </TableCell>
                 </TableRow>
