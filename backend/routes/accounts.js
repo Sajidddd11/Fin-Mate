@@ -1,178 +1,228 @@
 const express = require('express');
 const router = express.Router();
+const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
-const supabase = require('../config/supabase');
 
-// Get all accounts for a user
+// Get all accounts for the logged-in user
 router.get('/', auth, async (req, res) => {
   try {
-    const userId = req.user.id;
-
-    const { data: accounts, error } = await supabase
+    const { data, error } = await supabase
       .from('accounts')
       .select('*')
-      .eq('user_id', userId);
-
-    if (error) {
-      console.error('Error fetching accounts:', error);
-      return res.status(500).json({ message: 'Error fetching accounts', error });
-    }
-
-    res.json(accounts);
-  } catch (error) {
-    console.error('Get accounts error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+      
+    if (error) throw error;
+    
+    res.json(data);
+  } catch (err) {
+    console.error('Error fetching accounts:', err);
+    res.status(500).json({ message: 'Failed to fetch accounts' });
   }
 });
 
-// Get a single account
+// Get a single account by ID
 router.get('/:id', auth, async (req, res) => {
   try {
-    const userId = req.user.id;
-    const accountId = req.params.id;
-
-    const { data: account, error } = await supabase
+    const { id } = req.params;
+    
+    const { data, error } = await supabase
       .from('accounts')
       .select('*')
-      .eq('id', accountId)
-      .eq('user_id', userId)
+      .eq('id', id)
+      .eq('user_id', req.user.id)
       .single();
-
-    if (error || !account) {
+      
+    if (error) throw error;
+    
+    if (!data) {
       return res.status(404).json({ message: 'Account not found' });
     }
-
-    res.json(account);
-  } catch (error) {
-    console.error('Get account error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    
+    res.json(data);
+  } catch (err) {
+    console.error('Error fetching account:', err);
+    res.status(500).json({ message: 'Failed to fetch account' });
   }
 });
 
 // Create a new account
 router.post('/', auth, async (req, res) => {
   try {
-    const userId = req.user.id;
-    const { name, type, initial_balance } = req.body;
-
-    if (!name || !type || initial_balance === undefined) {
-      return res.status(400).json({ message: 'Name, type, and initial balance are required' });
+    const { name, type, initial_balance, is_bank_account, bank_name, account_number, card_number } = req.body;
+    
+    // Generate a UUID for API key if it's a bank account
+    let api_key = null;
+    if (is_bank_account) {
+      const { data: uuidData } = await supabase.rpc('generate_uuid');
+      api_key = uuidData;
     }
-
-    const { data: newAccount, error } = await supabase
+    
+    const accountData = {
+      user_id: req.user.id,
+      name,
+      type,
+      initial_balance: initial_balance || 0,
+      balance: initial_balance || 0,
+      is_bank_account: is_bank_account || false,
+      bank_name: is_bank_account ? bank_name : null,
+      account_number: is_bank_account ? account_number : null,
+      card_number: is_bank_account && card_number ? card_number : null,
+      api_key
+    };
+    
+    const { data, error } = await supabase
       .from('accounts')
-      .insert([
-        { 
-          name, 
-          type, 
-          balance: initial_balance, 
-          initial_balance, 
-          user_id: userId 
-        }
-      ])
-      .select();
-
-    if (error) {
-      console.error('Error creating account:', error);
-      return res.status(500).json({ message: 'Error creating account', error });
-    }
-
-    res.status(201).json(newAccount[0]);
-  } catch (error) {
-    console.error('Create account error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+      .insert(accountData)
+      .select()
+      .single();
+      
+    if (error) throw error;
+    
+    res.status(201).json(data);
+  } catch (err) {
+    console.error('Error creating account:', err);
+    res.status(500).json({ message: 'Failed to create account' });
   }
 });
 
 // Update an account
 router.put('/:id', auth, async (req, res) => {
   try {
-    const userId = req.user.id;
-    const accountId = req.params.id;
-    const { name, type, balance } = req.body;
-
+    const { id } = req.params;
+    const { name, type, balance, is_bank_account, bank_name, account_number, card_number } = req.body;
+    
     // Check if account exists and belongs to user
-    const { data: existingAccount } = await supabase
+    const { data: existingAccount, error: fetchError } = await supabase
       .from('accounts')
       .select('*')
-      .eq('id', accountId)
-      .eq('user_id', userId)
+      .eq('id', id)
+      .eq('user_id', req.user.id)
       .single();
-
-    if (!existingAccount) {
+      
+    if (fetchError || !existingAccount) {
       return res.status(404).json({ message: 'Account not found' });
     }
-
-    const updates = {};
-    if (name) updates.name = name;
-    if (type) updates.type = type;
-    if (balance !== undefined) updates.balance = balance;
-
-    const { data: updatedAccount, error } = await supabase
-      .from('accounts')
-      .update(updates)
-      .eq('id', accountId)
-      .eq('user_id', userId)
-      .select();
-
-    if (error) {
-      console.error('Error updating account:', error);
-      return res.status(500).json({ message: 'Error updating account', error });
+    
+    // Generate API key if converting to bank account
+    let api_key = existingAccount.api_key;
+    if (is_bank_account && !existingAccount.is_bank_account) {
+      const { data: uuidData } = await supabase.rpc('generate_uuid');
+      api_key = uuidData;
     }
-
-    res.json(updatedAccount[0]);
-  } catch (error) {
-    console.error('Update account error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    
+    const updateData = {
+      name,
+      type,
+      balance,
+      is_bank_account: is_bank_account || false,
+      updated_at: new Date().toISOString(),
+      api_key
+    };
+    
+    // Only include bank fields if it's a bank account
+    if (is_bank_account) {
+      updateData.bank_name = bank_name;
+      updateData.account_number = account_number;
+      updateData.card_number = card_number || null;
+    }
+    
+    const { data, error } = await supabase
+      .from('accounts')
+      .update(updateData)
+      .eq('id', id)
+      .select()
+      .single();
+      
+    if (error) throw error;
+    
+    res.json(data);
+  } catch (err) {
+    console.error('Error updating account:', err);
+    res.status(500).json({ message: 'Failed to update account' });
   }
 });
 
 // Delete an account
 router.delete('/:id', auth, async (req, res) => {
   try {
-    const userId = req.user.id;
-    const accountId = req.params.id;
-
+    const { id } = req.params;
+    
     // Check if account exists and belongs to user
-    const { data: existingAccount } = await supabase
+    const { data: existingAccount, error: fetchError } = await supabase
       .from('accounts')
       .select('*')
-      .eq('id', accountId)
-      .eq('user_id', userId)
+      .eq('id', id)
+      .eq('user_id', req.user.id)
       .single();
-
-    if (!existingAccount) {
+      
+    if (fetchError || !existingAccount) {
       return res.status(404).json({ message: 'Account not found' });
     }
-
-    // Check if there are transactions associated with this account
-    const { data: transactions } = await supabase
+    
+    // Check if account has transactions
+    const { count, error: countError } = await supabase
       .from('transactions')
-      .select('id')
-      .or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`)
-      .limit(1);
-
-    if (transactions && transactions.length > 0) {
-      return res.status(400).json({ 
-        message: 'Cannot delete account with transactions. Delete all transactions first.' 
+      .select('*', { count: 'exact', head: true })
+      .or(`from_account_id.eq.${id},to_account_id.eq.${id}`);
+      
+    if (countError) throw countError;
+    
+    if (count > 0) {
+      return res.status(400).json({
+        message: 'Cannot delete account with transactions. Delete all transactions first.'
       });
     }
-
+    
     const { error } = await supabase
       .from('accounts')
       .delete()
-      .eq('id', accountId)
-      .eq('user_id', userId);
-
-    if (error) {
-      console.error('Error deleting account:', error);
-      return res.status(500).json({ message: 'Error deleting account', error });
-    }
-
+      .eq('id', id);
+      
+    if (error) throw error;
+    
     res.json({ message: 'Account deleted successfully' });
-  } catch (error) {
-    console.error('Delete account error:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+  } catch (err) {
+    console.error('Error deleting account:', err);
+    res.status(500).json({ message: 'Failed to delete account' });
+  }
+});
+
+// Regenerate API key for bank account
+router.post('/:id/regenerate-api-key', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if account exists, belongs to user, and is a bank account
+    const { data: existingAccount, error: fetchError } = await supabase
+      .from('accounts')
+      .select('*')
+      .eq('id', id)
+      .eq('user_id', req.user.id)
+      .eq('is_bank_account', true)
+      .single();
+      
+    if (fetchError || !existingAccount) {
+      return res.status(404).json({ message: 'Bank account not found' });
+    }
+    
+    // Generate new API key
+    const { data: uuidData } = await supabase.rpc('generate_uuid');
+    const api_key = uuidData;
+    
+    const { data, error } = await supabase
+      .from('accounts')
+      .update({ api_key, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+      
+    if (error) throw error;
+    
+    res.json(data);
+  } catch (err) {
+    console.error('Error regenerating API key:', err);
+    res.status(500).json({ message: 'Failed to regenerate API key' });
   }
 });
 

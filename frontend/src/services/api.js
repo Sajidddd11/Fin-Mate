@@ -61,6 +61,11 @@ export const accountService = {
     const response = await api.delete(`/accounts/${id}`);
     return response.data;
   },
+
+  regenerateApiKey: async (id) => {
+    const response = await api.post(`/accounts/${id}/regenerate-api-key`);
+    return response.data;
+  },
 };
 
 // Transaction service
@@ -87,6 +92,24 @@ export const transactionService = {
   
   updateTransaction: async (id, transactionData) => {
     const response = await api.put(`/transactions/${id}`, transactionData);
+    return response.data;
+  },
+};
+
+// Bank synchronization service
+export const bankSyncService = {
+  getBankFormats: async () => {
+    const response = await api.get('/bank-sync/formats');
+    return response.data;
+  },
+  
+  processBankSms: async (apiKey, smsData) => {
+    const response = await api.post(`/bank-sync/process/${apiKey}`, { sms: smsData });
+    return response.data;
+  },
+
+  getAccountByApiKey: async (apiKey) => {
+    const response = await api.get(`/bank-sync/account/${apiKey}`);
     return response.data;
   },
 };

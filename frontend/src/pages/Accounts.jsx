@@ -22,11 +22,18 @@ import {
   IconButton,
   Alert,
   CircularProgress,
+  Switch,
+  FormControlLabel,
+  Divider,
+  Chip,
+  Tooltip,
 } from '@mui/material';
 import {
   Delete as DeleteIcon,
   Edit as EditIcon,
   Add as AddIcon,
+  Sync as SyncIcon,
+  ContentCopy as CopyIcon,
 } from '@mui/icons-material';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
@@ -41,6 +48,10 @@ const accountTypes = [
   { value: 'other', label: 'Other' },
 ];
 
+const bankOptions = [
+  { value: 'brac', label: 'BRAC Bank' },
+];
+
 const Accounts = () => {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +61,8 @@ const Accounts = () => {
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [accountToDelete, setAccountToDelete] = useState(null);
+  const [isBankAccount, setIsBankAccount] = useState(false);
+  const [apiKeyCopied, setApiKeyCopied] = useState(false);
 
   const formik = useFormik({
     initialValues: {
@@ -57,12 +70,26 @@ const Accounts = () => {
       type: '',
       initial_balance: 0,
       balance: 0,
+      is_bank_account: false,
+      bank_name: '',
+      account_number: '',
+      card_number: '',
     },
     validationSchema: Yup.object({
       name: Yup.string().required('Required'),
       type: Yup.string().required('Required'),
       initial_balance: Yup.number().required('Required'),
       balance: Yup.number().required('Required'),
+      is_bank_account: Yup.boolean(),
+      bank_name: Yup.string().when('is_bank_account', {
+        is: true,
+        then: () => Yup.string().required('Bank name is required'),
+      }),
+      account_number: Yup.string().when('is_bank_account', {
+        is: true,
+        then: () => Yup.string().required('Account number is required'),
+      }),
+      card_number: Yup.string(),
     }),
     onSubmit: async (values, { resetForm }) => {
       try {
@@ -74,6 +101,10 @@ const Accounts = () => {
             name: values.name,
             type: values.type,
             balance: values.balance,
+            is_bank_account: values.is_bank_account,
+            bank_name: values.bank_name,
+            account_number: values.account_number,
+            card_number: values.card_number,
           });
           setAccounts(
             accounts.map((acc) => (acc.id === updatedAccount.id ? updatedAccount : acc))
@@ -110,9 +141,14 @@ const Accounts = () => {
         name: '',
         type: '',
         initial_balance: 0,
-        balance: 0
+        balance: 0,
+        is_bank_account: false,
+        bank_name: '',
+        account_number: '',
+        card_number: '',
       }
     });
+    setIsBankAccount(false);
     setDialogMode('create');
     setOpenDialog(true);
   };
@@ -123,7 +159,12 @@ const Accounts = () => {
       type: account.type,
       initial_balance: account.initial_balance,
       balance: account.balance,
+      is_bank_account: account.is_bank_account || false,
+      bank_name: account.bank_name || '',
+      account_number: account.account_number || '',
+      card_number: account.card_number || '',
     });
+    setIsBankAccount(account.is_bank_account || false);
     setSelectedAccount(account);
     setDialogMode('edit');
     setOpenDialog(true);
@@ -132,6 +173,7 @@ const Accounts = () => {
   const handleCloseDialog = () => {
     setOpenDialog(false);
     setSelectedAccount(null);
+    setApiKeyCopied(false);
   };
 
   const handleDeleteClick = (account) => {
@@ -150,6 +192,23 @@ const Accounts = () => {
         setError(err.response?.data?.message || 'Failed to delete account');
       }
     }
+  };
+
+  const handleBankAccountToggle = (event) => {
+    const checked = event.target.checked;
+    setIsBankAccount(checked);
+    formik.setFieldValue('is_bank_account', checked);
+    if (!checked) {
+      formik.setFieldValue('bank_name', '');
+      formik.setFieldValue('account_number', '');
+      formik.setFieldValue('card_number', '');
+    }
+  };
+
+  const copyApiKey = (apiKey) => {
+    navigator.clipboard.writeText(apiKey);
+    setApiKeyCopied(true);
+    setTimeout(() => setApiKeyCopied(false), 2000);
   };
 
   const formatCurrency = (amount) => {
@@ -218,10 +277,27 @@ const Accounts = () => {
             <TableBody>
               {accounts.map((account) => (
                 <TableRow key={account.id} hover>
-                  <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>{account.name}</TableCell>
+                  <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>
+                    {account.name}
+                    {account.is_bank_account && (
+                      <Chip 
+                        icon={<SyncIcon fontSize="small" />} 
+                        label="Synced" 
+                        size="small" 
+                        color="primary" 
+                        variant="outlined"
+                        sx={{ ml: 1, height: '20px', fontSize: '0.65rem' }}
+                      />
+                    )}
+                  </TableCell>
                   <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>
                     {accountTypes.find((type) => type.value === account.type)?.label ||
                       account.type}
+                    {account.bank_name && (
+                      <Typography variant="caption" display="block" color="text.secondary">
+                        {account.bank_name}
+                      </Typography>
+                    )}
                   </TableCell>
                   <TableCell align="right" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, py: { xs: 1, sm: 1.5 }, whiteSpace: 'nowrap' }}>{formatCurrency(account.balance)}</TableCell>
                   <TableCell align="center" sx={{ py: { xs: 0.5, sm: 1 }, whiteSpace: 'nowrap' }}>
@@ -239,6 +315,17 @@ const Accounts = () => {
                     >
                       <DeleteIcon fontSize="small" />
                     </IconButton>
+                    {account.is_bank_account && account.api_key && (
+                      <Tooltip title={apiKeyCopied ? "Copied!" : "Copy API Key"}>
+                        <IconButton
+                          size="small"
+                          color="secondary"
+                          onClick={() => copyApiKey(account.api_key)}
+                        >
+                          <CopyIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -327,6 +414,115 @@ const Accounts = () => {
               helperText={formik.touched.balance && formik.errors.balance}
               disabled={dialogMode === 'create'}
             />
+
+            {/* Bank Account Sync Section */}
+            <Box sx={{ mt: 3, mb: 1 }}>
+              <Divider>
+                <Chip label="Bank Synchronization" />
+              </Divider>
+            </Box>
+
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={isBankAccount}
+                  onChange={handleBankAccountToggle}
+                  name="is_bank_account"
+                />
+              }
+              label="Enable bank account synchronization"
+            />
+
+            {isBankAccount && (
+              <>
+                <FormControl
+                  fullWidth
+                  margin="normal"
+                  error={formik.touched.bank_name && Boolean(formik.errors.bank_name)}
+                >
+                  <InputLabel id="bank-name-label">Bank Name</InputLabel>
+                  <Select
+                    labelId="bank-name-label"
+                    id="bank_name"
+                    name="bank_name"
+                    value={formik.values.bank_name}
+                    label="Bank Name"
+                    onChange={formik.handleChange}
+                    onBlur={formik.handleBlur}
+                  >
+                    {bankOptions.map((bank) => (
+                      <MenuItem key={bank.value} value={bank.value}>
+                        {bank.label}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                  {formik.touched.bank_name && formik.errors.bank_name && (
+                    <Typography variant="caption" color="error">
+                      {formik.errors.bank_name}
+                    </Typography>
+                  )}
+                </FormControl>
+
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="account_number"
+                  label="Account Number"
+                  name="account_number"
+                  value={formik.values.account_number}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.account_number && Boolean(formik.errors.account_number)}
+                  helperText={formik.touched.account_number && formik.errors.account_number}
+                />
+
+                <TextField
+                  margin="normal"
+                  fullWidth
+                  id="card_number"
+                  label="Card Number (Optional)"
+                  name="card_number"
+                  value={formik.values.card_number}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.card_number && Boolean(formik.errors.card_number)}
+                  helperText={formik.touched.card_number && formik.errors.card_number}
+                />
+
+                {dialogMode === 'edit' && selectedAccount?.api_key && (
+                  <Box sx={{ mt: 2, p: 2, bgcolor: 'rgba(0, 0, 0, 0.04)', borderRadius: 1 }}>
+                    <Typography variant="subtitle2" gutterBottom>
+                      API Key for Bank Sync
+                    </Typography>
+                    <Box display="flex" alignItems="center">
+                      <TextField
+                        fullWidth
+                        size="small"
+                        value={selectedAccount.api_key}
+                        InputProps={{
+                          readOnly: true,
+                        }}
+                        variant="outlined"
+                      />
+                      <Tooltip title={apiKeyCopied ? "Copied!" : "Copy API Key"}>
+                        <IconButton 
+                          onClick={() => copyApiKey(selectedAccount.api_key)}
+                          color="primary"
+                          size="small"
+                          sx={{ ml: 1 }}
+                        >
+                          <CopyIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                      Use this API key to connect your bank's SMS notifications to your account.
+                    </Typography>
+                  </Box>
+                )}
+              </>
+            )}
           </Box>
         </DialogContent>
         <DialogActions>
