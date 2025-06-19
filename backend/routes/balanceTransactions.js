@@ -724,4 +724,7 @@ async function recalculateHouseBalances(houseId) {
   console.log('House balance recalculation completed');
 }
 
-module.exports = router; 
+module.exports = {
+  router,
+  recalculateHouseBalances
+}; 

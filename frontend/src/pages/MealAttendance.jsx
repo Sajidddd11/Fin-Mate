@@ -123,15 +123,29 @@ const MealAttendance = () => {
   const handleUpdateAttendance = async (userId, meal, isPresent) => {
     try {
       setLoading(true);
-      await mealAttendanceService.updateAttendance(id, {
+      
+      // Create an update object with the correct parameter structure
+      const updateData = {
         user_id: userId,
-        attendance_date: selectedDate,
-        meal_type: meal,
-        is_present: isPresent
-      });
+        meal_date: selectedDate
+      };
+      
+      // Set the appropriate meal field based on the meal parameter
+      if (meal === 'breakfast') updateData.breakfast = isPresent;
+      if (meal === 'lunch') updateData.lunch = isPresent;
+      if (meal === 'dinner') updateData.dinner = isPresent;
+      
+      await mealAttendanceService.updateAttendance(id, updateData);
       
       // Refresh attendance records
       fetchAttendanceRecords();
+      
+      // Show success message
+      setSnackbar({
+        open: true,
+        message: 'Attendance updated successfully',
+        severity: 'success'
+      });
     } catch (err) {
       console.error('Error updating attendance:', err);
       setSnackbar({

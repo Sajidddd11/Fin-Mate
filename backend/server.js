@@ -15,7 +15,7 @@ const bankSyncRoutes = require('./routes/bankSync');
 const housesRoutes = require('./routes/houses');
 const houseExpensesRoutes = require('./routes/houseExpenses');
 const mealAttendanceRoutes = require('./routes/mealAttendance');
-const balanceTransactionsRoutes = require('./routes/balanceTransactions');
+const { router: balanceTransactionsRoutes } = require('./routes/balanceTransactions');
 
 // Initialize express app
 const app = express();

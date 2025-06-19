@@ -265,19 +265,36 @@ export const houseExpenseService = {
 // Meal Attendance Service
 export const mealAttendanceService = {
   getAttendanceByDate: async (houseId, date) => {
-    const response = await api.get(`/meal-attendance/${houseId}/date/${date}`);
-    return response.data;
+    try {
+      const response = await api.get(`/meal-attendance/${houseId}?start_date=${date}&end_date=${date}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching meal attendance:', error);
+      throw error;
+    }
   },
   
   createAttendance: async (houseId, attendanceData) => {
-    const response = await api.post(`/meal-attendance/${houseId}`, attendanceData);
-    return response.data;
+    try {
+      const { attendance_date, ...otherData } = attendanceData;
+      // Rename attendance_date to meal_date to match backend API
+      const payload = {
+        ...otherData,
+        meal_date: attendance_date
+      };
+      
+      const response = await api.post(`/meal-attendance/${houseId}`, payload);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating meal attendance:', error);
+      throw error;
+    }
   },
   
   updateAttendance: async (houseId, attendanceData) => {
     console.log('Updating attendance with data:', attendanceData);
     try {
-      const response = await api.put(`/meal-attendance/${houseId}`, attendanceData);
+      const response = await api.post(`/meal-attendance/${houseId}`, attendanceData);
       console.log('Update attendance response:', response.data);
       return response.data;
     } catch (error) {
