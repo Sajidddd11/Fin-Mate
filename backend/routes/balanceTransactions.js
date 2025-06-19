@@ -564,47 +564,158 @@ async function recalculateHouseBalances(houseId) {
 
   console.log(`Processing ${expenses.length} expenses for recalculation`);
 
-  // Process all expenses using the correct approach
+  // Get house settings for meal factors
+  const { data: settings } = await supabase
+    .from('house_settings')
+    .select('*')
+    .eq('house_id', houseId)
+    .single();
+
+  const breakfastFactor = settings ? settings.breakfast_factor : 1.0;
+  const lunchFactor = settings ? settings.lunch_factor : 1.0;
+  const dinnerFactor = settings ? settings.dinner_factor : 1.0;
+
+  // Process all expenses
   for (const expense of expenses) {
     const memberCount = members.length;
     const expenseAmount = parseFloat(expense.amount);
-    const sharePerMember = expenseAmount / memberCount;
     
-    // Calculate net amount for the creator (total - their share)
-    const creatorNetAmount = expenseAmount - sharePerMember;
-    
-    // Credit the expense creator with the net amount
-    let { data: creator } = await supabase
-      .from('house_members')
-      .select('balance')
-      .eq('house_id', houseId)
-      .eq('user_id', expense.created_by)
-      .single();
-    
-    if (creator) {
-      const newCreatorBalance = parseFloat(creator.balance || 0) + creatorNetAmount;
-      await supabase
-        .from('house_members')
-        .update({ balance: newCreatorBalance })
+    if (expense.is_meal) {
+      // This is a meal expense - distribute based on attendance
+      console.log(`Processing meal expense: $${expenseAmount}`);
+      
+      // Set date range for the expense month
+      const expenseDate = new Date(expense.expense_date);
+      const startDate = new Date(expenseDate.getFullYear(), expenseDate.getMonth(), 1);
+      const endDate = new Date(expenseDate.getFullYear(), expenseDate.getMonth() + 1, 0);
+      
+      // Format dates for Supabase query
+      const startDateStr = startDate.toISOString().split('T')[0];
+      const endDateStr = endDate.toISOString().split('T')[0];
+      
+      // Get meal attendance for the month
+      const { data: attendance } = await supabase
+        .from('meal_attendance')
+        .select('*')
         .eq('house_id', houseId)
-        .eq('user_id', expense.created_by);
-    }
-    
-    // Debit each other member with their share
-    for (const member of members) {
-      if (member.user_id !== expense.created_by) {
-        let { data: memberData } = await supabase
+        .gte('meal_date', startDateStr)
+        .lte('meal_date', endDateStr);
+      
+      // Calculate meal units for each member
+      const memberMealUnits = {};
+      let totalMealUnits = 0;
+      
+      // Initialize meal units
+      members.forEach(member => {
+        memberMealUnits[member.user_id] = 0;
+      });
+      
+      // Calculate meal units from attendance
+      if (attendance && attendance.length > 0) {
+        attendance.forEach(record => {
+          if (memberMealUnits[record.user_id] !== undefined) {
+            let recordUnits = 0;
+            if (record.breakfast) recordUnits += breakfastFactor;
+            if (record.lunch) recordUnits += lunchFactor;
+            if (record.dinner) recordUnits += dinnerFactor;
+            
+            memberMealUnits[record.user_id] += recordUnits;
+            totalMealUnits += recordUnits;
+          }
+        });
+      }
+      
+      // Calculate meal cost per unit (protect against division by zero)
+      const mealCostPerUnit = totalMealUnits > 0 ? expenseAmount / totalMealUnits : expenseAmount / memberCount;
+      
+      // Calculate creator's net amount
+      const creatorShare = memberMealUnits[expense.created_by] * mealCostPerUnit || expenseAmount / memberCount;
+      const creatorNetAmount = expenseAmount - creatorShare;
+      
+      console.log(`Meal expense distribution: Total units: ${totalMealUnits}, Cost per unit: $${mealCostPerUnit}`);
+      console.log(`Creator (${expense.created_by}) share: $${creatorShare}, Net credit: $${creatorNetAmount}`);
+      
+      // Credit the expense creator with the net amount
+      let { data: creator } = await supabase
+        .from('house_members')
+        .select('balance')
+        .eq('house_id', houseId)
+        .eq('user_id', expense.created_by)
+        .single();
+      
+      if (creator) {
+        const newCreatorBalance = parseFloat(creator.balance || 0) + creatorNetAmount;
+        await supabase
           .from('house_members')
-          .select('balance')
-          .eq('id', member.id)
-          .single();
-        
-        if (memberData) {
-          const newBalance = parseFloat(memberData.balance || 0) - sharePerMember;
-          await supabase
+          .update({ balance: newCreatorBalance })
+          .eq('house_id', houseId)
+          .eq('user_id', expense.created_by);
+      }
+      
+      // Debit each other member with their share based on meal units
+      for (const member of members) {
+        if (member.user_id !== expense.created_by) {
+          const memberUnits = memberMealUnits[member.user_id] || 0;
+          const memberShare = memberUnits > 0 ? memberUnits * mealCostPerUnit : expenseAmount / memberCount;
+          
+          console.log(`Member ${member.user_id} units: ${memberUnits}, Share: $${memberShare}`);
+          
+          let { data: memberData } = await supabase
             .from('house_members')
-            .update({ balance: newBalance })
-            .eq('id', member.id);
+            .select('balance')
+            .eq('id', member.id)
+            .single();
+          
+          if (memberData) {
+            const newBalance = parseFloat(memberData.balance || 0) - memberShare;
+            await supabase
+              .from('house_members')
+              .update({ balance: newBalance })
+              .eq('id', member.id);
+          }
+        }
+      }
+    } else {
+      // This is a regular non-meal expense - divide equally
+      console.log(`Processing regular expense: $${expenseAmount}`);
+      const sharePerMember = expenseAmount / memberCount;
+      
+      // Calculate net amount for the creator (total - their share)
+      const creatorNetAmount = expenseAmount - sharePerMember;
+      
+      // Credit the expense creator with the net amount
+      let { data: creator } = await supabase
+        .from('house_members')
+        .select('balance')
+        .eq('house_id', houseId)
+        .eq('user_id', expense.created_by)
+        .single();
+      
+      if (creator) {
+        const newCreatorBalance = parseFloat(creator.balance || 0) + creatorNetAmount;
+        await supabase
+          .from('house_members')
+          .update({ balance: newCreatorBalance })
+          .eq('house_id', houseId)
+          .eq('user_id', expense.created_by);
+      }
+      
+      // Debit each other member with their share
+      for (const member of members) {
+        if (member.user_id !== expense.created_by) {
+          let { data: memberData } = await supabase
+            .from('house_members')
+            .select('balance')
+            .eq('id', member.id)
+            .single();
+          
+          if (memberData) {
+            const newBalance = parseFloat(memberData.balance || 0) - sharePerMember;
+            await supabase
+              .from('house_members')
+              .update({ balance: newBalance })
+              .eq('id', member.id);
+          }
         }
       }
     }
