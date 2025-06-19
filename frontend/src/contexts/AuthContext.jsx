@@ -41,6 +41,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('user', JSON.stringify(userData));
       localStorage.setItem('token', userData.token);
     } catch (err) {
+      console.error("Login error:", err);
       setError(err.response?.data?.message || 'Failed to login');
       throw err;
     } finally {
@@ -79,6 +80,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    isAuthenticated: !!user,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

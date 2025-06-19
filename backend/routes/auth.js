@@ -64,8 +64,10 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log('Login request received for:', email);
 
     if (!email || !password) {
+      console.log('Missing email or password');
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
@@ -77,13 +79,17 @@ router.post('/login', async (req, res) => {
       .single();
 
     if (error || !user) {
+      console.log('User not found or error:', error);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
+
+    console.log('User found:', { id: user.id, email: user.email });
 
     // Check password
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
+      console.log('Password does not match');
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
@@ -94,6 +100,8 @@ router.post('/login', async (req, res) => {
       { expiresIn: '30d' }
     );
 
+    console.log('Login successful, sending response');
+    
     res.json({
       id: user.id,
       name: user.name,

@@ -30,9 +30,15 @@ const Login = () => {
     }),
     onSubmit: async (values) => {
       try {
+        console.log('Login form submitted with:', values.email);
         await login(values.email, values.password);
-        navigate('/');
+        console.log('Login successful, navigating to dashboard');
+        // Add a small delay before navigation to ensure state is updated
+        setTimeout(() => {
+          navigate('/');
+        }, 100);
       } catch (err) {
+        console.error('Login form error:', err);
         setError(err.response?.data?.message || 'Failed to login');
       }
     },

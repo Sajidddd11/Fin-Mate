@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -13,6 +14,13 @@ import Accounts from './pages/Accounts';
 import Transactions from './pages/Transactions';
 import NotFound from './pages/NotFound';
 
+// Bachelor House Management Pages
+import Houses from './pages/Houses';
+import HouseDetail from './pages/HouseDetail';
+import HouseExpenses from './pages/HouseExpenses';
+import MealAttendance from './pages/MealAttendance';
+import HouseBalance from './pages/HouseBalance';
+
 // Components
 import Layout from './components/Layout';
 
@@ -20,139 +28,72 @@ import Layout from './components/Layout';
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   
+  console.log('ProtectedRoute check:', { user, loading });
+  
   if (loading) {
     return <div>Loading...</div>;
   }
   
   if (!user) {
+    console.log('User not authenticated, redirecting to login');
     return <Navigate to="/login" />;
   }
   
-  return <>{children}</>;
+  console.log('User authenticated, rendering children');
+  return children;
 };
 
 // Theme
 const theme = createTheme({
   palette: {
-    mode: 'light',
     primary: {
-      main: '#1976d2', // Blue color
-      light: '#4791db',
-      dark: '#115293',
+      main: '#1976d2',
     },
     secondary: {
-      main: '#f50057',
-    },
-    background: {
-      default: '#f5f5f5',
-      paper: '#ffffff',
+      main: '#e91e63',
     },
   },
   typography: {
-    fontFamily: "'Roboto', 'Helvetica', 'Arial', sans-serif",
-    h5: {
-      fontWeight: 600,
-      fontSize: {
-        xs: '1.25rem',
-        sm: '1.5rem',
-      },
-    },
-    h6: {
-      fontWeight: 600,
-      fontSize: {
-        xs: '1rem',
-        sm: '1.25rem',
-      },
-    },
-    body1: {
-      fontSize: {
-        xs: '0.875rem',
-        sm: '1rem',
-      },
-    },
-    body2: {
-      fontSize: {
-        xs: '0.75rem',
-        sm: '0.875rem',
-      },
-    },
-  },
-  components: {
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-        },
-      },
-    },
-    MuiFab: {
-      styleOverrides: {
-        root: {
-          boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-        },
-      },
-    },
-    MuiContainer: {
-      styleOverrides: {
-        root: {
-          paddingLeft: {
-            xs: 8,
-            sm: 16,
-          },
-          paddingRight: {
-            xs: 8,
-            sm: 16,
-          },
-        },
-      },
-    },
+    fontFamily: [
+      'Roboto',
+      'Arial',
+      'sans-serif'
+    ].join(','),
   },
 });
 
-const AppContent = () => {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/" element={
-          <ProtectedRoute>
-            <Layout>
-              <Dashboard />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        <Route path="/accounts" element={
-          <ProtectedRoute>
-            <Layout>
-              <Accounts />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        <Route path="/transactions" element={
-          <ProtectedRoute>
-            <Layout>
-              <Transactions />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Router>
-  );
-};
-
-const App = () => {
+function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <LocalizationProvider dateAdapter={AdapterDateFns}>
         <AuthProvider>
-          <AppContent />
+          <Router>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              
+              <Route path="/" element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }>
+                <Route index element={<Dashboard />} />
+                <Route path="accounts" element={<Accounts />} />
+                <Route path="transactions" element={<Transactions />} />
+                <Route path="houses" element={<Houses />} />
+                <Route path="houses/:id" element={<HouseDetail />} />
+                <Route path="houses/:id/expenses" element={<HouseExpenses />} />
+                <Route path="houses/:id/meal-attendance" element={<MealAttendance />} />
+                <Route path="houses/:id/balance" element={<HouseBalance />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </Router>
         </AuthProvider>
       </LocalizationProvider>
     </ThemeProvider>
   );
-};
+}
 
 export default App;

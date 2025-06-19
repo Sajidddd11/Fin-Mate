@@ -1,68 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AppBar,
-  Box,
-  CssBaseline,
-  Divider,
-  Drawer,
-  IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Toolbar,
-  Typography,
-  Button,
-  Badge,
-  useMediaQuery,
-  useTheme,
+  AppBar, Box, Toolbar, IconButton, Typography, Drawer, List, ListItem,
+  ListItemIcon, ListItemText, Container, Divider, Avatar, Menu, MenuItem,
+  Tooltip, ListItemButton, useMediaQuery, useTheme, Button
 } from '@mui/material';
 import {
   Menu as MenuIcon,
   Dashboard as DashboardIcon,
-  AccountBalance as AccountsIcon,
-  Receipt as TransactionsIcon,
+  AccountBalance as AccountBalanceIcon,
+  Receipt as ReceiptIcon,
+  Home as HomeIcon,
   Logout as LogoutIcon,
-  Notifications as NotificationsIcon,
+  Settings as SettingsIcon,
+  Person as PersonIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { Helmet } from 'react-helmet';
 
 const drawerWidth = 240;
 
-const Layout = ({ children }) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
+const Layout = () => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
+  const navigate = useNavigate();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
-  // Add effect to fix viewport scaling on mobile
-  useEffect(() => {
-    // This helps prevent unwanted zooming on mobile devices
-    const metaViewport = document.querySelector('meta[name=viewport]');
-    if (metaViewport) {
-      metaViewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
-    }
-    
-    return () => {
-      // Reset when component unmounts
-      if (metaViewport) {
-        metaViewport.setAttribute('content', 'width=device-width, initial-scale=1.0');
-      }
-    };
-  }, []);
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState(null);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
 
-  const handleNavigation = (path) => {
-    navigate(path);
-    setMobileOpen(false);
+  const handleProfileMenuOpen = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleProfileMenuClose = () => {
+    setAnchorEl(null);
   };
 
   const handleLogout = () => {
@@ -72,25 +47,29 @@ const Layout = ({ children }) => {
 
   const menuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-    { text: 'Accounts', icon: <AccountsIcon />, path: '/accounts' },
-    { text: 'Transactions', icon: <TransactionsIcon />, path: '/transactions' },
+    { text: 'Accounts', icon: <AccountBalanceIcon />, path: '/accounts' },
+    { text: 'Transactions', icon: <ReceiptIcon />, path: '/transactions' },
+    { text: 'Houses', icon: <HomeIcon />, path: '/houses' },
   ];
 
   const drawer = (
     <div>
       <Toolbar>
         <Typography variant="h6" noWrap component="div">
-          Finmate
+          Fin-Mate
         </Typography>
       </Toolbar>
       <Divider />
       <List>
         {menuItems.map((item) => (
-          <ListItem key={item.text} disablePadding>
-            <ListItemButton 
-              selected={location.pathname === item.path}
-              onClick={() => handleNavigation(item.path)}
-            >
+          <ListItem 
+            key={item.text} 
+            disablePadding
+            component={Link}
+            to={item.path}
+            onClick={isMobile ? handleDrawerToggle : undefined}
+          >
+            <ListItemButton selected={location.pathname === item.path}>
               <ListItemIcon>
                 {item.icon}
               </ListItemIcon>
@@ -99,71 +78,99 @@ const Layout = ({ children }) => {
           </ListItem>
         ))}
       </List>
-      <Divider />
-      <List>
-        <ListItem disablePadding>
-          <ListItemButton onClick={handleLogout}>
-            <ListItemIcon>
-              <LogoutIcon />
-            </ListItemIcon>
-            <ListItemText primary="Logout" />
-          </ListItemButton>
-        </ListItem>
-      </List>
     </div>
   );
 
-  // For mobile view, we don't want to show the app bar on the dashboard
-  const isDashboard = location.pathname === '/';
-  const showAppBar = true; // Show app bar on all pages
-
   return (
     <Box sx={{ display: 'flex' }}>
-      <Helmet>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-      </Helmet>
-      <CssBaseline />
-      {showAppBar && (
-        <AppBar
-          position="fixed"
-          sx={{
-            width: { sm: `calc(100% - ${drawerWidth}px)` },
-            ml: { sm: `${drawerWidth}px` },
-          }}
-        >
-          <Toolbar>
-            <IconButton
-              color="inherit"
-              aria-label="open drawer"
-              edge="start"
-              onClick={handleDrawerToggle}
-              sx={{ mr: 2, display: { sm: 'none' } }}
+      <AppBar
+        position="fixed"
+        sx={{
+          width: { sm: `calc(100% - ${drawerWidth}px)` },
+          ml: { sm: `${drawerWidth}px` },
+        }}
+      >
+        <Toolbar>
+          <IconButton
+            color="inherit"
+            aria-label="open drawer"
+            edge="start"
+            onClick={handleDrawerToggle}
+            sx={{ mr: 2, display: { sm: 'none' } }}
+          >
+            <MenuIcon />
+          </IconButton>
+          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
+            {menuItems.find(item => location.pathname === item.path)?.text || 'Fin-Mate'}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <Tooltip title="Account settings">
+              <IconButton onClick={handleProfileMenuOpen} sx={{ p: 0 }}>
+                <Avatar alt={user?.name || 'User'}>
+                  {user?.name ? user.name[0].toUpperCase() : 'U'}
+                </Avatar>
+              </IconButton>
+            </Tooltip>
+            <Menu
+              anchorEl={anchorEl}
+              open={Boolean(anchorEl)}
+              onClose={handleProfileMenuClose}
+              PaperProps={{
+                elevation: 0,
+                sx: {
+                  overflow: 'visible',
+                  filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+                  mt: 1.5,
+                  '& .MuiAvatar-root': {
+                    width: 32,
+                    height: 32,
+                    ml: -0.5,
+                    mr: 1,
+                  },
+                  '&:before': {
+                    content: '""',
+                    display: 'block',
+                    position: 'absolute',
+                    top: 0,
+                    right: 14,
+                    width: 10,
+                    height: 10,
+                    bgcolor: 'background.paper',
+                    transform: 'translateY(-50%) rotate(45deg)',
+                    zIndex: 0,
+                  },
+                },
+              }}
+              transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+              anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             >
-              <MenuIcon />
-            </IconButton>
-            <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-              {menuItems.find(item => item.path === location.pathname)?.text || 'Finmate'}
-            </Typography>
-            {isMobile ? (
-              <Typography variant="body2" noWrap>
-                {user?.name}
-              </Typography>
-            ) : (
-              <>
-                <Typography variant="body1" sx={{ mr: 2 }}>
-                  {user?.name}
-                </Typography>
-                <Button color="inherit" onClick={handleLogout}>
-                  Logout
-                </Button>
-              </>
-            )}
-          </Toolbar>
-        </AppBar>
-      )}
+              <MenuItem onClick={() => { handleProfileMenuClose(); navigate('/profile'); }}>
+                <ListItemIcon>
+                  <PersonIcon fontSize="small" />
+                </ListItemIcon>
+                Profile
+              </MenuItem>
+              <MenuItem onClick={() => { handleProfileMenuClose(); navigate('/settings'); }}>
+                <ListItemIcon>
+                  <SettingsIcon fontSize="small" />
+                </ListItemIcon>
+                Settings
+              </MenuItem>
+              <Divider />
+              <MenuItem onClick={handleLogout}>
+                <ListItemIcon>
+                  <LogoutIcon fontSize="small" />
+                </ListItemIcon>
+                Logout
+              </MenuItem>
+            </Menu>
+          </Box>
+        </Toolbar>
+      </AppBar>
       <Box
         component="nav"
         sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
+        aria-label="mailbox folders"
       >
         <Drawer
           variant="temporary"
@@ -195,13 +202,12 @@ const Layout = ({ children }) => {
         sx={{ 
           flexGrow: 1, 
           width: { sm: `calc(100% - ${drawerWidth}px)` },
-          p: isDashboard && isMobile ? 0 : { xs: 1, sm: 2, md: 3 },
-          pt: showAppBar ? { xs: isDashboard ? 0 : 2, sm: 8 } : 0,
-          overflowX: 'hidden' // Prevent horizontal scrolling
+          p: 3,
+          mt: '64px', // Height of the AppBar
+          minHeight: 'calc(100vh - 64px)'
         }}
       >
-        {showAppBar && <Toolbar />}
-        {children}
+        <Outlet />
       </Box>
     </Box>
   );

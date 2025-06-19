@@ -11,6 +11,12 @@ const accountRoutes = require('./routes/accounts');
 const transactionRoutes = require('./routes/transactions');
 const bankSyncRoutes = require('./routes/bankSync');
 
+// Import bachelor house management routes
+const housesRoutes = require('./routes/houses');
+const houseExpensesRoutes = require('./routes/houseExpenses');
+const mealAttendanceRoutes = require('./routes/mealAttendance');
+const balanceTransactionsRoutes = require('./routes/balanceTransactions');
+
 // Initialize express app
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,6 +30,12 @@ app.use('/api/auth', authRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/bank-sync', bankSyncRoutes);
+
+// Bachelor house management routes
+app.use('/api/houses', housesRoutes);
+app.use('/api/house-expenses', houseExpensesRoutes);
+app.use('/api/meal-attendance', mealAttendanceRoutes);
+app.use('/api/balance-transactions', balanceTransactionsRoutes);
 
 // Root route
 app.get('/', (req, res) => {

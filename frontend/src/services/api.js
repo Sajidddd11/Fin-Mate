@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://192.168.10.125:5000/api';
+// Get API URL from environment or use default
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 // Create axios instance
 const api = axios.create({
@@ -25,41 +26,79 @@ api.interceptors.request.use(
 // Authentication service
 export const authService = {
   register: async (name, email, password) => {
-    const response = await api.post('/auth/register', { name, email, password });
-    return response.data;
+    try {
+      const response = await api.post('/auth/register', { name, email, password });
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   login: async (email, password) => {
-    const response = await api.post('/auth/login', { email, password });
-    return response.data;
+    try {
+      console.log('Login attempt with:', { email });
+      console.log('API URL:', API_URL);
+      const response = await api.post('/auth/login', { email, password });
+      console.log('Login response:', response.data);
+      // Save token to localStorage
+      localStorage.setItem('token', response.data.token);
+      return response.data;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
+  },
+  
+  logout: () => {
+    localStorage.removeItem('token');
   },
 };
 
 // Account service
 export const accountService = {
   getAccounts: async () => {
-    const response = await api.get('/accounts');
-    return response.data;
+    try {
+      const response = await api.get('/accounts');
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   getAccount: async (id) => {
-    const response = await api.get(`/accounts/${id}`);
-    return response.data;
+    try {
+      const response = await api.get(`/accounts/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   createAccount: async (accountData) => {
-    const response = await api.post('/accounts', accountData);
-    return response.data;
+    try {
+      const response = await api.post('/accounts', accountData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   updateAccount: async (id, accountData) => {
-    const response = await api.put(`/accounts/${id}`, accountData);
-    return response.data;
+    try {
+      const response = await api.put(`/accounts/${id}`, accountData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   deleteAccount: async (id) => {
-    const response = await api.delete(`/accounts/${id}`);
-    return response.data;
+    try {
+      const response = await api.delete(`/accounts/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
 
   regenerateApiKey: async (id) => {
@@ -71,47 +110,211 @@ export const accountService = {
 // Transaction service
 export const transactionService = {
   getTransactions: async () => {
-    const response = await api.get('/transactions');
-    return response.data;
+    try {
+      const response = await api.get('/transactions');
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   getTransaction: async (id) => {
-    const response = await api.get(`/transactions/${id}`);
-    return response.data;
+    try {
+      const response = await api.get(`/transactions/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   createTransaction: async (transactionData) => {
-    const response = await api.post('/transactions', transactionData);
-    return response.data;
-  },
-  
-  deleteTransaction: async (id) => {
-    const response = await api.delete(`/transactions/${id}`);
-    return response.data;
+    try {
+      const response = await api.post('/transactions', transactionData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
   
   updateTransaction: async (id, transactionData) => {
-    const response = await api.put(`/transactions/${id}`, transactionData);
-    return response.data;
+    try {
+      const response = await api.put(`/transactions/${id}`, transactionData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  deleteTransaction: async (id) => {
+    try {
+      const response = await api.delete(`/transactions/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
   },
 };
 
-// Bank synchronization service
-export const bankSyncService = {
-  getBankFormats: async () => {
-    const response = await api.get('/bank-sync/formats');
+// House management service
+export const houseService = {
+  getHouses: async () => {
+    try {
+      const response = await api.get('/houses');
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  getHouse: async (id) => {
+    try {
+      const response = await api.get(`/houses/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  createHouse: async (houseData) => {
+    try {
+      const response = await api.post('/houses', houseData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  updateHouse: async (id, houseData) => {
+    try {
+      const response = await api.put(`/houses/${id}`, houseData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  deleteHouse: async (id) => {
+    try {
+      const response = await api.delete(`/houses/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  inviteMember: async (houseId, email) => {
+    try {
+      const response = await api.post(`/houses/${houseId}/invite`, { email });
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  updateMember: async (houseId, memberId, memberData) => {
+    try {
+      const response = await api.put(`/houses/${houseId}/members/${memberId}`, memberData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  removeMember: async (houseId, memberId) => {
+    try {
+      const response = await api.delete(`/houses/${houseId}/members/${memberId}`);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+  
+  updateSettings: async (houseId, settingsData) => {
+    try {
+      const response = await api.put(`/houses/${houseId}/settings`, settingsData);
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  },
+};
+
+// House Expense Service
+export const houseExpenseService = {
+  getExpenses: async (houseId) => {
+    const response = await api.get(`/house-expenses/${houseId}`);
     return response.data;
   },
   
-  processBankSms: async (apiKey, smsData) => {
-    const response = await api.post(`/bank-sync/process/${apiKey}`, { sms: smsData });
+  createExpense: async (houseId, expenseData) => {
+    const response = await api.post(`/house-expenses/${houseId}`, expenseData);
+    return response.data;
+  },
+  
+  approveExpense: async (houseId, expenseId) => {
+    const response = await api.post(`/house-expenses/${houseId}/expense/${expenseId}/approve`);
+    return response.data;
+  },
+  
+  deleteExpense: async (houseId, expenseId) => {
+    const response = await api.delete(`/house-expenses/${houseId}/expense/${expenseId}`);
+    return response.data;
+  }
+};
+
+// Meal Attendance Service
+export const mealAttendanceService = {
+  getAttendanceByDate: async (houseId, date) => {
+    const response = await api.get(`/meal-attendance/${houseId}/date/${date}`);
+    return response.data;
+  },
+  
+  createAttendance: async (houseId, attendanceData) => {
+    const response = await api.post(`/meal-attendance/${houseId}`, attendanceData);
+    return response.data;
+  },
+  
+  updateAttendance: async (houseId, attendanceData) => {
+    console.log('Updating attendance with data:', attendanceData);
+    try {
+      const response = await api.put(`/meal-attendance/${houseId}`, attendanceData);
+      console.log('Update attendance response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating attendance:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+};
+
+// Balance Service
+export const balanceService = {
+  getBalances: async (houseId, forceRecalculate = false) => {
+    // Add cache-busting timestamp and optional recalculation parameter
+    const url = `/balance-transactions/${houseId}/summary?t=${Date.now()}${forceRecalculate ? '&forceRecalculate=true' : ''}`;
+    const response = await api.get(url);
+    return response.data;
+  },
+  
+  getTransactions: async (houseId) => {
+    const response = await api.get(`/balance-transactions/${houseId}`);
+    return response.data;
+  },
+  
+  createPayment: async (houseId, paymentData) => {
+    const response = await api.post(`/balance-transactions/${houseId}/payment`, paymentData);
+    return response.data;
+  },
+  
+  adjustBalance: async (houseId, adjustmentData) => {
+    const response = await api.post(`/balance-transactions/${houseId}/adjustment`, adjustmentData);
     return response.data;
   },
 
-  getAccountByApiKey: async (apiKey) => {
-    const response = await api.get(`/bank-sync/account/${apiKey}`);
+  recalculateBalances: async (houseId) => {
+    const response = await api.post(`/balance-transactions/${houseId}/recalculate`);
     return response.data;
-  },
+  }
 };
 
 export default api; 
