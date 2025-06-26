@@ -6,7 +6,7 @@ import {
   IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
   TextField, Paper, List, ListItem, ListItemText, ListItemAvatar,
   Avatar, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  FormControl, InputLabel, Select, MenuItem
+  FormControl, InputLabel, Select, MenuItem, Tabs, Tab
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -16,7 +16,10 @@ import {
   ArrowForward as ArrowForwardIcon,
   PersonAdd as PersonAddIcon,
   Edit as EditIcon,
-  Refresh as RefreshIcon
+  Refresh as RefreshIcon,
+  TrendingUp as IncomeIcon,
+  TrendingDown as ExpenseIcon,
+  SwapHoriz as TransferIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { balanceService, houseService } from '../services/api';
@@ -32,26 +35,37 @@ const HouseBalance = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [addPaymentDialogOpen, setAddPaymentDialogOpen] = useState(false);
-  const [adjustBalanceDialogOpen, setAdjustBalanceDialogOpen] = useState(false);
-  const [newPayment, setNewPayment] = useState({
-    amount: '',
-    description: '',
-    to_user_id: ''
-  });
-  const [balanceAdjustment, setBalanceAdjustment] = useState({
+  
+  // Transaction dialogs
+  const [transactionDialogOpen, setTransactionDialogOpen] = useState(false);
+  const [transactionType, setTransactionType] = useState('income'); // 'income', 'expense', 'transfer'
+  
+  // Transaction form states
+  const [incomeData, setIncomeData] = useState({
     user_id: '',
     amount: '',
     description: ''
   });
+  
+  const [expenseData, setExpenseData] = useState({
+    user_id: '',
+    amount: '',
+    description: ''
+  });
+  
+  const [transferData, setTransferData] = useState({
+    from_user_id: '',
+    to_user_id: '',
+    amount: '',
+    description: ''
+  });
+  
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   useEffect(() => {
     fetchHouseDetails();
     fetchBalances();
     fetchTransactions();
-    
-    // Auto-refresh removed - only fetch data when component mounts
   }, [id]);
 
   const fetchHouseDetails = async () => {
@@ -128,58 +142,9 @@ const HouseBalance = () => {
     }
   };
 
-  const handleAddPayment = async () => {
+  const handleAddIncome = async () => {
     try {
-      if (!newPayment.amount || isNaN(parseFloat(newPayment.amount)) || parseFloat(newPayment.amount) <= 0) {
-        setSnackbar({
-          open: true,
-          message: 'Please enter a valid amount',
-          severity: 'error'
-        });
-        return;
-      }
-
-      if (!newPayment.to_user_id) {
-        setSnackbar({
-          open: true,
-          message: 'Please select a recipient',
-          severity: 'error'
-        });
-        return;
-      }
-
-      setLoading(true);
-      await balanceService.createPayment(id, newPayment);
-      setAddPaymentDialogOpen(false);
-      setNewPayment({
-        amount: '',
-        description: '',
-        to_user_id: ''
-      });
-      setSnackbar({
-        open: true,
-        message: 'Payment recorded successfully',
-        severity: 'success'
-      });
-      
-      // Refresh data
-      fetchBalances();
-      fetchTransactions();
-    } catch (err) {
-      console.error('Error adding payment:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to record payment',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAdjustBalance = async () => {
-    try {
-      if (!balanceAdjustment.user_id) {
+      if (!incomeData.user_id) {
         setSnackbar({
           open: true,
           message: 'Please select a member',
@@ -188,7 +153,7 @@ const HouseBalance = () => {
         return;
       }
 
-      if (!balanceAdjustment.amount || isNaN(parseFloat(balanceAdjustment.amount))) {
+      if (!incomeData.amount || isNaN(parseFloat(incomeData.amount)) || parseFloat(incomeData.amount) <= 0) {
         setSnackbar({
           open: true,
           message: 'Please enter a valid amount',
@@ -198,16 +163,16 @@ const HouseBalance = () => {
       }
 
       setLoading(true);
-      await balanceService.adjustBalance(id, balanceAdjustment);
-      setAdjustBalanceDialogOpen(false);
-      setBalanceAdjustment({
+      await balanceService.addIncome(id, incomeData);
+      setTransactionDialogOpen(false);
+      setIncomeData({
         user_id: '',
         amount: '',
         description: ''
       });
       setSnackbar({
         open: true,
-        message: 'Balance adjusted successfully',
+        message: 'Income added successfully',
         severity: 'success'
       });
       
@@ -215,15 +180,144 @@ const HouseBalance = () => {
       fetchBalances();
       fetchTransactions();
     } catch (err) {
-      console.error('Error adjusting balance:', err);
+      console.error('Error adding income:', err);
       setSnackbar({
         open: true,
-        message: 'Failed to adjust balance',
+        message: 'Failed to add income',
         severity: 'error'
       });
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAddExpense = async () => {
+    try {
+      if (!expenseData.user_id) {
+        setSnackbar({
+          open: true,
+          message: 'Please select a member',
+          severity: 'error'
+        });
+        return;
+      }
+
+      if (!expenseData.amount || isNaN(parseFloat(expenseData.amount)) || parseFloat(expenseData.amount) <= 0) {
+        setSnackbar({
+          open: true,
+          message: 'Please enter a valid amount',
+          severity: 'error'
+        });
+        return;
+      }
+
+      setLoading(true);
+      await balanceService.addExpense(id, expenseData);
+      setTransactionDialogOpen(false);
+      setExpenseData({
+        user_id: '',
+        amount: '',
+        description: ''
+      });
+      setSnackbar({
+        open: true,
+        message: 'Expense added successfully',
+        severity: 'success'
+      });
+      
+      // Refresh data
+      fetchBalances();
+      fetchTransactions();
+    } catch (err) {
+      console.error('Error adding expense:', err);
+      setSnackbar({
+        open: true,
+        message: 'Failed to add expense',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTransfer = async () => {
+    try {
+      if (!transferData.from_user_id || !transferData.to_user_id) {
+        setSnackbar({
+          open: true,
+          message: 'Please select source and destination members',
+          severity: 'error'
+        });
+        return;
+      }
+
+      if (transferData.from_user_id === transferData.to_user_id) {
+        setSnackbar({
+          open: true,
+          message: 'Source and destination cannot be the same member',
+          severity: 'error'
+        });
+        return;
+      }
+
+      if (!transferData.amount || isNaN(parseFloat(transferData.amount)) || parseFloat(transferData.amount) <= 0) {
+        setSnackbar({
+          open: true,
+          message: 'Please enter a valid amount',
+          severity: 'error'
+        });
+        return;
+      }
+
+      setLoading(true);
+      await balanceService.transferAmount(id, transferData);
+      setTransactionDialogOpen(false);
+      setTransferData({
+        from_user_id: '',
+        to_user_id: '',
+        amount: '',
+        description: ''
+      });
+      setSnackbar({
+        open: true,
+        message: 'Transfer completed successfully',
+        severity: 'success'
+      });
+      
+      // Refresh data
+      fetchBalances();
+      fetchTransactions();
+    } catch (err) {
+      console.error('Error making transfer:', err);
+      setSnackbar({
+        open: true,
+        message: 'Failed to complete transfer',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmitTransaction = () => {
+    switch (transactionType) {
+      case 'income':
+        handleAddIncome();
+        break;
+      case 'expense':
+        handleAddExpense();
+        break;
+      case 'transfer':
+        handleTransfer();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleOpenTransactionDialog = (type) => {
+    setTransactionType(type);
+    setTransactionDialogOpen(true);
   };
 
   const handleRecalculateBalances = async () => {
@@ -298,12 +392,16 @@ const HouseBalance = () => {
 
   const getTransactionTypeLabel = (type) => {
     switch (type) {
+      case 'income':
+        return 'Income';
       case 'expense':
         return 'Expense';
-      case 'payment':
-        return 'Payment';
+      case 'transfer':
+        return 'Transfer';
       case 'adjustment':
         return 'Adjustment';
+      case 'payment':
+        return 'Payment';
       default:
         return type;
     }
@@ -311,14 +409,35 @@ const HouseBalance = () => {
 
   const getTransactionTypeColor = (type) => {
     switch (type) {
+      case 'income':
+        return 'success';
       case 'expense':
         return 'error';
-      case 'payment':
-        return 'success';
+      case 'transfer':
+        return 'info';
       case 'adjustment':
         return 'warning';
+      case 'payment':
+        return 'success';
       default:
         return 'default';
+    }
+  };
+
+  const getTransactionTypeIcon = (type) => {
+    switch (type) {
+      case 'income':
+        return <IncomeIcon />;
+      case 'expense':
+        return <ExpenseIcon />;
+      case 'transfer':
+        return <TransferIcon />;
+      case 'payment':
+        return <PaymentIcon />;
+      case 'adjustment':
+        return <EditIcon />;
+      default:
+        return <AccountBalanceIcon />;
     }
   };
 
@@ -353,36 +472,45 @@ const HouseBalance = () => {
           {house?.name || 'Loading...'}
         </Typography>
         <Box>
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<PaymentIcon />}
-            onClick={() => setAddPaymentDialogOpen(true)}
-            sx={{ mr: 2 }}
-          >
-            Record Payment
-          </Button>
           {isAdmin && (
-            <Box>
+            <>
+              <Button
+                variant="contained"
+                color="success"
+                startIcon={<IncomeIcon />}
+                onClick={() => handleOpenTransactionDialog('income')}
+                sx={{ mr: 1 }}
+              >
+                Add Income
+              </Button>
+              <Button
+                variant="contained"
+                color="error"
+                startIcon={<ExpenseIcon />}
+                onClick={() => handleOpenTransactionDialog('expense')}
+                sx={{ mr: 1 }}
+              >
+                Add Expense
+              </Button>
+              <Button
+                variant="contained"
+                color="info"
+                startIcon={<TransferIcon />}
+                onClick={() => handleOpenTransactionDialog('transfer')}
+                sx={{ mr: 1 }}
+              >
+                Transfer
+              </Button>
               <Button
                 variant="outlined"
-                color="primary"
                 startIcon={<RefreshIcon />}
                 onClick={handleRecalculateBalances}
-                sx={{ mr: 1 }}
+                sx={{ ml: 1 }}
                 disabled={loading}
               >
                 Recalculate
               </Button>
-              <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<EditIcon />}
-                onClick={() => setAdjustBalanceDialogOpen(true)}
-              >
-                Adjust Balance
-              </Button>
-            </Box>
+            </>
           )}
         </Box>
       </Box>
@@ -470,14 +598,14 @@ const HouseBalance = () => {
                   <ListItem key={transaction.id} divider>
                     <ListItemAvatar>
                       <Avatar>
-                        <AccountBalanceIcon />
+                        {getTransactionTypeIcon(transaction.transaction_type)}
                       </Avatar>
                     </ListItemAvatar>
                     <ListItemText
                       primary={
                         <Box display="flex" justifyContent="space-between">
                           <Typography variant="body1">
-                            {transaction.description || getTransactionTypeLabel(transaction.type)}
+                            {transaction.description || getTransactionTypeLabel(transaction.transaction_type)}
                           </Typography>
                           <Typography 
                             variant="body1" 
@@ -495,12 +623,12 @@ const HouseBalance = () => {
                               {formatDate(transaction.created_at)}
                             </Typography>
                             <Chip 
-                              label={getTransactionTypeLabel(transaction.type)} 
-                              color={getTransactionTypeColor(transaction.type)}
+                              label={getTransactionTypeLabel(transaction.transaction_type)} 
+                              color={getTransactionTypeColor(transaction.transaction_type)}
                               size="small"
                             />
                           </Box>
-                          {transaction.type === 'payment' && (
+                          {transaction.transaction_type === 'transfer' && (
                             <Box display="flex" alignItems="center" mt={0.5}>
                               <Typography variant="body2" color="text.secondary">
                                 {getUserName(transaction.from_user_id)}
@@ -522,118 +650,199 @@ const HouseBalance = () => {
         </Grid>
       </Grid>
 
-      {/* Add Payment Dialog */}
-      <Dialog open={addPaymentDialogOpen} onClose={() => setAddPaymentDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Record Payment</DialogTitle>
+      {/* Transaction Dialog */}
+      <Dialog open={transactionDialogOpen} onClose={() => setTransactionDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          {transactionType === 'income' && 'Add Income'}
+          {transactionType === 'expense' && 'Add Expense'}
+          {transactionType === 'transfer' && 'Transfer Amount'}
+        </DialogTitle>
         <DialogContent>
-          <Grid container spacing={2} sx={{ mt: 1 }}>
-            <Grid item xs={12}>
-              <TextField
-                select
-                label="Pay To"
-                fullWidth
-                value={newPayment.to_user_id}
-                onChange={(e) => setNewPayment({ ...newPayment, to_user_id: e.target.value })}
-                required
-              >
-                <MenuItem value="">-- Select a member --</MenuItem>
-                {house?.members?.filter(m => m.user_id !== user.id).map((member) => (
-                  <MenuItem key={member.user_id} value={member.user_id}>
-                    {member.users?.name || 'Unknown'}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Amount"
-                type="number"
-                fullWidth
-                value={newPayment.amount}
-                onChange={(e) => setNewPayment({ ...newPayment, amount: e.target.value })}
-                InputProps={{ inputProps: { min: 0, step: 0.01 } }}
-                required
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+            <Tabs 
+              value={transactionType} 
+              onChange={(e, newValue) => setTransactionType(newValue)}
+              aria-label="transaction type tabs"
+            >
+              <Tab 
+                label="Income" 
+                value="income" 
+                icon={<IncomeIcon />} 
+                iconPosition="start" 
               />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Description (Optional)"
-                fullWidth
-                value={newPayment.description}
-                onChange={(e) => setNewPayment({ ...newPayment, description: e.target.value })}
+              <Tab 
+                label="Expense" 
+                value="expense" 
+                icon={<ExpenseIcon />} 
+                iconPosition="start" 
               />
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddPaymentDialogOpen(false)}>Cancel</Button>
-          <Button 
-            onClick={handleAddPayment} 
-            variant="contained" 
-            color="primary"
-            disabled={loading || !newPayment.to_user_id || !newPayment.amount}
-          >
-            {loading ? <CircularProgress size={24} /> : 'Record Payment'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+              <Tab 
+                label="Transfer" 
+                value="transfer" 
+                icon={<TransferIcon />} 
+                iconPosition="start" 
+              />
+            </Tabs>
+          </Box>
 
-      {/* Adjust Balance Dialog */}
-      <Dialog open={adjustBalanceDialogOpen} onClose={() => setAdjustBalanceDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Adjust Balance</DialogTitle>
-        <DialogContent>
-          <Alert severity="warning" sx={{ mb: 2, mt: 1 }}>
-            This action will manually adjust a member's balance. Use with caution.
-          </Alert>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                select
-                label="Member"
-                fullWidth
-                value={balanceAdjustment.user_id}
-                onChange={(e) => setBalanceAdjustment({ ...balanceAdjustment, user_id: e.target.value })}
-                required
-              >
-                <MenuItem value="">-- Select a member --</MenuItem>
-                {house?.members?.map((member) => (
-                  <MenuItem key={member.user_id} value={member.user_id}>
-                    {member.users?.name || 'Unknown'}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Amount (positive to add, negative to subtract)"
-                type="number"
-                fullWidth
-                value={balanceAdjustment.amount}
-                onChange={(e) => setBalanceAdjustment({ ...balanceAdjustment, amount: e.target.value })}
-                InputProps={{ inputProps: { step: 0.01 } }}
-                required
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Reason for adjustment"
-                fullWidth
-                value={balanceAdjustment.description}
-                onChange={(e) => setBalanceAdjustment({ ...balanceAdjustment, description: e.target.value })}
-                required
-              />
-            </Grid>
+          <Grid container spacing={2} sx={{ mt: 1 }}>
+            {/* Income Form */}
+            {transactionType === 'income' && (
+              <>
+                <Grid item xs={12}>
+                  <TextField
+                    select
+                    label="Member"
+                    fullWidth
+                    value={incomeData.user_id}
+                    onChange={(e) => setIncomeData({ ...incomeData, user_id: e.target.value })}
+                    required
+                  >
+                    <MenuItem value="">-- Select a member --</MenuItem>
+                    {house?.members?.map((member) => (
+                      <MenuItem key={member.user_id} value={member.user_id}>
+                        {member.users?.name || 'Unknown'}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Amount"
+                    type="number"
+                    fullWidth
+                    value={incomeData.amount}
+                    onChange={(e) => setIncomeData({ ...incomeData, amount: e.target.value })}
+                    InputProps={{ inputProps: { min: 0, step: 0.01 } }}
+                    required
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Description (Optional)"
+                    fullWidth
+                    value={incomeData.description}
+                    onChange={(e) => setIncomeData({ ...incomeData, description: e.target.value })}
+                  />
+                </Grid>
+              </>
+            )}
+
+            {/* Expense Form */}
+            {transactionType === 'expense' && (
+              <>
+                <Grid item xs={12}>
+                  <TextField
+                    select
+                    label="Member"
+                    fullWidth
+                    value={expenseData.user_id}
+                    onChange={(e) => setExpenseData({ ...expenseData, user_id: e.target.value })}
+                    required
+                  >
+                    <MenuItem value="">-- Select a member --</MenuItem>
+                    {house?.members?.map((member) => (
+                      <MenuItem key={member.user_id} value={member.user_id}>
+                        {member.users?.name || 'Unknown'}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Amount"
+                    type="number"
+                    fullWidth
+                    value={expenseData.amount}
+                    onChange={(e) => setExpenseData({ ...expenseData, amount: e.target.value })}
+                    InputProps={{ inputProps: { min: 0, step: 0.01 } }}
+                    required
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Description (Optional)"
+                    fullWidth
+                    value={expenseData.description}
+                    onChange={(e) => setExpenseData({ ...expenseData, description: e.target.value })}
+                  />
+                </Grid>
+              </>
+            )}
+
+            {/* Transfer Form */}
+            {transactionType === 'transfer' && (
+              <>
+                <Grid item xs={12}>
+                  <TextField
+                    select
+                    label="From Member"
+                    fullWidth
+                    value={transferData.from_user_id}
+                    onChange={(e) => setTransferData({ ...transferData, from_user_id: e.target.value })}
+                    required
+                  >
+                    <MenuItem value="">-- Select source member --</MenuItem>
+                    {house?.members?.map((member) => (
+                      <MenuItem key={member.user_id} value={member.user_id}>
+                        {member.users?.name || 'Unknown'}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    select
+                    label="To Member"
+                    fullWidth
+                    value={transferData.to_user_id}
+                    onChange={(e) => setTransferData({ ...transferData, to_user_id: e.target.value })}
+                    required
+                  >
+                    <MenuItem value="">-- Select destination member --</MenuItem>
+                    {house?.members?.filter(m => m.user_id !== transferData.from_user_id).map((member) => (
+                      <MenuItem key={member.user_id} value={member.user_id}>
+                        {member.users?.name || 'Unknown'}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Amount"
+                    type="number"
+                    fullWidth
+                    value={transferData.amount}
+                    onChange={(e) => setTransferData({ ...transferData, amount: e.target.value })}
+                    InputProps={{ inputProps: { min: 0, step: 0.01 } }}
+                    required
+                  />
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    label="Description (Optional)"
+                    fullWidth
+                    value={transferData.description}
+                    onChange={(e) => setTransferData({ ...transferData, description: e.target.value })}
+                  />
+                </Grid>
+              </>
+            )}
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setAdjustBalanceDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setTransactionDialogOpen(false)}>Cancel</Button>
           <Button 
-            onClick={handleAdjustBalance} 
+            onClick={handleSubmitTransaction} 
             variant="contained" 
-            color="warning"
-            disabled={loading || !balanceAdjustment.user_id || !balanceAdjustment.amount || !balanceAdjustment.description}
+            color={
+              transactionType === 'income' ? 'success' : 
+              transactionType === 'expense' ? 'error' : 
+              'primary'
+            }
+            disabled={loading}
           >
-            {loading ? <CircularProgress size={24} /> : 'Adjust Balance'}
+            {loading ? <CircularProgress size={24} /> : 'Submit'}
           </Button>
         </DialogActions>
       </Dialog>

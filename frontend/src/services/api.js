@@ -318,6 +318,23 @@ export const balanceService = {
     return response.data;
   },
   
+  // New methods for income, expense, and transfer
+  addIncome: async (houseId, incomeData) => {
+    const response = await api.post(`/balance-transactions/${houseId}/income`, incomeData);
+    return response.data;
+  },
+  
+  addExpense: async (houseId, expenseData) => {
+    const response = await api.post(`/balance-transactions/${houseId}/expense`, expenseData);
+    return response.data;
+  },
+  
+  transferAmount: async (houseId, transferData) => {
+    const response = await api.post(`/balance-transactions/${houseId}/transfer`, transferData);
+    return response.data;
+  },
+  
+  // Legacy methods - can be deprecated once UI is updated
   createPayment: async (houseId, paymentData) => {
     const response = await api.post(`/balance-transactions/${houseId}/payment`, paymentData);
     return response.data;
