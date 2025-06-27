@@ -1,409 +1,512 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Container, Typography, Box, Button, Grid, Card, CardContent,
-  Tabs, Tab, CircularProgress, Snackbar, Alert, Divider,
-  List, ListItem, ListItemText, ListItemAvatar, Avatar, ListItemSecondaryAction,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Switch, FormControlLabel, FormControl, InputLabel, Select, MenuItem,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Chip
-} from '@mui/material';
-import {
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  CheckCircle as CheckCircleIcon,
-  ArrowBack as ArrowBackIcon,
-  AttachMoney as MoneyIcon,
-  Restaurant as RestaurantIcon,
-} from '@mui/icons-material';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { 
+  Container, Row, Col, Card, Button, Table, Form, 
+  Modal, Spinner, Badge, Alert, Tabs, Tab 
+} from 'react-bootstrap';
+import { 
+  getExpenseTransactions, createExpenseTransaction, 
+  updateExpenseTransaction, deleteExpenseTransaction,
+  getExpenseSummary, getHouseById
+} from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { houseExpenseService, houseService } from '../services/api';
-import { format } from 'date-fns';
 
 const HouseExpenses = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [house, setHouse] = useState(null);
-  const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [addExpenseDialogOpen, setAddExpenseDialogOpen] = useState(false);
-  const [newExpense, setNewExpense] = useState({
+  const [expenses, setExpenses] = useState([]);
+  const [house, setHouse] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [currentExpense, setCurrentExpense] = useState({
     amount: '',
     description: '',
+    expense_date: new Date().toISOString().split('T')[0],
     is_meal: false,
-    expense_date: format(new Date(), 'yyyy-MM-dd')
+    category: ''
   });
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('expenses');
+
+  console.log('HouseExpenses component rendering with ID:', id);
+  console.log('Current user:', user);
 
   useEffect(() => {
-    fetchHouseDetails();
-    fetchExpenses();
-  }, [id]);
+    const fetchData = async () => {
+      try {
+        console.log('Starting to fetch data for house ID:', id);
+        setLoading(true);
+        
+        // Only attempt API calls if id exists
+        if (id) {
+          console.log('House ID exists, making API calls');
+          
+          // Use Promise.allSettled instead of Promise.all to handle partial failures
+          const [expensesResult, houseResult, summaryResult] = await Promise.allSettled([
+            getExpenseTransactions(id),
+            getHouseById(id),
+            getExpenseSummary(id)
+          ]);
+          
+          console.log('API calls completed with results:', {
+            expensesStatus: expensesResult.status,
+            houseStatus: houseResult.status,
+            summaryStatus: summaryResult.status
+          });
+          
+          // Handle expenses data
+          if (expensesResult.status === 'fulfilled') {
+            console.log('Expenses data received:', expensesResult.value);
+            // Extract the data property from the response
+            const expensesData = expensesResult.value.data;
+            // Ensure expenses is always an array
+            if (Array.isArray(expensesData)) {
+              setExpenses(expensesData);
+            } else {
+              console.error('Expenses data is not an array:', expensesData);
+              setExpenses([]);  // Set to empty array if not an array
+              setError(prev => prev || 'Invalid expense data format received.');
+            }
+          } else {
+            console.error('Error fetching expenses:', expensesResult.reason);
+            setExpenses([]);  // Set to empty array on error
+            setError(prev => prev || 'Failed to load expense data.');
+          }
+          
+          // Handle house data
+          if (houseResult.status === 'fulfilled') {
+            console.log('House data received:', houseResult.value);
+            setHouse(houseResult.value.data);
+          } else {
+            console.error('Error fetching house:', houseResult.reason);
+            // Only redirect on 403 or 404 for house data specifically
+            if (houseResult.reason?.response?.status === 403 || 
+                houseResult.reason?.response?.status === 404) {
+              console.log('Redirecting to /houses due to house data error');
+              navigate('/houses');
+              return;
+            }
+            setError(prev => prev || 'Failed to load house data.');
+          }
+          
+          // Handle summary data
+          if (summaryResult.status === 'fulfilled') {
+            console.log('Summary data received:', summaryResult.value);
+            // Ensure summary has valid structure with arrays
+            const summaryData = summaryResult.value.data || {};
+            
+            // Make sure member_balances is an array
+            if (!summaryData.member_balances || !Array.isArray(summaryData.member_balances)) {
+              console.error('Summary member_balances is not an array:', summaryData.member_balances);
+              summaryData.member_balances = [];
+            }
+            
+            // Make sure settlements is an array
+            if (!summaryData.settlements || !Array.isArray(summaryData.settlements)) {
+              console.error('Summary settlements is not an array:', summaryData.settlements);
+              summaryData.settlements = [];
+            }
+            
+            setSummary(summaryData);
+          } else {
+            console.error('Error fetching summary:', summaryResult.reason);
+            // Initialize with empty arrays to prevent rendering errors
+            setSummary({
+              member_balances: [],
+              settlements: []
+            });
+            setError(prev => prev || 'Failed to load summary data.');
+          }
+          
+          // If we got here, we have at least some data to display
+          if (!error) {
+            setError(null);
+          }
+        } else {
+          console.log('No house ID provided, redirecting to /houses');
+          setError('Invalid house ID');
+          // Redirect to houses list if ID is invalid
+          navigate('/houses');
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err);
+        setExpenses([]);  // Set to empty array on error
+        setError('Failed to load data. Please try again later.');
+        
+        // Only redirect on 403 or 404 errors for the house itself
+        if (err.response && 
+            (err.response.status === 403 || err.response.status === 404) && 
+            err.response.config?.url?.includes(`/houses/${id}`)) {
+          console.log('Redirecting to /houses due to error response');
+          navigate('/houses');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const fetchHouseDetails = async () => {
-    try {
-      const response = await houseService.getHouse(id);
-      setHouse(response);
-      
-      // Check if current user is admin
-      const currentUserMember = response.members?.find(m => m.user_id === user.id);
-      setIsAdmin(currentUserMember?.is_admin || false);
-    } catch (err) {
-      console.error('Error fetching house details:', err);
-      setError('Failed to load house details');
-    }
+    fetchData();
+  }, [id, navigate]);
+
+  const handleClose = () => {
+    setShowModal(false);
+    setCurrentExpense({
+      amount: '',
+      description: '',
+      expense_date: new Date().toISOString().split('T')[0],
+      is_meal: false,
+      category: ''
+    });
   };
 
-  const fetchExpenses = async () => {
+  const handleShow = (expense = null) => {
+    if (expense) {
+      setCurrentExpense({
+        id: expense.id,
+        amount: expense.amount,
+        description: expense.description || '',
+        expense_date: expense.expense_date,
+        is_meal: expense.is_meal || false,
+        category: expense.category || ''
+      });
+    }
+    setShowModal(true);
+  };
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setCurrentExpense({
+      ...currentExpense,
+      [name]: type === 'checkbox' ? checked : value
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     try {
       setLoading(true);
-      const response = await houseExpenseService.getExpenses(id);
-      setExpenses(response);
-      setError(null);
-    } catch (err) {
-      console.error('Error fetching expenses:', err);
-      setError('Failed to load expenses');
-      setSnackbar({
-        open: true,
-        message: 'Failed to load expenses',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+      
+      const expenseData = {
+        amount: parseFloat(currentExpense.amount),
+        description: currentExpense.description,
+        expense_date: currentExpense.expense_date,
+        is_meal: currentExpense.is_meal,
+        category: currentExpense.category
+      };
 
-  const handleAddExpense = async () => {
-    try {
-      if (!newExpense.amount || isNaN(parseFloat(newExpense.amount)) || parseFloat(newExpense.amount) <= 0) {
-        setSnackbar({
-          open: true,
-          message: 'Please enter a valid amount',
-          severity: 'error'
-        });
-        return;
+      let updatedExpense;
+      
+      if (currentExpense.id) {
+        // Update existing expense
+        updatedExpense = await updateExpenseTransaction(
+          id, 
+          currentExpense.id, 
+          expenseData
+        );
+        
+        setExpenses(expenses.map(expense => 
+          expense.id === currentExpense.id ? updatedExpense : expense
+        ));
+      } else {
+        // Create new expense
+        updatedExpense = await createExpenseTransaction(id, expenseData);
+        setExpenses([updatedExpense, ...expenses]);
       }
 
-      setLoading(true);
-      await houseExpenseService.createExpense(id, newExpense);
-      setAddExpenseDialogOpen(false);
-      setNewExpense({
-        amount: '',
-        description: '',
-        is_meal: false,
-        expense_date: format(new Date(), 'yyyy-MM-dd')
-      });
-      setSnackbar({
-        open: true,
-        message: 'Expense added successfully',
-        severity: 'success'
-      });
+      // Refresh summary data
+      const summaryData = await getExpenseSummary(id);
+      setSummary(summaryData);
       
-      // Refresh expenses list
-      fetchExpenses();
+      handleClose();
     } catch (err) {
-      console.error('Error adding expense:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to add expense',
-        severity: 'error'
-      });
+      console.error('Error saving expense:', err);
+      setError('Failed to save expense. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleApproveExpense = async (expenseId) => {
-    try {
-      setLoading(true);
-      await houseExpenseService.approveExpense(id, expenseId);
-      setSnackbar({
-        open: true,
-        message: 'Expense approved successfully',
-        severity: 'success'
-      });
-      
-      // Refresh expenses list
-      fetchExpenses();
-    } catch (err) {
-      console.error('Error approving expense:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to approve expense',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
+  const handleDelete = async (expenseId) => {
+    if (!window.confirm('Are you sure you want to delete this expense?')) {
+      return;
     }
-  };
-
-  const handleDeleteExpense = async (expenseId) => {
+    
     try {
-      if (!window.confirm('Are you sure you want to delete this expense?')) {
-        return;
-      }
-
       setLoading(true);
-      await houseExpenseService.deleteExpense(id, expenseId);
-      setSnackbar({
-        open: true,
-        message: 'Expense deleted successfully',
-        severity: 'success'
-      });
+      await deleteExpenseTransaction(id, expenseId);
+      setExpenses(expenses.filter(expense => expense.id !== expenseId));
       
-      // Refresh expenses list
-      fetchExpenses();
+      // Refresh summary data
+      const summaryData = await getExpenseSummary(id);
+      setSummary(summaryData);
     } catch (err) {
       console.error('Error deleting expense:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to delete expense',
-        severity: 'error'
-      });
+      setError('Failed to delete expense. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
   };
 
-  const formatDate = (dateString) => {
-    try {
-      return format(new Date(dateString), 'MMM dd, yyyy');
-    } catch (e) {
-      return dateString;
+  const renderExpenseTable = () => {
+    // Ensure expenses is always treated as an array
+    const expensesArray = Array.isArray(expenses) ? expenses : [];
+    
+    if (loading) {
+      return <div className="text-center p-5"><Spinner animation="border" /></div>;
     }
-  };
+    
+    if (!expensesArray.length) {
+      return <div className="text-center p-3">No expenses found. Add your first expense!</div>;
+    }
 
-  const getExpenseCreator = (expense) => {
-    return expense.creator?.name || 'Unknown';
-  };
-
-  if (loading && !house && expenses.length === 0) {
     return (
-      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-        <Box display="flex" justifyContent="center" my={8}>
-          <CircularProgress />
-        </Box>
+      <Table striped hover responsive>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Type</th>
+            <th>Created By</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {expensesArray.map(expense => (
+            <tr key={expense.id}>
+              <td>{expense.expense_date ? new Date(expense.expense_date).toLocaleDateString() : 'Invalid Date'}</td>
+              <td>{expense.description || '-'}</td>
+              <td>${parseFloat(expense.amount || 0).toFixed(2)}</td>
+              <td>
+                <Badge bg={expense.is_meal ? 'info' : 'secondary'}>
+                  {expense.is_meal ? 'Meal' : 'Regular'}
+                </Badge>
+              </td>
+              <td>{expense.creator?.name || 'Unknown'}</td>
+              <td>
+                <Button 
+                  variant="outline-primary" 
+                  size="sm" 
+                  className="me-1"
+                  onClick={() => handleShow(expense)}
+                >
+                  Edit
+                </Button>
+                <Button 
+                  variant="outline-danger" 
+                  size="sm"
+                  onClick={() => handleDelete(expense.id)}
+                >
+                  Delete
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    );
+  };
+
+  if (loading && !expenses.length) {
+    return (
+      <Container className="mt-4 text-center">
+        <Spinner animation="border" />
+        <p>Loading expenses...</p>
       </Container>
     );
   }
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Box display="flex" alignItems="center" mb={3}>
-        <Button 
-          startIcon={<ArrowBackIcon />} 
-          onClick={() => navigate(`/houses/${id}`)}
-          sx={{ mr: 2 }}
-        >
-          Back
-        </Button>
-        <Typography variant="h4" component="h1">
-          House Expenses
-        </Typography>
-      </Box>
-
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h6">
-          {house?.name || 'Loading...'}
-        </Typography>
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={<AddIcon />}
-          onClick={() => setAddExpenseDialogOpen(true)}
-        >
-          Add Expense
-        </Button>
-      </Box>
-
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      )}
-
-      <TableContainer component={Paper} variant="outlined">
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Date</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell>Amount</TableCell>
-              <TableCell>Type</TableCell>
-              <TableCell>Created By</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell align="right">Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {expenses.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center">
-                  <Box py={3}>
-                    <Typography variant="body1" color="text.secondary">
-                      No expenses found
-                    </Typography>
-                    <Button
-                      variant="outlined"
-                      startIcon={<AddIcon />}
-                      onClick={() => setAddExpenseDialogOpen(true)}
-                      sx={{ mt: 2 }}
-                    >
-                      Add First Expense
-                    </Button>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ) : (
-              expenses.map((expense) => (
-                <TableRow key={expense.id}>
-                  <TableCell>{formatDate(expense.expense_date)}</TableCell>
-                  <TableCell>{expense.description || '-'}</TableCell>
-                  <TableCell>${parseFloat(expense.amount).toFixed(2)}</TableCell>
-                  <TableCell>
-                    {expense.is_meal ? (
-                      <Chip 
-                        icon={<RestaurantIcon />} 
-                        label="Meal" 
-                        color="secondary" 
-                        size="small" 
-                        variant="outlined" 
-                      />
-                    ) : (
-                      <Chip 
-                        icon={<MoneyIcon />} 
-                        label="Non-meal" 
-                        color="primary" 
-                        size="small" 
-                        variant="outlined" 
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell>{getExpenseCreator(expense)}</TableCell>
-                  <TableCell>
-                    {expense.is_approved ? (
-                      <Chip 
-                        icon={<CheckCircleIcon />} 
-                        label="Approved" 
-                        color="success" 
-                        size="small" 
-                      />
-                    ) : (
-                      <Chip 
-                        label="Pending" 
-                        color="warning" 
-                        size="small" 
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell align="right">
-                    {isAdmin && !expense.is_approved && (
-                      <IconButton 
-                        color="success" 
-                        size="small" 
-                        onClick={() => handleApproveExpense(expense.id)}
-                        title="Approve"
-                        sx={{ mr: 1 }}
-                      >
-                        <CheckCircleIcon />
-                      </IconButton>
-                    )}
-                    {(isAdmin || (!expense.is_approved && expense.created_by === user.id)) && (
-                      <IconButton 
-                        color="error" 
-                        size="small" 
-                        onClick={() => handleDeleteExpense(expense.id)}
-                        title="Delete"
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {/* Add Expense Dialog */}
-      <Dialog open={addExpenseDialogOpen} onClose={() => setAddExpenseDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add New Expense</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={2} sx={{ mt: 1 }}>
-            <Grid item xs={12}>
-              <TextField
-                label="Amount"
+    <Container fluid className="py-4">
+      {error && <Alert variant="danger">{error}</Alert>}
+      
+      <Row className="mb-4">
+        <Col>
+          <div className="d-flex justify-content-between align-items-center">
+            <h1 className="mb-0">House Expenses</h1>
+            <Link to={`/houses/${id}`} className="btn btn-outline-secondary">
+              Back to House
+            </Link>
+          </div>
+        </Col>
+      </Row>
+      
+      <Row>
+        <Col>
+          <Tabs
+            activeKey={activeTab}
+            onSelect={(k) => setActiveTab(k)}
+            className="mb-4"
+          >
+            <Tab eventKey="expenses" title="Expenses">
+              <Card>
+                <Card.Header className="d-flex justify-content-between align-items-center">
+                  <h5 className="mb-0">Expense Transactions</h5>
+                  <Button variant="primary" onClick={() => handleShow()}>
+                    Add Expense
+                  </Button>
+                </Card.Header>
+                <Card.Body>
+                  {renderExpenseTable()}
+                </Card.Body>
+              </Card>
+            </Tab>
+            <Tab eventKey="balances" title="Balances">
+              <Card>
+                <Card.Header>
+                  <h5 className="mb-0">Member Balances</h5>
+                </Card.Header>
+                <Card.Body>
+                  {loading ? (
+                    <div className="text-center p-5"><Spinner animation="border" /></div>
+                  ) : !summary || !Array.isArray(summary.member_balances) || summary.member_balances.length === 0 ? (
+                    <p className="text-center">No balance data available.</p>
+                  ) : (
+                    <Table striped hover responsive>
+                      <thead>
+                        <tr>
+                          <th>Member</th>
+                          <th>Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.member_balances.map((member) => (
+                          <tr key={member.user_id}>
+                            <td>{member.name}</td>
+                            <td className={member.balance > 0 ? 'text-success' : member.balance < 0 ? 'text-danger' : ''}>
+                              {formatCurrency(member.balance)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </Card.Body>
+              </Card>
+              
+              <Card className="mt-4">
+                <Card.Header>
+                  <h5 className="mb-0">Settlements</h5>
+                </Card.Header>
+                <Card.Body>
+                  {loading ? (
+                    <div className="text-center p-5"><Spinner animation="border" /></div>
+                  ) : !summary || !Array.isArray(summary.settlements) || summary.settlements.length === 0 ? (
+                    <p className="text-center">No settlements needed.</p>
+                  ) : (
+                    <Table striped hover responsive>
+                      <thead>
+                        <tr>
+                          <th>From</th>
+                          <th>To</th>
+                          <th>Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.settlements.map((settlement, index) => (
+                          <tr key={index}>
+                            <td>{settlement.from_name}</td>
+                            <td>{settlement.to_name}</td>
+                            <td>{formatCurrency(settlement.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </Card.Body>
+              </Card>
+            </Tab>
+          </Tabs>
+        </Col>
+      </Row>
+      
+      <Modal show={showModal} onHide={handleClose}>
+        <Modal.Header closeButton>
+          <Modal.Title>{currentExpense.id ? 'Edit Expense' : 'Add Expense'}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={handleSubmit}>
+            <Form.Group className="mb-3">
+              <Form.Label>Amount</Form.Label>
+              <Form.Control
                 type="number"
-                fullWidth
-                value={newExpense.amount}
-                onChange={(e) => setNewExpense({ ...newExpense, amount: e.target.value })}
-                InputProps={{ inputProps: { min: 0, step: 0.01 } }}
+                step="0.01"
+                name="amount"
+                value={currentExpense.amount}
+                onChange={handleChange}
                 required
               />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Description"
-                fullWidth
-                value={newExpense.description}
-                onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Description</Form.Label>
+              <Form.Control
+                type="text"
+                name="description"
+                value={currentExpense.description}
+                onChange={handleChange}
               />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Date"
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Date</Form.Label>
+              <Form.Control
                 type="date"
-                fullWidth
-                value={newExpense.expense_date}
-                onChange={(e) => setNewExpense({ ...newExpense, expense_date: e.target.value })}
-                InputLabelProps={{ shrink: true }}
+                name="expense_date"
+                value={currentExpense.expense_date}
+                onChange={handleChange}
+                required
               />
-            </Grid>
-            <Grid item xs={12}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={newExpense.is_meal}
-                    onChange={(e) => setNewExpense({ ...newExpense, is_meal: e.target.checked })}
-                  />
-                }
-                label="This is a meal expense"
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Check
+                type="checkbox"
+                label="Is Meal Expense"
+                name="is_meal"
+                checked={currentExpense.is_meal}
+                onChange={handleChange}
               />
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddExpenseDialogOpen(false)}>Cancel</Button>
-          <Button 
-            onClick={handleAddExpense} 
-            variant="contained" 
-            color="primary"
-            disabled={loading}
-          >
-            {loading ? <CircularProgress size={24} /> : 'Add Expense'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Snackbar for notifications */}
-      <Snackbar 
-        open={snackbar.open} 
-        autoHideDuration={6000} 
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+            </Form.Group>
+            
+            <Form.Group className="mb-3">
+              <Form.Label>Category</Form.Label>
+              <Form.Control
+                as="select"
+                name="category"
+                value={currentExpense.category || ''}
+                onChange={handleChange}
+              >
+                <option value="">Select Category</option>
+                <option value="groceries">Groceries</option>
+                <option value="utilities">Utilities</option>
+                <option value="rent">Rent</option>
+                <option value="internet">Internet</option>
+                <option value="cleaning">Cleaning</option>
+                <option value="other">Other</option>
+              </Form.Control>
+            </Form.Group>
+            
+            <div className="d-flex justify-content-end">
+              <Button variant="secondary" className="me-2" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit">
+                {currentExpense.id ? 'Update' : 'Create'}
+              </Button>
+            </div>
+          </Form>
+        </Modal.Body>
+      </Modal>
     </Container>
   );
 };

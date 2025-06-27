@@ -22,7 +22,7 @@ import {
   SwapHoriz as TransferIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { balanceService, houseService } from '../services/api';
+import { balanceService, houseService, expenseTransactionService } from '../services/api';
 import { format } from 'date-fns';
 
 const HouseBalance = () => {
@@ -63,10 +63,38 @@ const HouseBalance = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
 
   useEffect(() => {
-    fetchHouseDetails();
-    fetchBalances();
-    fetchTransactions();
-  }, [id]);
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        
+        // Only attempt API calls if id exists
+        if (id) {
+          await Promise.all([
+            fetchHouseDetails(),
+            fetchBalances(),
+            fetchTransactions()
+          ]);
+          setError(null);
+        } else {
+          setError('Invalid house ID');
+          // Redirect to houses list if ID is invalid
+          navigate('/houses');
+        }
+      } catch (err) {
+        console.error('Error loading data:', err);
+        setError('Failed to load data. Please try again later.');
+        
+        // Only redirect on 403 or 404 errors
+        if (err.response && (err.response.status === 403 || err.response.status === 404)) {
+          navigate('/houses');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadData();
+  }, [id, navigate]);
 
   const fetchHouseDetails = async () => {
     try {
@@ -87,8 +115,8 @@ const HouseBalance = () => {
       setLoading(true);
       console.log(`Fetching balances for house: ${id}, forceRecalculate: ${forceRecalculate}`);
       
-      // Use the updated getBalances with forceRecalculate parameter
-      const response = await balanceService.getBalances(id, forceRecalculate);
+      // Use the expense transaction service to get the summary with meal distribution
+      const response = await expenseTransactionService.getExpenseSummary(id);
       console.log('Raw balance response:', response);
       
       if (response && response.member_balances && response.member_balances.length > 0) {
@@ -96,24 +124,8 @@ const HouseBalance = () => {
         let balanceData = JSON.parse(JSON.stringify(response.member_balances));
         console.log('Cloned balance data before setting state:', balanceData);
         
-        // IMPORTANT: Check if any member balances are incorrectly set to 0
-        // This fixes a cross-user viewing bug where other members' balances show as 0
-        if (response.detailed_balances && Array.isArray(response.detailed_balances)) {
-          const detailedBalances = response.detailed_balances;
-          console.log('Checking all member balances for zeroing issues');
-          
-          // Fix all balances, not just the current user's
-          balanceData.forEach(member => {
-            // If a member's balance is 0, check the detailed balances
-            if (member.balance === 0) {
-              const detailedMember = detailedBalances.find(d => d.user_id === member.user_id);
-              if (detailedMember && detailedMember.balance !== 0) {
-                console.log(`Fixed ${member.name}'s balance from 0 to ${detailedMember.balance}`);
-                member.balance = detailedMember.balance;
-              }
-            }
-          });
-        }
+        // Sort balances by name for consistent display
+        balanceData.sort((a, b) => a.name.localeCompare(b.name));
         
         // Store balances directly without further manipulation
         setBalances(balanceData);
@@ -323,24 +335,24 @@ const HouseBalance = () => {
   const handleRecalculateBalances = async () => {
     try {
       setLoading(true);
-      console.log('Manually recalculating balances for house:', id);
+      console.log('Fetching updated expense summary for house:', id);
       
-      // Force recalculation by passing true to fetchBalances
-      await fetchBalances(true);
+      // Fetch the latest expense summary
+      await fetchBalances(false);
       
       setSnackbar({
         open: true,
-        message: 'Balances recalculated successfully',
+        message: 'Balances updated successfully',
         severity: 'success'
       });
       
       // Fetch transactions to keep them up to date
       fetchTransactions();
     } catch (err) {
-      console.error('Error recalculating balances:', err);
+      console.error('Error updating balances:', err);
       setSnackbar({
         open: true,
-        message: 'Failed to recalculate balances',
+        message: 'Failed to update balances',
         severity: 'error'
       });
     } finally {
@@ -351,16 +363,18 @@ const HouseBalance = () => {
   // Silent recalculation without UI feedback
   const handleSilentRecalculate = async () => {
     try {
-      console.log('Silently recalculating balances');
-      const response = await balanceService.recalculateBalances(id);
+      console.log('Silently fetching expense summary');
+      const response = await expenseTransactionService.getExpenseSummary(id);
       
-      if (response && response.members) {
-        console.log('Recalculation successful, using new data');
-        setBalances(response.members);
+      if (response && response.member_balances) {
+        console.log('Fetch successful, using new data');
+        let balanceData = JSON.parse(JSON.stringify(response.member_balances));
+        balanceData.sort((a, b) => a.name.localeCompare(b.name));
+        setBalances(balanceData);
         setError(null);
       }
     } catch (err) {
-      console.error('Silent recalculation failed:', err);
+      console.error('Silent fetch failed:', err);
       setSnackbar({
         open: true,
         message: 'Failed to load balance data',
@@ -382,7 +396,8 @@ const HouseBalance = () => {
   };
 
   const formatCurrency = (amount) => {
-    return parseFloat(amount).toFixed(2);
+    const value = parseFloat(amount);
+    return isNaN(value) ? '0.00' : value.toFixed(2);
   };
 
   const getUserName = (userId) => {
@@ -522,10 +537,10 @@ const HouseBalance = () => {
       )}
 
       <Grid container spacing={3}>
-        <Grid item xs={12} md={6}>
-          <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
+        <Grid item xs={12}>
+          <Paper variant="outlined" sx={{ p: 2 }}>
             <Typography variant="h6" gutterBottom>
-              Member Balances
+              Detailed Balances
             </Typography>
             <Divider sx={{ mb: 2 }} />
             
@@ -534,13 +549,18 @@ const HouseBalance = () => {
                 <TableHead>
                   <TableRow>
                     <TableCell>Member</TableCell>
+                    <TableCell align="right">Total Spent</TableCell>
+                    <TableCell align="right">Meal Units</TableCell>
+                    <TableCell align="right">Meal Share</TableCell>
+                    <TableCell align="right">Regular Share</TableCell>
+                    <TableCell align="right">Total Share</TableCell>
                     <TableCell align="right">Balance</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {balances.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={2} align="center">
+                      <TableCell colSpan={7} align="center">
                         <Box py={2}>
                           <Typography variant="body2" color="text.secondary">
                             No balance information available
@@ -554,14 +574,80 @@ const HouseBalance = () => {
                         <TableCell>
                           <Box display="flex" alignItems="center">
                             <Avatar sx={{ mr: 1, width: 32, height: 32 }}>
-                              {getUserName(balance.user_id).charAt(0)}
+                              {balance.name.charAt(0)}
                             </Avatar>
                             <Typography>
-                              {getUserName(balance.user_id)}
+                              {balance.name}
                               {balance.user_id === user.id && ' (You)'}
                             </Typography>
                           </Box>
                         </TableCell>
+                        <TableCell align="right">${isNaN(balance.contribution) ? '0.00' : formatCurrency(balance.contribution)}</TableCell>
+                        <TableCell align="right">{balance.meal_units?.toFixed(1) || '0.0'}</TableCell>
+                        <TableCell align="right">${isNaN(balance.meal_share) ? '0.00' : formatCurrency(balance.meal_share || 0)}</TableCell>
+                        <TableCell align="right">${isNaN(balance.non_meal_share) ? '0.00' : formatCurrency(balance.non_meal_share || 0)}</TableCell>
+                        <TableCell align="right">${isNaN(balance.total_share) ? '0.00' : formatCurrency(balance.total_share)}</TableCell>
+                        <TableCell align="right">
+                          <Typography
+                            color={parseFloat(balance.balance) >= 0 ? 'success.main' : 'error.main'}
+                            fontWeight="bold"
+                          >
+                            ${formatCurrency(balance.balance)}
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        </Grid>
+        
+        <Grid item xs={12} md={6}>
+          <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
+            <Typography variant="h6" gutterBottom>
+              Member Balances
+            </Typography>
+            <Divider sx={{ mb: 2 }} />
+            
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Member</TableCell>
+                    <TableCell align="right">Contribution</TableCell>
+                    <TableCell align="right">Meal Units</TableCell>
+                    <TableCell align="right">Balance</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {balances.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} align="center">
+                        <Box py={2}>
+                          <Typography variant="body2" color="text.secondary">
+                            No balance information available
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    balances.map((balance) => (
+                      <TableRow key={balance.user_id}>
+                        <TableCell>
+                          <Box display="flex" alignItems="center">
+                            <Avatar sx={{ mr: 1, width: 32, height: 32 }}>
+                              {balance.name.charAt(0)}
+                            </Avatar>
+                            <Typography>
+                              {balance.name}
+                              {balance.user_id === user.id && ' (You)'}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell align="right">${formatCurrency(balance.contribution || 0)}</TableCell>
+                        <TableCell align="right">{balance.meal_units?.toFixed(1) || '0.0'}</TableCell>
                         <TableCell align="right">
                           <Typography
                             color={parseFloat(balance.balance) >= 0 ? 'success.main' : 'error.main'}

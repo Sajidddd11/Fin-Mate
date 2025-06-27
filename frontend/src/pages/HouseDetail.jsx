@@ -46,8 +46,34 @@ const HouseDetail = () => {
   });
 
   useEffect(() => {
-    fetchHouseDetails();
-  }, [id]);
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        
+        // Only attempt API calls if id exists
+        if (id) {
+          await fetchHouseDetails();
+          setError(null);
+        } else {
+          setError('Invalid house ID');
+          // Redirect to houses list if ID is invalid
+          navigate('/houses');
+        }
+      } catch (err) {
+        console.error('Error loading data:', err);
+        setError('Failed to load data. Please try again later.');
+        
+        // Only redirect on 403 or 404 errors
+        if (err.response && (err.response.status === 403 || err.response.status === 404)) {
+          navigate('/houses');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadData();
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchHouseDetails = async () => {
     try {
@@ -193,11 +219,19 @@ const HouseDetail = () => {
   };
 
   const renderFeatureCards = () => {
+    console.log('Rendering feature cards with house ID:', id);
+    
     return (
       <Grid container spacing={3} sx={{ mt: 3 }}>
         <Grid item xs={12} md={4}>
           <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardActionArea component={Link} to={`/houses/${id}/expenses`}>
+            <CardActionArea 
+              component={Link} 
+              to={`/houses/${id}/expenses`}
+              onClick={(e) => {
+                console.log('Expense card clicked, navigating to:', `/houses/${id}/expenses`);
+              }}
+            >
               <CardContent sx={{ textAlign: 'center', py: 4 }}>
                 <MoneyIcon color="primary" sx={{ fontSize: 48, mb: 2 }} />
                 <Typography variant="h6" gutterBottom>
@@ -213,7 +247,13 @@ const HouseDetail = () => {
 
         <Grid item xs={12} md={4}>
           <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardActionArea component={Link} to={`/houses/${id}/meal-attendance`}>
+            <CardActionArea 
+              component={Link} 
+              to={`/houses/${id}/meal-attendance`}
+              onClick={(e) => {
+                console.log('Meal attendance card clicked, navigating to:', `/houses/${id}/meal-attendance`);
+              }}
+            >
               <CardContent sx={{ textAlign: 'center', py: 4 }}>
                 <RestaurantIcon color="secondary" sx={{ fontSize: 48, mb: 2 }} />
                 <Typography variant="h6" gutterBottom>
@@ -229,7 +269,13 @@ const HouseDetail = () => {
 
         <Grid item xs={12} md={4}>
           <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardActionArea component={Link} to={`/houses/${id}/balance`}>
+            <CardActionArea 
+              component={Link} 
+              to={`/houses/${id}/balance`}
+              onClick={(e) => {
+                console.log('Balance card clicked, navigating to:', `/houses/${id}/balance`);
+              }}
+            >
               <CardContent sx={{ textAlign: 'center', py: 4 }}>
                 <AccountBalanceIcon color="success" sx={{ fontSize: 48, mb: 2 }} />
                 <Typography variant="h6" gutterBottom>

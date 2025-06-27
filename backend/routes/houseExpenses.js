@@ -2,6 +2,10 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const auth = require('../middleware/auth');
+const { HouseExpenseService } = require('../services/houseExpenseService');
+
+// Initialize the house expense service
+const houseExpenseService = new HouseExpenseService(supabase);
 
 // Get all expenses for a house
 router.get('/:houseId', auth, async (req, res) => {
@@ -10,37 +14,20 @@ router.get('/:houseId', auth, async (req, res) => {
     const userId = req.user.id;
 
     // Check if user is a member of this house
-    const { data: membership, error: membershipError } = await supabase
-      .from('house_members')
-      .select('*')
-      .eq('house_id', houseId)
-      .eq('user_id', userId)
-      .single();
-
-    if (membershipError || !membership) {
+    const isMember = await houseExpenseService.isHouseMember(houseId, userId);
+    if (!isMember) {
       return res.status(403).json({ message: 'You are not a member of this house' });
     }
 
     // Get all expenses for the house
-    const { data: expenses, error: expensesError } = await supabase
-      .from('house_expenses')
-      .select(`
-        *,
-        creator:created_by(id, name, email),
-        approver:approved_by(id, name, email)
-      `)
-      .eq('house_id', houseId)
-      .order('expense_date', { ascending: false });
-
-    if (expensesError) {
-      console.error('Error fetching expenses:', expensesError);
-      return res.status(500).json({ message: 'Failed to fetch expenses', error: expensesError });
-    }
-
+    const expenses = await houseExpenseService.getExpenses(houseId);
     res.json(expenses);
   } catch (error) {
     console.error('Error in get expenses:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
   }
 });
 
@@ -48,55 +35,18 @@ router.get('/:houseId', auth, async (req, res) => {
 router.post('/:houseId', auth, async (req, res) => {
   try {
     const { houseId } = req.params;
-    const { amount, description, is_meal, expense_date } = req.body;
     const userId = req.user.id;
+    const expenseData = req.body;
 
-    // Validate required fields
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ message: 'Valid amount is required' });
-    }
-
-    // Check if user is a member of this house
-    const { data: membership, error: membershipError } = await supabase
-      .from('house_members')
-      .select('is_admin')
-      .eq('house_id', houseId)
-      .eq('user_id', userId)
-      .single();
-
-    if (membershipError || !membership) {
-      return res.status(403).json({ message: 'You are not a member of this house' });
-    }
-
-    // Check if user is admin
-    const isAdmin = membership.is_admin || false;
-
-    // Create expense (auto-approve if created by admin)
-    const { data: expense, error: expenseError } = await supabase
-      .from('house_expenses')
-      .insert([{
-        house_id: houseId,
-        created_by: userId,
-        amount,
-        description: description || '',
-        is_meal: is_meal || false,
-        expense_date: expense_date || new Date().toISOString().split('T')[0],
-        is_approved: isAdmin,
-        approved_by: isAdmin ? userId : null,
-        approved_at: isAdmin ? new Date().toISOString() : null
-      }])
-      .select()
-      .single();
-
-    if (expenseError) {
-      console.error('Error creating expense:', expenseError);
-      return res.status(500).json({ message: 'Failed to create expense', error: expenseError });
-    }
-
+    // Create expense
+    const expense = await houseExpenseService.createExpense(houseId, userId, expenseData);
     res.status(201).json(expense);
   } catch (error) {
     console.error('Error in create expense:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
   }
 });
 
@@ -104,51 +54,18 @@ router.post('/:houseId', auth, async (req, res) => {
 router.put('/:houseId/expense/:expenseId', auth, async (req, res) => {
   try {
     const { houseId, expenseId } = req.params;
-    const { amount, description, is_meal, expense_date } = req.body;
     const userId = req.user.id;
-
-    // Get the expense
-    const { data: expense, error: expenseError } = await supabase
-      .from('house_expenses')
-      .select('*')
-      .eq('id', expenseId)
-      .eq('house_id', houseId)
-      .single();
-
-    if (expenseError || !expense) {
-      return res.status(404).json({ message: 'Expense not found' });
-    }
-
-    // Check if user is the creator and expense is not approved
-    if (expense.created_by !== userId || expense.is_approved) {
-      return res.status(403).json({ 
-        message: 'You can only update your own unapproved expenses' 
-      });
-    }
+    const expenseData = req.body;
 
     // Update expense
-    const { data: updatedExpense, error: updateError } = await supabase
-      .from('house_expenses')
-      .update({
-        amount: amount || expense.amount,
-        description: description !== undefined ? description : expense.description,
-        is_meal: is_meal !== undefined ? is_meal : expense.is_meal,
-        expense_date: expense_date || expense.expense_date,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', expenseId)
-      .select()
-      .single();
-
-    if (updateError) {
-      console.error('Error updating expense:', updateError);
-      return res.status(500).json({ message: 'Failed to update expense', error: updateError });
-    }
-
+    const updatedExpense = await houseExpenseService.updateExpense(houseId, expenseId, userId, expenseData);
     res.json(updatedExpense);
   } catch (error) {
     console.error('Error in update expense:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
   }
 });
 
@@ -158,51 +75,15 @@ router.delete('/:houseId/expense/:expenseId', auth, async (req, res) => {
     const { houseId, expenseId } = req.params;
     const userId = req.user.id;
 
-    // Get the expense
-    const { data: expense, error: expenseError } = await supabase
-      .from('house_expenses')
-      .select('*')
-      .eq('id', expenseId)
-      .eq('house_id', houseId)
-      .single();
-
-    if (expenseError || !expense) {
-      return res.status(404).json({ message: 'Expense not found' });
-    }
-
-    // Check if user is the creator and expense is not approved
-    if (expense.created_by !== userId || expense.is_approved) {
-      // Check if user is admin
-      const { data: membership } = await supabase
-        .from('house_members')
-        .select('*')
-        .eq('house_id', houseId)
-        .eq('user_id', userId)
-        .eq('is_admin', true)
-        .single();
-
-      if (!membership) {
-        return res.status(403).json({ 
-          message: 'You can only delete your own unapproved expenses or must be an admin' 
-        });
-      }
-    }
-
     // Delete expense
-    const { error: deleteError } = await supabase
-      .from('house_expenses')
-      .delete()
-      .eq('id', expenseId);
-
-    if (deleteError) {
-      console.error('Error deleting expense:', deleteError);
-      return res.status(500).json({ message: 'Failed to delete expense', error: deleteError });
-    }
-
-    res.json({ message: 'Expense deleted successfully' });
+    const result = await houseExpenseService.deleteExpense(houseId, expenseId, userId);
+    res.json(result);
   } catch (error) {
     console.error('Error in delete expense:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
   }
 });
 
@@ -212,107 +93,15 @@ router.post('/:houseId/expense/:expenseId/approve', auth, async (req, res) => {
     const { houseId, expenseId } = req.params;
     const userId = req.user.id;
 
-    // Check if user is admin of this house
-    const { data: membership, error: membershipError } = await supabase
-      .from('house_members')
-      .select('*')
-      .eq('house_id', houseId)
-      .eq('user_id', userId)
-      .eq('is_admin', true)
-      .single();
-
-    if (membershipError || !membership) {
-      return res.status(403).json({ message: 'You must be a house admin to approve expenses' });
-    }
-
-    // Get the expense
-    const { data: expense, error: expenseError } = await supabase
-      .from('house_expenses')
-      .select('*')
-      .eq('id', expenseId)
-      .eq('house_id', houseId)
-      .single();
-
-    if (expenseError || !expense) {
-      return res.status(404).json({ message: 'Expense not found' });
-    }
-
-    if (expense.is_approved) {
-      return res.status(400).json({ message: 'Expense is already approved' });
-    }
-
     // Approve expense
-    const { data: updatedExpense, error: updateError } = await supabase
-      .from('house_expenses')
-      .update({
-        is_approved: true,
-        approved_by: userId,
-        approved_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', expenseId)
-      .select()
-      .single();
-
-    if (updateError) {
-      console.error('Error approving expense:', updateError);
-      return res.status(500).json({ message: 'Failed to approve expense', error: updateError });
-    }
-
-    // Get all house members
-    const { data: houseMembers, error: membersError } = await supabase
-      .from('house_members')
-      .select('*')
-      .eq('house_id', houseId);
-
-    if (membersError) {
-      console.error('Error fetching house members:', membersError);
-      return res.status(500).json({ message: 'Failed to fetch house members', error: membersError });
-    }
-
-    // Get the balance of the person who paid
-    const { data: creatorMembership, error: creatorError } = await supabase
-      .from('house_members')
-      .select('balance')
-      .eq('house_id', houseId)
-      .eq('user_id', expense.created_by)
-      .single();
-
-    if (creatorError) {
-      console.error('Error fetching creator membership:', creatorError);
-      return res.status(500).json({ message: 'Failed to fetch creator membership', error: creatorError });
-    }
-
-    // Manual distribution of expense to members
-    // 1. Credit the person who paid for the expense
-    const creatorAmount = parseFloat(expense.amount);
-    const memberCount = houseMembers.length;
-    const sharePerMember = parseFloat(expense.amount) / memberCount;
-    
-    // Calculate net amount for the creator (total - their share)
-    const creatorNetAmount = creatorAmount - sharePerMember;
-    
-    // Record balance transaction
-    await supabase
-      .from('balance_transactions')
-      .insert([{
-        house_id: houseId,
-        user_id: expense.created_by,
-        amount: creatorAmount,
-        description: `Expense payment: ${expense.description || ''}`,
-        created_by: userId,
-        transaction_type: 'expense',
-        reference_id: expenseId
-      }]);
-
-    // We'll let the database trigger handle the balance updates
-    // The SQL trigger has been fixed to use the correct calculation
-    // This code stays as a reference but the database function handles it now
-
-    res.json(updatedExpense);
+    const approvedExpense = await houseExpenseService.approveExpense(houseId, expenseId, userId);
+    res.json(approvedExpense);
   } catch (error) {
     console.error('Error in approve expense:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
   }
 });
 

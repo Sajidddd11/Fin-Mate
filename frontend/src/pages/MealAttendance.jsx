@@ -1,392 +1,539 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  Container, Typography, Box, Button, Grid, Card, CardContent,
-  CircularProgress, Snackbar, Alert,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, FormControlLabel, Checkbox, Paper, Divider,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip
-} from '@mui/material';
+  Container, Row, Col, Card, Button, Table, Form, 
+  Alert, Spinner, Badge, Tabs, Tab, Calendar
+} from 'react-bootstrap';
 import {
-  Add as AddIcon,
-  ArrowBack as ArrowBackIcon,
-  CheckCircle as CheckCircleIcon,
-  Restaurant as RestaurantIcon,
-  FreeBreakfast as BreakfastIcon,
-  DinnerDining as DinnerIcon,
-  Restaurant as LunchIcon,
-  CalendarToday as CalendarIcon
-} from '@mui/icons-material';
+  getHouseById, 
+  getUserMealAttendance, 
+  getHouseMealAttendance, 
+  updateMealAttendance,
+  bulkUpdateMealAttendance,
+  getMealAttendanceSummary
+} from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { mealAttendanceService, houseService } from '../services/api';
-import { format, subDays, addDays } from 'date-fns';
 
 const MealAttendance = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [house, setHouse] = useState(null);
-  const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [addAttendanceDialogOpen, setAddAttendanceDialogOpen] = useState(false);
-  const [newAttendance, setNewAttendance] = useState({
-    breakfast: false,
-    lunch: false,
-    dinner: false,
-    attendance_date: format(new Date(), 'yyyy-MM-dd')
-  });
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-  const [houseMembers, setHouseMembers] = useState([]);
+  const [house, setHouse] = useState(null);
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('myAttendance');
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth() + 1); // JavaScript months are 0-indexed
+
+  console.log('MealAttendance component rendering with ID:', id);
+  console.log('Current user:', user);
+
+  const loadTabData = useCallback(async (tab) => {
+    if (!id) {
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      console.log(`Loading ${tab} data for house ID: ${id}, year: ${year}, month: ${month}`);
+      
+      if (tab === 'myAttendance') {
+        const response = await getUserMealAttendance(id, year, month);
+        console.log('User meal attendance data received:', response);
+        
+        // Extract data from response
+        const attendance = response.data;
+        
+        // Ensure attendance is always an array
+        if (Array.isArray(attendance)) {
+          setAttendanceData(attendance);
+        } else {
+          console.error('Attendance data is not an array:', attendance);
+          setAttendanceData([]);  // Set to empty array if not an array
+          setError('Invalid attendance data format received.');
+        }
+      } else if (tab === 'houseAttendance') {
+        const response = await getHouseMealAttendance(id, year, month);
+        console.log('House meal attendance data received:', response);
+        
+        // Extract data from response
+        const attendance = response.data;
+        
+        // For house attendance, ensure we have a valid structure
+        if (attendance && typeof attendance === 'object') {
+          // Make sure attendance.attendance is an array
+          if (!Array.isArray(attendance.attendance)) {
+            console.error('House attendance data is not an array:', attendance.attendance);
+            attendance.attendance = [];
+          }
+          setAttendanceData(attendance);
+        } else {
+          console.error('Invalid house attendance data:', attendance);
+          setAttendanceData({ attendance: [] });
+        }
+      } else if (tab === 'summary') {
+        const response = await getMealAttendanceSummary(id, year, month);
+        console.log('Meal attendance summary data received:', response);
+        
+        // Extract data from response
+        const summaryData = response.data;
+        
+        // Ensure summary has valid structure
+        if (summaryData && typeof summaryData === 'object') {
+          // Make sure user_shares is an array
+          if (!Array.isArray(summaryData.user_shares)) {
+            console.error('Summary user_shares is not an array:', summaryData.user_shares);
+            summaryData.user_shares = [];
+          }
+          setSummary(summaryData);
+        } else {
+          console.error('Invalid summary data:', summaryData);
+          setSummary({
+            total_meal_expense: 0,
+            total_meal_units: 0,
+            cost_per_meal_unit: 0,
+            user_shares: []
+          });
+        }
+      }
+    } catch (err) {
+      console.error(`Error loading ${tab} data:`, err);
+      
+      // Set appropriate defaults based on the tab
+      if (tab === 'myAttendance') {
+        setAttendanceData([]);
+      } else if (tab === 'houseAttendance') {
+        setAttendanceData({ attendance: [] });
+      } else if (tab === 'summary') {
+        setSummary({
+          total_meal_expense: 0,
+          total_meal_units: 0,
+          cost_per_meal_unit: 0,
+          user_shares: []
+        });
+      }
+      
+      setError(`Failed to load ${tab} data. Please try again later.`);
+    } finally {
+      setLoading(false);
+    }
+  }, [id, year, month]);
 
   useEffect(() => {
-    fetchHouseDetails();
-    fetchAttendanceRecords();
-  }, [id, selectedDate]);
-
-  const fetchHouseDetails = async () => {
-    try {
-      const response = await houseService.getHouse(id);
-      setHouse(response);
-      setHouseMembers(response.members || []);
-      
-      // Check if current user is admin
-      const currentUserMember = response.members?.find(m => m.user_id === user.id);
-      setIsAdmin(currentUserMember?.is_admin || false);
-    } catch (err) {
-      console.error('Error fetching house details:', err);
-      setError('Failed to load house details');
-    }
-  };
-
-  const fetchAttendanceRecords = async () => {
-    try {
-      setLoading(true);
-      const response = await mealAttendanceService.getAttendanceByDate(id, selectedDate);
-      setAttendanceRecords(response);
-      setError(null);
-    } catch (err) {
-      console.error('Error fetching attendance records:', err);
-      setError('Failed to load attendance records');
-      setSnackbar({
-        open: true,
-        message: 'Failed to load attendance records',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddAttendance = async () => {
-    try {
-      if (!newAttendance.breakfast && !newAttendance.lunch && !newAttendance.dinner) {
-        setSnackbar({
-          open: true,
-          message: 'Please select at least one meal',
-          severity: 'error'
-        });
-        return;
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        
+        // Only attempt API calls if id exists
+        if (id) {
+          // Get house details
+          const houseResponse = await getHouseById(id);
+          setHouse(houseResponse.data);
+          
+          // Load data based on active tab
+          await loadTabData(activeTab);
+          setError(null);
+        } else {
+          setError('Invalid house ID');
+          // Redirect to houses list if ID is invalid
+          navigate('/houses');
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err);
+        setError('Failed to load data. Please try again later.');
+        
+        // Only redirect on 403 or 404 errors
+        if (err.response && (err.response.status === 403 || err.response.status === 404)) {
+          navigate('/houses');
+        }
+      } finally {
+        setLoading(false);
       }
+    };
 
-      setLoading(true);
-      await mealAttendanceService.createAttendance(id, newAttendance);
-      setAddAttendanceDialogOpen(false);
-      setNewAttendance({
-        breakfast: false,
-        lunch: false,
-        dinner: false,
-        attendance_date: format(new Date(), 'yyyy-MM-dd')
-      });
-      setSnackbar({
-        open: true,
-        message: 'Attendance recorded successfully',
-        severity: 'success'
-      });
-      
-      // Refresh attendance records
-      fetchAttendanceRecords();
-    } catch (err) {
-      console.error('Error adding attendance:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to record attendance',
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
+    fetchData();
+  }, [id, year, month, activeTab, loadTabData, navigate]);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    loadTabData(tab);
   };
 
-  const handleUpdateAttendance = async (userId, meal, isPresent) => {
+  const handleAttendanceChange = async (date, mealType, isChecked) => {
     try {
       setLoading(true);
       
-      // Create an update object with the correct parameter structure
-      const updateData = {
-        user_id: userId,
-        meal_date: selectedDate
+      const formattedDate = date.toISOString().split('T')[0];
+      const attendanceData = {
+        [mealType]: isChecked
       };
       
-      // Set the appropriate meal field based on the meal parameter
-      if (meal === 'breakfast') updateData.breakfast = isPresent;
-      if (meal === 'lunch') updateData.lunch = isPresent;
-      if (meal === 'dinner') updateData.dinner = isPresent;
+      const response = await updateMealAttendance(id, formattedDate, attendanceData);
+      console.log('Attendance update response:', response);
       
-      await mealAttendanceService.updateAttendance(id, updateData);
-      
-      // Refresh attendance records
-      fetchAttendanceRecords();
-      
-      // Show success message
-      setSnackbar({
-        open: true,
-        message: 'Attendance updated successfully',
-        severity: 'success'
-      });
+      // Reload data
+      await loadTabData(activeTab);
     } catch (err) {
-      console.error('Error updating attendance:', err);
-      setSnackbar({
-        open: true,
-        message: 'Failed to update attendance',
-        severity: 'error'
-      });
+      console.error('Error updating meal attendance:', err);
+      setError('Failed to update attendance. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
-  };
-
-  const formatDate = (dateString) => {
+  const handleBulkAttendanceChange = async (attendanceUpdates) => {
     try {
-      return format(new Date(dateString), 'MMM dd, yyyy');
-    } catch (e) {
-      return dateString;
+      setLoading(true);
+      const response = await bulkUpdateMealAttendance(id, attendanceUpdates);
+      console.log('Bulk attendance update response:', response);
+      
+      // Reload data
+      await loadTabData(activeTab);
+    } catch (err) {
+      console.error('Error bulk updating meal attendance:', err);
+      setError('Failed to update attendance. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handlePreviousDay = () => {
-    const prevDay = subDays(new Date(selectedDate), 1);
-    setSelectedDate(format(prevDay, 'yyyy-MM-dd'));
+  const handleMonthChange = (date) => {
+    setYear(date.getFullYear());
+    setMonth(date.getMonth() + 1);
   };
 
-  const handleNextDay = () => {
-    const nextDay = addDays(new Date(selectedDate), 1);
-    setSelectedDate(format(nextDay, 'yyyy-MM-dd'));
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
   };
 
-  const getMemberAttendance = (memberId, meal) => {
-    const record = attendanceRecords.find(
-      r => r.user_id === memberId && r[meal] !== undefined
-    );
-    return record ? record[meal] : false;
+  // Helper to get attendance for a specific date
+  const getAttendanceForDate = (date) => {
+    const formattedDate = date.toISOString().split('T')[0];
+    
+    // Ensure attendanceData is an array before using find
+    if (!Array.isArray(attendanceData)) {
+      console.error('attendanceData is not an array in getAttendanceForDate:', attendanceData);
+      return {
+        breakfast: false,
+        lunch: false,
+        dinner: false
+      };
+    }
+    
+    return attendanceData.find(a => a.meal_date === formattedDate) || {
+      breakfast: false,
+      lunch: false,
+      dinner: false
+    };
   };
 
-  if (loading && !house && attendanceRecords.length === 0) {
+  // Render calendar for personal attendance
+  const renderMyAttendanceCalendar = () => {
+    // Generate days in month
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const days = [];
+    
+    // Check if attendanceData is an array
+    if (!Array.isArray(attendanceData)) {
+      console.error('attendanceData is not an array in renderMyAttendanceCalendar:', attendanceData);
+      return (
+        <Alert variant="danger">
+          Error: Invalid attendance data format. Please try refreshing the page.
+        </Alert>
+      );
+    }
+    
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month - 1, day);
+      const formattedDate = date.toISOString().split('T')[0];
+      const attendance = attendanceData.find(a => a.meal_date === formattedDate) || {
+        breakfast: false,
+        lunch: false,
+        dinner: false
+      };
+      
+      days.push(
+        <tr key={day}>
+          <td>{day}</td>
+          <td>
+            <Form.Check 
+              type="checkbox"
+              checked={attendance.breakfast || false}
+              onChange={(e) => handleAttendanceChange(date, 'breakfast', e.target.checked)}
+            />
+          </td>
+          <td>
+            <Form.Check 
+              type="checkbox"
+              checked={attendance.lunch || false}
+              onChange={(e) => handleAttendanceChange(date, 'lunch', e.target.checked)}
+            />
+          </td>
+          <td>
+            <Form.Check 
+              type="checkbox"
+              checked={attendance.dinner || false}
+              onChange={(e) => handleAttendanceChange(date, 'dinner', e.target.checked)}
+            />
+          </td>
+        </tr>
+      );
+    }
+    
     return (
-      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-        <Box display="flex" justifyContent="center" my={8}>
-          <CircularProgress />
-        </Box>
+      <Table striped bordered hover>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Breakfast</th>
+            <th>Lunch</th>
+            <th>Dinner</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days}
+        </tbody>
+      </Table>
+    );
+  };
+
+  // Render house attendance
+  const renderHouseAttendance = () => {
+    // Check if attendanceData has valid structure
+    if (!attendanceData || typeof attendanceData !== 'object') {
+      console.error('Invalid attendanceData structure in renderHouseAttendance:', attendanceData);
+      return <Alert variant="danger">Error: Invalid attendance data format. Please try refreshing the page.</Alert>;
+    }
+    
+    // Check if attendance array exists and is valid
+    if (!attendanceData.attendance || !Array.isArray(attendanceData.attendance) || attendanceData.attendance.length === 0) {
+      return <Alert variant="info">No attendance data available for this month.</Alert>;
+    }
+    
+    return (
+      <Table responsive striped bordered hover>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Breakfast Count</th>
+            <th>Lunch Count</th>
+            <th>Dinner Count</th>
+            <th>Total Meal Units</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attendanceData.attendance.map(member => {
+            // Ensure member has valid summary data
+            const summary = member.summary || { 
+              breakfast_count: 0, 
+              lunch_count: 0, 
+              dinner_count: 0, 
+              total_meal_units: 0 
+            };
+            
+            return (
+              <tr key={member.user_id || Math.random().toString()}>
+                <td>{member.name || 'Unknown'}</td>
+                <td>{summary.breakfast_count || 0}</td>
+                <td>{summary.lunch_count || 0}</td>
+                <td>{summary.dinner_count || 0}</td>
+                <td>{(summary.total_meal_units || 0).toFixed(1)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    );
+  };
+
+  // Render summary
+  const renderSummary = () => {
+    // Check if summary has valid structure
+    if (!summary || typeof summary !== 'object') {
+      console.error('Invalid summary data in renderSummary:', summary);
+      return <Alert variant="danger">Error: Invalid summary data format. Please try refreshing the page.</Alert>;
+    }
+    
+    // Ensure summary has all required properties with defaults
+    const totalMealExpense = summary.total_meal_expense || 0;
+    const totalMealUnits = summary.total_meal_units || 0;
+    const costPerMealUnit = summary.cost_per_meal_unit || 0;
+    const userShares = Array.isArray(summary.user_shares) ? summary.user_shares : [];
+    
+    return (
+      <>
+        <Card className="mb-4">
+          <Card.Header>
+            <h5 className="mb-0">How Meal Expenses Are Distributed</h5>
+          </Card.Header>
+          <Card.Body>
+            <p>Meal expenses are distributed based on actual meal attendance, not equally among all members.</p>
+            <ol>
+              <li>Each meal has a weight: breakfast, lunch, and dinner may have different weights</li>
+              <li>Your <strong>meal units</strong> are calculated by adding up all the meals you attended with their respective weights</li>
+              <li>The <strong>cost per meal unit</strong> is calculated by dividing the total meal expense by the total meal units of all members</li>
+              <li>Your <strong>meal share</strong> is your meal units multiplied by the cost per meal unit</li>
+            </ol>
+            <p className="mb-0"><strong>Example:</strong> If you attended 10 dinners (1.0 unit each) and 5 breakfasts (0.5 units each), your total is 12.5 meal units. If the cost per meal unit is $2, your share would be $25.</p>
+          </Card.Body>
+        </Card>
+        
+        <Card className="mb-4">
+          <Card.Header>
+            <h5 className="mb-0">Month Summary</h5>
+          </Card.Header>
+          <Card.Body>
+            <Row>
+              <Col md={4}>
+                <p><strong>Total Meal Expense:</strong> {formatCurrency(totalMealExpense)}</p>
+              </Col>
+              <Col md={4}>
+                <p><strong>Total Meal Units:</strong> {totalMealUnits.toFixed(1)}</p>
+              </Col>
+              <Col md={4}>
+                <p><strong>Cost Per Meal Unit:</strong> {formatCurrency(costPerMealUnit)}</p>
+              </Col>
+            </Row>
+          </Card.Body>
+        </Card>
+        
+        <Card>
+          <Card.Header>
+            <h5 className="mb-0">Member Shares</h5>
+          </Card.Header>
+          <Card.Body>
+            {userShares.length === 0 ? (
+              <Alert variant="info">No member share data available.</Alert>
+            ) : (
+              <Table responsive striped hover>
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Meal Units</th>
+                    <th>Share</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {userShares.map(share => (
+                    <tr key={share.user_id || Math.random().toString()}>
+                      <td>{share.name || 'Unknown'}</td>
+                      <td>{(share.meal_units || 0).toFixed(1)}</td>
+                      <td>{formatCurrency(share.share || 0)}</td>
+                      <td>{formatCurrency(share.paid || 0)}</td>
+                      <td className={(share.balance || 0) > 0 ? 'text-success' : (share.balance || 0) < 0 ? 'text-danger' : ''}>
+                        {formatCurrency(share.balance || 0)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Card.Body>
+        </Card>
+      </>
+    );
+  };
+
+  if (loading && !house) {
+    return (
+      <Container className="mt-4 text-center">
+        <Spinner animation="border" />
+        <p>Loading...</p>
       </Container>
     );
   }
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Box display="flex" alignItems="center" mb={3}>
-        <Button 
-          startIcon={<ArrowBackIcon />} 
-          onClick={() => navigate(`/houses/${id}`)}
-          sx={{ mr: 2 }}
-        >
-          Back
-        </Button>
-        <Typography variant="h4" component="h1">
-          Meal Attendance
-        </Typography>
-      </Box>
+    <Container className="mt-4">
+      <Row className="mb-4">
+        <Col>
+          <h2>
+            {house?.name || 'House'} Meal Attendance
+            <Link to={`/houses/${id}`} className="btn btn-outline-secondary btn-sm ms-3">
+              Back to House
+            </Link>
+          </h2>
+          {error && <Alert variant="danger">{error}</Alert>}
+        </Col>
+      </Row>
 
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h6">
-          {house?.name || 'Loading...'}
-        </Typography>
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={<AddIcon />}
-          onClick={() => setAddAttendanceDialogOpen(true)}
-        >
-          Record My Attendance
-        </Button>
-      </Box>
+      <Row className="mb-4">
+        <Col md={6}>
+          <Form.Group>
+            <Form.Label>Select Month</Form.Label>
+            <Form.Control
+              type="month"
+              value={`${year}-${month.toString().padStart(2, '0')}`}
+              onChange={(e) => {
+                const [y, m] = e.target.value.split('-');
+                setYear(parseInt(y));
+                setMonth(parseInt(m));
+              }}
+            />
+          </Form.Group>
+        </Col>
+      </Row>
 
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      )}
-
-      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center">
-          <Button onClick={handlePreviousDay}>Previous Day</Button>
-          <Box display="flex" alignItems="center">
-            <CalendarIcon sx={{ mr: 1 }} />
-            <Typography variant="h6">
-              {formatDate(selectedDate)}
-            </Typography>
-          </Box>
-          <Button onClick={handleNextDay}>Next Day</Button>
-        </Box>
-      </Paper>
-
-      <TableContainer component={Paper} variant="outlined">
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Member</TableCell>
-              <TableCell align="center">
-                <Box display="flex" flexDirection="column" alignItems="center">
-                  <BreakfastIcon />
-                  <Typography variant="body2">Breakfast</Typography>
-                </Box>
-              </TableCell>
-              <TableCell align="center">
-                <Box display="flex" flexDirection="column" alignItems="center">
-                  <LunchIcon />
-                  <Typography variant="body2">Lunch</Typography>
-                </Box>
-              </TableCell>
-              <TableCell align="center">
-                <Box display="flex" flexDirection="column" alignItems="center">
-                  <DinnerIcon />
-                  <Typography variant="body2">Dinner</Typography>
-                </Box>
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {houseMembers.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} align="center">
-                  <Box py={3}>
-                    <Typography variant="body1" color="text.secondary">
-                      No members found
-                    </Typography>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ) : (
-              houseMembers.map((member) => (
-                <TableRow key={member.user_id}>
-                  <TableCell>{member.users?.name || 'Unknown'}</TableCell>
-                  <TableCell align="center">
-                    <Checkbox 
-                      checked={getMemberAttendance(member.user_id, 'breakfast')}
-                      onChange={(e) => handleUpdateAttendance(member.user_id, 'breakfast', e.target.checked)}
-                      disabled={!isAdmin && member.user_id !== user.id}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Checkbox 
-                      checked={getMemberAttendance(member.user_id, 'lunch')}
-                      onChange={(e) => handleUpdateAttendance(member.user_id, 'lunch', e.target.checked)}
-                      disabled={!isAdmin && member.user_id !== user.id}
-                    />
-                  </TableCell>
-                  <TableCell align="center">
-                    <Checkbox 
-                      checked={getMemberAttendance(member.user_id, 'dinner')}
-                      onChange={(e) => handleUpdateAttendance(member.user_id, 'dinner', e.target.checked)}
-                      disabled={!isAdmin && member.user_id !== user.id}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {/* Add Attendance Dialog */}
-      <Dialog open={addAttendanceDialogOpen} onClose={() => setAddAttendanceDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Record Meal Attendance</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={2} sx={{ mt: 1 }}>
-            <Grid item xs={12}>
-              <TextField
-                label="Date"
-                type="date"
-                fullWidth
-                value={newAttendance.attendance_date}
-                onChange={(e) => setNewAttendance({ ...newAttendance, attendance_date: e.target.value })}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={newAttendance.breakfast}
-                    onChange={(e) => setNewAttendance({ ...newAttendance, breakfast: e.target.checked })}
-                  />
-                }
-                label="Breakfast"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={newAttendance.lunch}
-                    onChange={(e) => setNewAttendance({ ...newAttendance, lunch: e.target.checked })}
-                  />
-                }
-                label="Lunch"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={newAttendance.dinner}
-                    onChange={(e) => setNewAttendance({ ...newAttendance, dinner: e.target.checked })}
-                  />
-                }
-                label="Dinner"
-              />
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddAttendanceDialogOpen(false)}>Cancel</Button>
-          <Button 
-            onClick={handleAddAttendance} 
-            variant="contained" 
-            color="primary"
-            disabled={loading}
-          >
-            {loading ? <CircularProgress size={24} /> : 'Save Attendance'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Snackbar for notifications */}
-      <Snackbar 
-        open={snackbar.open} 
-        autoHideDuration={6000} 
-        onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      <Tabs
+        activeKey={activeTab}
+        onSelect={handleTabChange}
+        className="mb-4"
       >
-        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+        <Tab eventKey="myAttendance" title="My Attendance">
+          <Card>
+            <Card.Header>
+              <h4 className="mb-0">My Meal Attendance</h4>
+            </Card.Header>
+            <Card.Body>
+              {loading ? (
+                <div className="text-center py-4">
+                  <Spinner animation="border" />
+                  <p>Loading attendance data...</p>
+                </div>
+              ) : (
+                renderMyAttendanceCalendar()
+            )}
+            </Card.Body>
+          </Card>
+        </Tab>
+        
+        <Tab eventKey="houseAttendance" title="House Attendance">
+          <Card>
+            <Card.Header>
+              <h4 className="mb-0">House Meal Attendance</h4>
+            </Card.Header>
+            <Card.Body>
+              {loading ? (
+                <div className="text-center py-4">
+                  <Spinner animation="border" />
+                  <p>Loading house attendance data...</p>
+                </div>
+              ) : (
+                renderHouseAttendance()
+              )}
+            </Card.Body>
+          </Card>
+        </Tab>
+        
+        <Tab eventKey="summary" title="Summary">
+          {loading ? (
+            <div className="text-center py-4">
+              <Spinner animation="border" />
+              <p>Loading summary data...</p>
+            </div>
+          ) : (
+            renderSummary()
+          )}
+        </Tab>
+      </Tabs>
     </Container>
   );
 };

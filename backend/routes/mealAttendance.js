@@ -2,260 +2,184 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const auth = require('../middleware/auth');
+const { MealAttendanceService } = require('../services/mealAttendanceService');
 
-// Update or create meal attendance for a user
-router.post('/:houseId', auth, async (req, res) => {
+// Initialize service
+const mealAttendanceService = new MealAttendanceService(supabase);
+
+// Get meal attendance for a user in a specific month
+router.get('/:houseId/user/:year/:month', auth, async (req, res) => {
   try {
-    const { houseId } = req.params;
-    const { meal_date, breakfast, lunch, dinner, user_id: targetUserId } = req.body;
+    const { houseId, year, month } = req.params;
     const userId = req.user.id;
 
-    if (!meal_date) {
-      return res.status(400).json({ message: 'Meal date is required' });
-    }
+    console.log(`[GET /meal-attendance/${houseId}/user/${year}/${month}] Request received from user ${userId}`);
 
-    // Check if user is a member of this house
-    const { data: membership, error: membershipError } = await supabase
-      .from('house_members')
-      .select('is_admin')
-      .eq('house_id', houseId)
-      .eq('user_id', userId)
-      .single();
-
-    if (membershipError || !membership) {
-      return res.status(403).json({ message: 'You are not a member of this house' });
-    }
-
-    // Determine which user's attendance to update
-    const userToUpdate = targetUserId || userId;
-
-    // If updating another user's attendance, check if current user is admin
-    if (targetUserId && targetUserId !== userId && !membership.is_admin) {
-      return res.status(403).json({ message: 'You can only update your own meal attendance' });
-    }
-
-    // Check if the target user is a member of the house
-    if (targetUserId) {
-      const { data: targetMembership, error: targetError } = await supabase
-        .from('house_members')
-        .select('*')
-        .eq('house_id', houseId)
-        .eq('user_id', targetUserId)
-        .single();
-
-      if (targetError || !targetMembership) {
-        return res.status(404).json({ message: 'Target user is not a member of this house' });
-      }
-    }
-
-    // Check if there's an existing record
-    const { data: existingRecord } = await supabase
-      .from('meal_attendance')
-      .select('*')
-      .eq('house_id', houseId)
-      .eq('user_id', userToUpdate)
-      .eq('meal_date', meal_date)
-      .single();
-
-    // Check if meal selection is allowed based on cutoff times
-    const currentTime = new Date();
+    const attendance = await mealAttendanceService.getUserMealAttendance(houseId, userId, year, month);
     
-    // Get house settings for cutoff times
-    const { data: settings } = await supabase
-      .from('house_settings')
-      .select('breakfast_cutoff_time, lunch_cutoff_time, dinner_cutoff_time')
-      .eq('house_id', houseId)
-      .single();
-    
-    // Default cutoff times if settings not found
-    const breakfastCutoff = settings ? settings.breakfast_cutoff_time : '09:00:00';
-    const lunchCutoff = settings ? settings.lunch_cutoff_time : '12:00:00';
-    const dinnerCutoff = settings ? settings.dinner_cutoff_time : '18:00:00';
-    
-    // Convert meal date to Date object
-    const mealDate = new Date(meal_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    mealDate.setHours(0, 0, 0, 0);
-    
-    // Check if meal date is in the past
-    if (mealDate < today) {
-      // For past dates, allow admin to update any meal
-      if (!membership.is_admin) {
-        return res.status(403).json({ message: 'Cannot update attendance for past dates' });
-      }
-    } else if (mealDate.getTime() === today.getTime()) {
-      // For today, check cutoff times if not admin
-      if (!membership.is_admin) {
-        const now = currentTime.getHours() * 60 + currentTime.getMinutes();
-        
-        // Parse cutoff times
-        const [breakfastHour, breakfastMinute] = breakfastCutoff.split(':').map(Number);
-        const [lunchHour, lunchMinute] = lunchCutoff.split(':').map(Number);
-        const [dinnerHour, dinnerMinute] = dinnerCutoff.split(':').map(Number);
-        
-        const breakfastCutoffMinutes = breakfastHour * 60 + breakfastMinute;
-        const lunchCutoffMinutes = lunchHour * 60 + lunchMinute;
-        const dinnerCutoffMinutes = dinnerHour * 60 + dinnerMinute;
-        
-        // Check if past cutoff times
-        if (breakfast !== undefined && now > breakfastCutoffMinutes) {
-          return res.status(403).json({ message: 'Past breakfast cutoff time' });
-        }
-        if (lunch !== undefined && now > lunchCutoffMinutes) {
-          return res.status(403).json({ message: 'Past lunch cutoff time' });
-        }
-        if (dinner !== undefined && now > dinnerCutoffMinutes) {
-          return res.status(403).json({ message: 'Past dinner cutoff time' });
-        }
-      }
+    // Ensure attendance is an array
+    if (!Array.isArray(attendance)) {
+      console.error(`[GET /meal-attendance/${houseId}/user/${year}/${month}] Attendance is not an array:`, attendance);
+      return res.json([]);  // Return empty array if not an array
     }
     
-    let result;
-    
-    if (existingRecord) {
-      // Update existing record
-      const updateData = {};
-      if (breakfast !== undefined) updateData.breakfast = breakfast;
-      if (lunch !== undefined) updateData.lunch = lunch;
-      if (dinner !== undefined) updateData.dinner = dinner;
-      updateData.updated_at = new Date();
-      
-      const { data, error } = await supabase
-        .from('meal_attendance')
-        .update(updateData)
-        .eq('id', existingRecord.id)
-        .select()
-        .single();
-        
-      if (error) {
-        console.error('Error updating meal attendance:', error);
-        return res.status(500).json({ message: 'Failed to update meal attendance', error });
-      }
-      
-      result = data;
-    } else {
-      // Create new record
-      const { data, error } = await supabase
-        .from('meal_attendance')
-        .insert({
-          house_id: houseId,
-          user_id: userToUpdate,
-          meal_date,
-          breakfast: breakfast || false,
-          lunch: lunch || false,
-          dinner: dinner || false
-        })
-        .select()
-        .single();
-        
-      if (error) {
-        console.error('Error creating meal attendance:', error);
-        return res.status(500).json({ message: 'Failed to create meal attendance', error });
-      }
-      
-      result = data;
-    }
-    
-    // After updating meal attendance, trigger balance recalculation
-    try {
-      // Get all approved meal expenses for the current month
-      const mealMonth = new Date(meal_date);
-      const startDate = new Date(mealMonth.getFullYear(), mealMonth.getMonth(), 1).toISOString().split('T')[0];
-      const endDate = new Date(mealMonth.getFullYear(), mealMonth.getMonth() + 1, 0).toISOString().split('T')[0];
-      
-      console.log(`Checking for meal expenses in date range: ${startDate} to ${endDate}`);
-      
-      const { data: mealExpenses } = await supabase
-        .from('house_expenses')
-        .select('*')
-        .eq('house_id', houseId)
-        .eq('is_meal', true)
-        .eq('is_approved', true)
-        .gte('expense_date', startDate)
-        .lte('expense_date', endDate);
-      
-      // If there are approved meal expenses for this month, recalculate balances
-      if (mealExpenses && mealExpenses.length > 0) {
-        console.log(`Found ${mealExpenses.length} meal expenses for this month. Triggering balance recalculation.`);
-        
-        // Import the recalculateHouseBalances function
-        const { recalculateHouseBalances } = require('./balanceTransactions');
-        
-        // Recalculate balances for the house
-        await recalculateHouseBalances(houseId);
-        
-        console.log('Balance recalculation completed after meal attendance update');
-      } else {
-        console.log('No approved meal expenses found for this month. Skipping balance recalculation.');
-      }
-    } catch (recalcError) {
-      console.error('Error recalculating balances after meal attendance update:', recalcError);
-      // Don't fail the request if recalculation fails
-    }
-    
-    res.status(existingRecord ? 200 : 201).json(result);
+    console.log(`[GET /meal-attendance/${houseId}/user/${year}/${month}] Retrieved ${attendance.length} attendance records`);
+    res.json(attendance);
   } catch (error) {
-    console.error('Error in update meal attendance:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`[GET /meal-attendance/${houseId}/user/${year}/${month}] Error:`, error);
+    // Return empty array on error instead of error response
+    res.json([]);
   }
 });
 
-// Get meal attendance for a house
-router.get('/:houseId', auth, async (req, res) => {
+// Get meal attendance for all users in a house for a specific month
+router.get('/:houseId/:year/:month', auth, async (req, res) => {
   try {
-    const { houseId } = req.params;
-    const { start_date, end_date, user_id: targetUserId } = req.query;
+    const { houseId, year, month } = req.params;
     const userId = req.user.id;
 
-    // Check if user is a member of this house
-    const { data: membership, error: membershipError } = await supabase
-      .from('house_members')
-      .select('*')
-      .eq('house_id', houseId)
-      .eq('user_id', userId)
-      .single();
+    console.log(`[GET /meal-attendance/${houseId}/${year}/${month}] Request received from user ${userId}`);
 
-    if (membershipError || !membership) {
+    // Check if user is a member of this house
+    const isMember = await mealAttendanceService.isHouseMember(houseId, userId);
+    if (!isMember) {
+      console.log(`[GET /meal-attendance/${houseId}/${year}/${month}] Access denied for user ${userId} - not a member`);
       return res.status(403).json({ message: 'You are not a member of this house' });
     }
 
-    // Build query
-    let query = supabase
-      .from('meal_attendance')
-      .select(`
-        *,
-        users:user_id(id, name, email)
-      `)
-      .eq('house_id', houseId)
-      .order('meal_date', { ascending: false });
-
-    // Filter by date range if provided
-    if (start_date) {
-      query = query.gte('meal_date', start_date);
+    const attendance = await mealAttendanceService.getHouseMealAttendance(houseId, year, month);
+    
+    // Ensure attendance has valid structure
+    if (!attendance || typeof attendance !== 'object') {
+      console.error(`[GET /meal-attendance/${houseId}/${year}/${month}] Invalid attendance:`, attendance);
+      return res.json({ attendance: [] });
     }
     
-    if (end_date) {
-      query = query.lte('meal_date', end_date);
+    // Ensure attendance.attendance is an array
+    if (!Array.isArray(attendance.attendance)) {
+      console.error(`[GET /meal-attendance/${houseId}/${year}/${month}] attendance.attendance is not an array:`, attendance.attendance);
+      attendance.attendance = [];
     }
-
-    // Filter by user if provided
-    if (targetUserId) {
-      query = query.eq('user_id', targetUserId);
-    }
-
-    // Execute query
-    const { data: attendance, error: attendanceError } = await query;
-
-    if (attendanceError) {
-      console.error('Error fetching meal attendance:', attendanceError);
-      return res.status(500).json({ message: 'Failed to fetch meal attendance', error: attendanceError });
-    }
-
+    
+    console.log(`[GET /meal-attendance/${houseId}/${year}/${month}] Retrieved attendance for ${attendance.attendance?.length || 0} members`);
     res.json(attendance);
   } catch (error) {
-    console.error('Error in get meal attendance:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    console.error(`[GET /meal-attendance/${houseId}/${year}/${month}] Error:`, error);
+    // Return valid object with empty array on error
+    res.json({ attendance: [] });
+  }
+});
+
+// Update meal attendance for a user on a specific date
+router.post('/:houseId/:date', auth, async (req, res) => {
+  try {
+    const { houseId, date } = req.params;
+    const userId = req.user.id;
+    const attendanceData = req.body;
+
+    const result = await mealAttendanceService.updateMealAttendance(
+      houseId, 
+      userId, 
+      date, 
+      attendanceData
+    );
+    
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating meal attendance:', error);
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
+  }
+});
+
+// Bulk update meal attendance for a user
+router.post('/:houseId/bulk', auth, async (req, res) => {
+  try {
+    const { houseId } = req.params;
+    const userId = req.user.id;
+    const attendanceData = req.body;
+
+    const results = await mealAttendanceService.bulkUpdateMealAttendance(
+      houseId, 
+      userId, 
+      attendanceData
+    );
+    
+    res.json(results);
+  } catch (error) {
+    console.error('Error bulk updating meal attendance:', error);
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
+  }
+});
+
+// Delete meal attendance for a user on a specific date
+router.delete('/:houseId/:date', auth, async (req, res) => {
+  try {
+    const { houseId, date } = req.params;
+    const userId = req.user.id;
+
+    const result = await mealAttendanceService.deleteMealAttendance(houseId, date, userId);
+    res.json(result);
+  } catch (error) {
+    console.error('Error deleting meal attendance:', error);
+    res.status(error.status || 500).json({ 
+      message: error.message || 'Server error', 
+      error: error.details || error.message 
+    });
+  }
+});
+
+// Get meal attendance summary for a house in a specific month
+router.get('/:houseId/:year/:month/summary', auth, async (req, res) => {
+  try {
+    const { houseId, year, month } = req.params;
+    const userId = req.user.id;
+
+    console.log(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] Request received from user ${userId}`);
+
+    // Check if user is a member of this house
+    const isMember = await mealAttendanceService.isHouseMember(houseId, userId);
+    if (!isMember) {
+      console.log(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] Access denied for user ${userId} - not a member`);
+      return res.status(403).json({ message: 'You are not a member of this house' });
+    }
+
+    const summary = await mealAttendanceService.getMealAttendanceSummary(houseId, year, month);
+    
+    // Ensure summary has valid structure
+    if (!summary || typeof summary !== 'object') {
+      console.error(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] Invalid summary:`, summary);
+      return res.json({
+        total_meal_expense: 0,
+        total_meal_units: 0,
+        cost_per_meal_unit: 0,
+        user_shares: []
+      });
+    }
+    
+    // Ensure user_shares is an array
+    if (!Array.isArray(summary.user_shares)) {
+      console.error(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] user_shares is not an array:`, summary.user_shares);
+      summary.user_shares = [];
+    }
+    
+    console.log(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] Summary retrieved successfully`);
+    res.json(summary);
+  } catch (error) {
+    console.error(`[GET /meal-attendance/${houseId}/${year}/${month}/summary] Error:`, error);
+    // Return valid summary object with empty arrays on error
+    res.json({
+      total_meal_expense: 0,
+      total_meal_units: 0,
+      cost_per_meal_unit: 0,
+      user_shares: [],
+      error_message: error.message || 'An error occurred while fetching summary data'
+    });
   }
 });
 
