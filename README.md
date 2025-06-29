@@ -29,6 +29,10 @@
 - Account management
 - Transaction tracking
 - Financial dashboard
+- Receipt scanning with AI (NEW)
+  - Scan receipts using camera or upload images
+  - AI-powered transaction data extraction
+  - Review and edit before confirming
 
 ## Developer
 

@@ -1,0 +1,351 @@
+import React from "react";
+import {
+  Wallet,
+  TrendingUp,
+  TrendingDown,
+  Calendar,
+  CreditCard,
+  Target,
+  BarChart3,
+  AlertCircle,
+  Building2,
+  PiggyBank,
+  Eye,
+  Plus,
+} from "lucide-react";
+import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
+import { OverviewCard } from "@/components/dashboard/OverviewCard";
+import { QuickActions } from "@/components/dashboard/QuickActions";
+import { GlassCard } from "@/components/ui/glass-card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { useDashboard, useAccounts } from "@/hooks/useApi";
+import { cn } from "@/lib/utils";
+
+const Dashboard = () => {
+  const { toast } = useToast();
+  const { overview, recentTransactions, accountSummary, isLoading, refetch } =
+    useDashboard();
+  const { accounts, isLoading: accountsLoading } = useAccounts();
+
+  const showTestNotification = () => {
+    toast({
+      title: "Welcome to Fin-Mate! 🎉",
+      description: "Your notification system is working perfectly!",
+      duration: 4444,
+    });
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount || 0);
+  };
+
+  // Default account icons for different types
+  const getAccountIcon = (type) => {
+    switch (type) {
+      case "checking":
+        return Building2;
+      case "savings":
+        return PiggyBank;
+      case "credit":
+        return CreditCard;
+      case "investment":
+        return TrendingUp;
+      default:
+        return Wallet;
+    }
+  };
+
+  // Account type colors
+  const getAccountColor = (type) => {
+    switch (type) {
+      case "checking":
+        return "bg-blue-500";
+      case "savings":
+        return "bg-green-500";
+      case "credit":
+        return "bg-orange-500";
+      case "investment":
+        return "bg-purple-500";
+      default:
+        return "bg-gray-500";
+    }
+  };
+
+  return (
+    <ResponsiveLayout>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+              Good morning, John! 👋
+            </h1>
+            <p className="text-gray-600 mt-1">
+              Here's your financial overview for today
+            </p>
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              onClick={showTestNotification}
+              className="hidden md:flex"
+            >
+              Test Notification
+            </Button>
+            <Button className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white hidden md:flex">
+              <Calendar className="h-4 w-4 mr-2" />
+              This Month
+            </Button>
+          </div>
+        </div>
+
+        {/* Overview Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          {isLoading ? (
+            // Loading skeleton
+            Array(4)
+              .fill(0)
+              .map((_, i) => (
+                <div
+                  key={i}
+                  className="h-32 bg-gray-200 animate-pulse rounded-xl"
+                ></div>
+              ))
+          ) : (
+            <>
+              <OverviewCard
+                title="Total Balance"
+                value={formatCurrency(overview?.totalBalance || 0)}
+                change={overview?.balanceChange || "+0%"}
+                changeType={overview?.balanceChangeType || "positive"}
+                icon={Wallet}
+                description="from last month"
+              />
+              <OverviewCard
+                title="Monthly Income"
+                value={formatCurrency(overview?.monthlyIncome || 0)}
+                change={overview?.incomeChange || "+0%"}
+                changeType={overview?.incomeChangeType || "positive"}
+                icon={TrendingUp}
+                description="vs last month"
+              />
+              <OverviewCard
+                title="Monthly Expenses"
+                value={formatCurrency(overview?.monthlyExpenses || 0)}
+                change={overview?.expensesChange || "+0%"}
+                changeType={overview?.expensesChangeType || "negative"}
+                icon={TrendingDown}
+                description="vs last month"
+              />
+              <OverviewCard
+                title="Savings Rate"
+                value={overview?.savingsRate || "0%"}
+                change={overview?.savingsRateChange || "+0%"}
+                changeType={overview?.savingsRateChangeType || "positive"}
+                icon={Target}
+                description="improvement"
+              />
+            </>
+          )}
+        </div>
+
+        {/* Account Balances Section */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Account Balances
+            </h2>
+            <Button variant="ghost" size="sm" asChild>
+              <a href="/accounts">
+                <Eye className="h-4 w-4 mr-2" />
+                View All
+              </a>
+            </Button>
+          </div>
+
+          {accountsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {Array(4)
+                .fill(0)
+                .map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-32 bg-gray-200 animate-pulse rounded-xl"
+                  ></div>
+                ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {accounts && accounts.length > 0 ? (
+                accounts.slice(0, 4).map((account) => {
+                  const IconComponent = getAccountIcon(account.type);
+                  const colorClass = getAccountColor(account.type);
+
+                  return (
+                    <GlassCard
+                      key={account.id}
+                      variant="premium"
+                      className="hover:shadow-premium transition-all duration-300"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div
+                          className={`h-12 w-12 ${colorClass}/10 rounded-xl flex items-center justify-center`}
+                        >
+                          <IconComponent className={`h-6 w-6 text-gray-700`} />
+                        </div>
+                        <Badge variant="outline" className="text-xs capitalize">
+                          {account.type}
+                        </Badge>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h3
+                          className="font-medium text-gray-900 truncate"
+                          title={account.name}
+                        >
+                          {account.name}
+                        </h3>
+                        <div className="space-y-1">
+                          <div
+                            className={cn(
+                              "text-2xl font-bold",
+                              account.balance?.current >= 0 || account.balance >= 0
+                                ? "text-finmate-secondary"
+                                : "text-red-500",
+                            )}
+                          >
+                            {formatCurrency(account.balance?.current || account.balance || 0)}
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            Last updated:{" "}
+                            {account.lastSyncAt
+                              ? new Date(
+                                  account.lastSyncAt,
+                                ).toLocaleDateString()
+                              : "Never"}
+                          </div>
+                        </div>
+                      </div>
+                    </GlassCard>
+                  );
+                })
+              ) : (
+                <div className="col-span-full text-center py-8">
+                  <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-gray-600">
+                    No accounts found. Add your first account to get started.
+                  </p>
+                  <Button className="mt-4" asChild>
+                    <a href="/accounts">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Account
+                    </a>
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Quick Actions */}
+        <QuickActions />
+
+        {/* Recent Transactions */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Recent Transactions
+            </h2>
+            <Button variant="ghost" size="sm" asChild>
+              <a href="/transactions">
+                <Eye className="h-4 w-4 mr-2" />
+                View All
+              </a>
+            </Button>
+          </div>
+
+          <GlassCard variant="premium">
+            {isLoading ? (
+              <div className="space-y-4">
+                {Array(5)
+                  .fill(0)
+                  .map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-16 bg-gray-200 animate-pulse rounded-lg"
+                    ></div>
+                  ))}
+              </div>
+            ) : recentTransactions && recentTransactions.length > 0 ? (
+              <div className="space-y-4">
+                {recentTransactions.slice(0, 5).map((transaction) => (
+                  <div
+                    key={transaction.id}
+                    className="flex items-center justify-between p-4 border border-gray-100 rounded-lg hover:bg-gray-50"
+                  >
+                    <div className="flex items-center space-x-4">
+                      <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                        💳
+                      </div>
+                      <div>
+                        <h3 className="font-medium text-gray-900">
+                          {transaction.description}
+                        </h3>
+                        <p className="text-sm text-gray-500">
+                          {transaction.category?.primary} •{" "}
+                          {new Date(transaction.date).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div
+                        className={cn(
+                          "font-semibold",
+                          transaction.type === "income"
+                            ? "text-finmate-secondary"
+                            : "text-gray-900",
+                        )}
+                      >
+                        {transaction.type === "income" ? "+" : "-"}
+                        {formatCurrency(Math.abs(transaction.amount))}
+                      </div>
+                      <Badge
+                        variant={
+                          transaction.status === "completed"
+                            ? "default"
+                            : "secondary"
+                        }
+                        className="text-xs"
+                      >
+                        {transaction.status}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <CreditCard className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                <p className="text-gray-600">No recent transactions found.</p>
+                <Button className="mt-4" asChild>
+                  <a href="/transactions">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Transaction
+                  </a>
+                </Button>
+              </div>
+            )}
+          </GlassCard>
+        </div>
+      </div>
+    </ResponsiveLayout>
+  );
+};
+
+export default Dashboard;

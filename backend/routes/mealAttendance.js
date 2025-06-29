@@ -7,6 +7,121 @@ const { MealAttendanceService } = require('../services/mealAttendanceService');
 // Initialize service
 const mealAttendanceService = new MealAttendanceService(supabase);
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     MealAttendance:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: The attendance record ID
+ *         house_id:
+ *           type: string
+ *           format: uuid
+ *           description: The house ID
+ *         user_id:
+ *           type: string
+ *           format: uuid
+ *           description: The user ID
+ *         meal_date:
+ *           type: string
+ *           format: date
+ *           description: Date of the meal
+ *         breakfast:
+ *           type: boolean
+ *           description: Whether the user attended breakfast
+ *         lunch:
+ *           type: boolean
+ *           description: Whether the user attended lunch
+ *         dinner:
+ *           type: boolean
+ *           description: Whether the user attended dinner
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updated_at:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ *     MealAttendanceSummary:
+ *       type: object
+ *       properties:
+ *         total_meal_expense:
+ *           type: number
+ *           format: float
+ *           description: Total meal expenses for the period
+ *         total_meal_units:
+ *           type: number
+ *           format: float
+ *           description: Total meal units consumed
+ *         cost_per_meal_unit:
+ *           type: number
+ *           format: float
+ *           description: Cost per meal unit
+ *         user_shares:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               user_id:
+ *                 type: string
+ *                 format: uuid
+ *               name:
+ *                 type: string
+ *               meal_units:
+ *                 type: number
+ *                 format: float
+ *               share:
+ *                 type: number
+ *                 format: float
+ */
+
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/user/{year}/{month}:
+ *   get:
+ *     summary: Get meal attendance for a user in a specific month
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: year
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Year
+ *       - in: path
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month number (1-12)
+ *     responses:
+ *       200:
+ *         description: List of user's meal attendance records for the month
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MealAttendance'
+ *       401:
+ *         description: Unauthorized
+ */
 // Get meal attendance for a user in a specific month
 router.get('/:houseId/user/:year/:month', auth, async (req, res) => {
   try {
@@ -32,6 +147,63 @@ router.get('/:houseId/user/:year/:month', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/{year}/{month}:
+ *   get:
+ *     summary: Get meal attendance for all users in a house for a specific month
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: year
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Year
+ *       - in: path
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month number (1-12)
+ *     responses:
+ *       200:
+ *         description: House meal attendance records for the month
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 attendance:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MealAttendance'
+ *                 members:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       user_id:
+ *                         type: string
+ *                         format: uuid
+ *                       name:
+ *                         type: string
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ */
 // Get meal attendance for all users in a house for a specific month
 router.get('/:houseId/:year/:month', auth, async (req, res) => {
   try {
@@ -70,6 +242,61 @@ router.get('/:houseId/:year/:month', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/{date}:
+ *   post:
+ *     summary: Update meal attendance for a user on a specific date
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: date
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Date in YYYY-MM-DD format
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               breakfast:
+ *                 type: boolean
+ *                 description: Whether the user attended breakfast
+ *               lunch:
+ *                 type: boolean
+ *                 description: Whether the user attended lunch
+ *               dinner:
+ *                 type: boolean
+ *                 description: Whether the user attended dinner
+ *     responses:
+ *       200:
+ *         description: Attendance updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MealAttendance'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Update meal attendance for a user on a specific date
 router.post('/:houseId/:date', auth, async (req, res) => {
   try {
@@ -94,6 +321,64 @@ router.post('/:houseId/:date', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/bulk:
+ *   post:
+ *     summary: Bulk update meal attendance for a user
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: array
+ *             items:
+ *               type: object
+ *               required:
+ *                 - date
+ *               properties:
+ *                 date:
+ *                   type: string
+ *                   format: date
+ *                   description: Date in YYYY-MM-DD format
+ *                 breakfast:
+ *                   type: boolean
+ *                   description: Whether the user attended breakfast
+ *                 lunch:
+ *                   type: boolean
+ *                   description: Whether the user attended lunch
+ *                 dinner:
+ *                   type: boolean
+ *                   description: Whether the user attended dinner
+ *     responses:
+ *       200:
+ *         description: Attendance records updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MealAttendance'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Bulk update meal attendance for a user
 router.post('/:houseId/bulk', auth, async (req, res) => {
   try {
@@ -117,6 +402,48 @@ router.post('/:houseId/bulk', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/{date}:
+ *   delete:
+ *     summary: Delete meal attendance for a user on a specific date
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: date
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Date in YYYY-MM-DD format
+ *     responses:
+ *       200:
+ *         description: Attendance deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       404:
+ *         description: Attendance record not found
+ *       500:
+ *         description: Server error
+ */
 // Delete meal attendance for a user on a specific date
 router.delete('/:houseId/:date', auth, async (req, res) => {
   try {
@@ -134,6 +461,50 @@ router.delete('/:houseId/:date', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /meal-attendance/{houseId}/{year}/{month}/summary:
+ *   get:
+ *     summary: Get meal attendance summary for a house in a specific month
+ *     tags: [MealAttendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: year
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Year
+ *       - in: path
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month number (1-12)
+ *     responses:
+ *       200:
+ *         description: Meal attendance summary for the month
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MealAttendanceSummary'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Get meal attendance summary for a house in a specific month
 router.get('/:houseId/:year/:month/summary', auth, async (req, res) => {
   try {

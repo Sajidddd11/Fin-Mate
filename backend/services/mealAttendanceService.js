@@ -41,7 +41,11 @@ class MealAttendanceService {
     try {
       // Calculate date range for the month
       const startDate = `${year}-${month}-01`;
-      const endDate = new Date(year, month, 0).toISOString().split('T')[0]; // Last day of month
+      // Calculate the last day of the month correctly
+      // For month M, the last day is day 0 of month M+1
+      const endDate = new Date(year, parseInt(month) + 1, 0).toISOString().split('T')[0]; // Last day of month
+      
+      console.log(`Fetching meal attendance for date range: ${startDate} to ${endDate}`);
 
       const { data, error } = await this.supabase
         .from('meal_attendance')
@@ -81,15 +85,19 @@ class MealAttendanceService {
     try {
       // Calculate date range for the month
       const startDate = `${year}-${month}-01`;
-      const endDate = new Date(year, month, 0).toISOString().split('T')[0]; // Last day of month
+      // Calculate the last day of the month correctly
+      // For month M, the last day is day 0 of month M+1
+      const endDate = new Date(year, parseInt(month) + 1, 0).toISOString().split('T')[0]; // Last day of month
+      
+      console.log(`Fetching house meal attendance for date range: ${startDate} to ${endDate}`);
 
       // Default response structure
       const defaultResponse = {
         month_info: {
           year,
           month,
-          month_name: new Date(year, month - 1).toLocaleString('default', { month: 'long' }),
-          days_in_month: new Date(year, month, 0).getDate()
+          month_name: new Date(year, parseInt(month) - 1).toLocaleString('default', { month: 'long' }),
+          days_in_month: new Date(year, parseInt(month) + 1, 0).getDate()
         },
         meal_factors: { breakfast_factor: 1.0, lunch_factor: 1.0, dinner_factor: 1.0 },
         attendance: []
@@ -186,8 +194,8 @@ class MealAttendanceService {
       });
 
       // Calculate month info
-      const daysInMonth = new Date(year, month, 0).getDate();
-      const monthName = new Date(year, month - 1).toLocaleString('default', { month: 'long' });
+      const daysInMonth = new Date(year, parseInt(month) + 1, 0).getDate();
+      const monthName = new Date(year, parseInt(month) - 1).toLocaleString('default', { month: 'long' });
 
       return {
         month_info: {
@@ -201,13 +209,12 @@ class MealAttendanceService {
       };
     } catch (error) {
       console.error('Error in getHouseMealAttendance:', error);
-      // Return a valid structure even on error
       return {
         month_info: {
           year,
           month,
-          month_name: new Date(year, month - 1).toLocaleString('default', { month: 'long' }),
-          days_in_month: new Date(year, month, 0).getDate()
+          month_name: new Date(year, parseInt(month) - 1).toLocaleString('default', { month: 'long' }),
+          days_in_month: new Date(year, parseInt(month) + 1, 0).getDate()
         },
         meal_factors: { breakfast_factor: 1.0, lunch_factor: 1.0, dinner_factor: 1.0 },
         attendance: []
@@ -392,8 +399,8 @@ class MealAttendanceService {
         month_info: {
           year,
           month,
-          month_name: new Date(year, month - 1).toLocaleString('default', { month: 'long' }),
-          days_in_month: new Date(year, month, 0).getDate()
+          month_name: new Date(year, parseInt(month) - 1).toLocaleString('default', { month: 'long' }),
+          days_in_month: new Date(year, parseInt(month) + 1, 0).getDate()
         },
         meal_factors: { breakfast_factor: 1.0, lunch_factor: 1.0, dinner_factor: 1.0 },
         total_meal_units: 0,
@@ -418,7 +425,11 @@ class MealAttendanceService {
 
       // Get meal expenses for the month
       const startDate = `${year}-${month}-01`;
-      const endDate = new Date(year, month, 0).toISOString().split('T')[0]; // Last day of month
+      // Calculate the last day of the month correctly
+      // For month M, the last day is day 0 of month M+1
+      const endDate = new Date(year, parseInt(month) + 1, 0).toISOString().split('T')[0]; // Last day of month
+      
+      console.log(`Fetching meal expenses for date range: ${startDate} to ${endDate}`);
 
       const { data: expenses, error: expensesError } = await this.supabase
         .from('house_expense_transactions')
@@ -463,14 +474,45 @@ class MealAttendanceService {
         const paid = expenseByUser[userId] || 0;
         const balance = paid - share;
         
+        // Calculate individual meal costs
+        const breakfastCount = user.summary?.breakfast_count || 0;
+        const lunchCount = user.summary?.lunch_count || 0;
+        const dinnerCount = user.summary?.dinner_count || 0;
+        
+        const breakfastUnits = breakfastCount * (attendanceData.meal_factors.breakfast_factor || 1.0);
+        const lunchUnits = lunchCount * (attendanceData.meal_factors.lunch_factor || 1.0);
+        const dinnerUnits = dinnerCount * (attendanceData.meal_factors.dinner_factor || 1.0);
+        
+        const breakfastCost = parseFloat((costPerMealUnit * breakfastUnits).toFixed(2));
+        const lunchCost = parseFloat((costPerMealUnit * lunchUnits).toFixed(2));
+        const dinnerCost = parseFloat((costPerMealUnit * dinnerUnits).toFixed(2));
+        
         return {
           user_id: userId,
           name: user.name || 'Unknown',
           meal_units: mealUnits,
           share: parseFloat(share.toFixed(2)),
           paid,
-          balance: parseFloat(balance.toFixed(2))
+          balance: parseFloat(balance.toFixed(2)),
+          // Add individual meal counts and costs
+          breakfast_count: breakfastCount,
+          lunch_count: lunchCount,
+          dinner_count: dinnerCount,
+          breakfast_cost: breakfastCost,
+          lunch_cost: lunchCost,
+          dinner_cost: dinnerCost
         };
+      });
+
+      // Calculate total meal counts by type
+      let totalBreakfast = 0;
+      let totalLunch = 0;
+      let totalDinner = 0;
+      
+      attendanceData.attendance.forEach(member => {
+        totalBreakfast += member.summary?.breakfast_count || 0;
+        totalLunch += member.summary?.lunch_count || 0;
+        totalDinner += member.summary?.dinner_count || 0;
       });
 
       return {
@@ -479,7 +521,11 @@ class MealAttendanceService {
         total_meal_units: parseFloat(totalMealUnits.toFixed(2)),
         total_meal_expense: parseFloat(totalMealExpense.toFixed(2)),
         cost_per_meal_unit: parseFloat(costPerMealUnit.toFixed(2)),
-        user_shares: userShares
+        user_shares: userShares,
+        attendance: attendanceData.attendance, // Include the attendance data for the frontend
+        total_breakfast: totalBreakfast,
+        total_lunch: totalLunch,
+        total_dinner: totalDinner
       };
     } catch (error) {
       console.error('Error in getMealAttendanceSummary:', error);
@@ -488,14 +534,18 @@ class MealAttendanceService {
         month_info: {
           year,
           month,
-          month_name: new Date(year, month - 1).toLocaleString('default', { month: 'long' }),
-          days_in_month: new Date(year, month, 0).getDate()
+          month_name: new Date(year, parseInt(month) - 1).toLocaleString('default', { month: 'long' }),
+          days_in_month: new Date(year, parseInt(month) + 1, 0).getDate()
         },
         meal_factors: { breakfast_factor: 1.0, lunch_factor: 1.0, dinner_factor: 1.0 },
         total_meal_units: 0,
         total_meal_expense: 0,
         cost_per_meal_unit: 0,
-        user_shares: []
+        user_shares: [],
+        attendance: [],
+        total_breakfast: 0,
+        total_lunch: 0,
+        total_dinner: 0
       };
     }
   }

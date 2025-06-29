@@ -7,6 +7,93 @@ const { HouseService } = require('../services/houseService');
 // Initialize the house service
 const houseService = new HouseService(supabase);
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     House:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: The house ID
+ *         name:
+ *           type: string
+ *           description: House name
+ *         address:
+ *           type: string
+ *           description: House address
+ *         owner_id:
+ *           type: string
+ *           format: uuid
+ *           description: ID of the house owner
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updated_at:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ *         members:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/HouseMember'
+ *         settings:
+ *           type: object
+ *           description: House settings
+ *     HouseMember:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: The member ID
+ *         house_id:
+ *           type: string
+ *           format: uuid
+ *           description: The house ID
+ *         user_id:
+ *           type: string
+ *           format: uuid
+ *           description: The user ID
+ *         role:
+ *           type: string
+ *           enum: [owner, admin, member]
+ *           description: Member role
+ *         joined_at:
+ *           type: string
+ *           format: date-time
+ *           description: Join timestamp
+ *         status:
+ *           type: string
+ *           enum: [active, pending, inactive]
+ *           description: Member status
+ */
+
+/**
+ * @swagger
+ * /houses:
+ *   get:
+ *     summary: Get all houses for the current user
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of houses
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/House'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Get all houses for the current user
 router.get('/', auth, async (req, res) => {
   try {
@@ -22,6 +109,36 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}:
+ *   get:
+ *     summary: Get a specific house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     responses:
+ *       200:
+ *         description: House details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/House'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House not found
+ *       500:
+ *         description: Server error
+ */
 // Get a specific house
 router.get('/:houseId', auth, async (req, res) => {
   try {
@@ -38,6 +155,46 @@ router.get('/:houseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses:
+ *   post:
+ *     summary: Create a new house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: House name
+ *               address:
+ *                 type: string
+ *                 description: House address
+ *               settings:
+ *                 type: object
+ *                 description: House settings
+ *     responses:
+ *       201:
+ *         description: House created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/House'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Create a new house
 router.post('/', auth, async (req, res) => {
   try {
@@ -54,6 +211,51 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}:
+ *   put:
+ *     summary: Update a house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: House name
+ *               address:
+ *                 type: string
+ *                 description: House address
+ *     responses:
+ *       200:
+ *         description: House updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/House'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House not found
+ *       500:
+ *         description: Server error
+ */
 // Update a house
 router.put('/:houseId', auth, async (req, res) => {
   try {
@@ -71,6 +273,39 @@ router.put('/:houseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}:
+ *   delete:
+ *     summary: Delete a house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     responses:
+ *       200:
+ *         description: House deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House not found
+ *       500:
+ *         description: Server error
+ */
 // Delete a house
 router.delete('/:houseId', auth, async (req, res) => {
   try {
@@ -87,6 +322,54 @@ router.delete('/:houseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}/invite:
+ *   post:
+ *     summary: Invite a user to a house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Email of the user to invite
+ *     responses:
+ *       200:
+ *         description: Invitation sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House not found
+ *       500:
+ *         description: Server error
+ */
 // Invite a user to a house
 router.post('/:houseId/invite', auth, async (req, res) => {
   try {
@@ -111,6 +394,60 @@ router.post('/:houseId/invite', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}/member/{memberId}:
+ *   put:
+ *     summary: Update a house member
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Member ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               role:
+ *                 type: string
+ *                 enum: [admin, member]
+ *                 description: Member role
+ *               status:
+ *                 type: string
+ *                 enum: [active, inactive]
+ *                 description: Member status
+ *     responses:
+ *       200:
+ *         description: Member updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HouseMember'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House or member not found
+ *       500:
+ *         description: Server error
+ */
 // Update a house member
 router.put('/:houseId/member/:memberId', auth, async (req, res) => {
   try {
@@ -128,6 +465,46 @@ router.put('/:houseId/member/:memberId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}/member/{memberId}:
+ *   delete:
+ *     summary: Remove a member from a house
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Member ID
+ *     responses:
+ *       200:
+ *         description: Member removed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House or member not found
+ *       500:
+ *         description: Server error
+ */
 // Remove a member from a house
 router.delete('/:houseId/member/:memberId', auth, async (req, res) => {
   try {
@@ -144,6 +521,43 @@ router.delete('/:houseId/member/:memberId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /houses/{houseId}/settings:
+ *   put:
+ *     summary: Update house settings
+ *     tags: [Houses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             description: House settings object
+ *     responses:
+ *       200:
+ *         description: Settings updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: House not found
+ *       500:
+ *         description: Server error
+ */
 // Update house settings
 router.put('/:houseId/settings', auth, async (req, res) => {
   try {

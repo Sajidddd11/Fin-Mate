@@ -7,6 +7,152 @@ const { HouseExpenseService } = require('../services/houseExpenseService');
 // Initialize the house expense service
 const houseExpenseService = new HouseExpenseService(supabase);
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     HouseExpense:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: The expense ID
+ *         house_id:
+ *           type: string
+ *           format: uuid
+ *           description: The house ID
+ *         created_by:
+ *           type: string
+ *           format: uuid
+ *           description: User ID of expense creator
+ *         amount:
+ *           type: number
+ *           format: float
+ *           description: Expense amount
+ *         description:
+ *           type: string
+ *           description: Expense description
+ *         expense_date:
+ *           type: string
+ *           format: date
+ *           description: Date of expense
+ *         is_meal:
+ *           type: boolean
+ *           description: Whether this is a meal expense
+ *         is_approved:
+ *           type: boolean
+ *           description: Whether the expense is approved
+ *         approved_by:
+ *           type: string
+ *           format: uuid
+ *           description: User ID of approver
+ *         approved_at:
+ *           type: string
+ *           format: date-time
+ *           description: Approval timestamp
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updated_at:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ *     ExpenseSummary:
+ *       type: object
+ *       properties:
+ *         month:
+ *           type: integer
+ *           description: Month number (1-12)
+ *         year:
+ *           type: integer
+ *           description: Year
+ *         total_expenses:
+ *           type: number
+ *           format: float
+ *           description: Total expenses for the period
+ *         meal_expenses:
+ *           type: number
+ *           format: float
+ *           description: Total meal expenses
+ *         non_meal_expenses:
+ *           type: number
+ *           format: float
+ *           description: Total non-meal expenses
+ *         meal_cost_per_unit:
+ *           type: number
+ *           format: float
+ *           description: Cost per meal unit
+ *         total_meal_units:
+ *           type: number
+ *           format: float
+ *           description: Total meal units consumed
+ *         member_count:
+ *           type: integer
+ *           description: Number of house members
+ *         member_balances:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               user_id:
+ *                 type: string
+ *                 format: uuid
+ *               name:
+ *                 type: string
+ *               meal_units:
+ *                 type: number
+ *                 format: float
+ *               meal_share:
+ *                 type: number
+ *                 format: float
+ *               non_meal_share:
+ *                 type: number
+ *                 format: float
+ *               total_share:
+ *                 type: number
+ *                 format: float
+ *               contribution:
+ *                 type: number
+ *                 format: float
+ *               balance:
+ *                 type: number
+ *                 format: float
+ */
+
+/**
+ * @swagger
+ * /house-expenses/{houseId}:
+ *   get:
+ *     summary: Get all expenses for a house
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     responses:
+ *       200:
+ *         description: List of house expenses
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/HouseExpense'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Get all expenses for a house
 router.get('/:houseId', auth, async (req, res) => {
   try {
@@ -31,6 +177,63 @@ router.get('/:houseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /house-expenses/{houseId}:
+ *   post:
+ *     summary: Create a new expense
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - amount
+ *               - description
+ *               - expense_date
+ *             properties:
+ *               amount:
+ *                 type: number
+ *                 format: float
+ *                 description: Expense amount
+ *               description:
+ *                 type: string
+ *                 description: Expense description
+ *               expense_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Date of expense
+ *               is_meal:
+ *                 type: boolean
+ *                 description: Whether this is a meal expense
+ *     responses:
+ *       201:
+ *         description: Expense created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HouseExpense'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Create a new expense
 router.post('/:houseId', auth, async (req, res) => {
   try {
@@ -50,6 +253,68 @@ router.post('/:houseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /house-expenses/{houseId}/expense/{expenseId}:
+ *   put:
+ *     summary: Update an expense (only creator can update if not approved)
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: expenseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Expense ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               amount:
+ *                 type: number
+ *                 format: float
+ *                 description: Expense amount
+ *               description:
+ *                 type: string
+ *                 description: Expense description
+ *               expense_date:
+ *                 type: string
+ *                 format: date
+ *                 description: Date of expense
+ *               is_meal:
+ *                 type: boolean
+ *                 description: Whether this is a meal expense
+ *     responses:
+ *       200:
+ *         description: Expense updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HouseExpense'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not authorized to update this expense
+ *       404:
+ *         description: Expense not found
+ *       500:
+ *         description: Server error
+ */
 // Update an expense (only creator can update if not approved)
 router.put('/:houseId/expense/:expenseId', auth, async (req, res) => {
   try {
@@ -69,6 +334,48 @@ router.put('/:houseId/expense/:expenseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /house-expenses/{houseId}/expense/{expenseId}:
+ *   delete:
+ *     summary: Delete an expense (only creator can delete if not approved)
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: expenseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Expense ID
+ *     responses:
+ *       200:
+ *         description: Expense deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not authorized to delete this expense
+ *       404:
+ *         description: Expense not found
+ *       500:
+ *         description: Server error
+ */
 // Delete an expense (only creator can delete if not approved)
 router.delete('/:houseId/expense/:expenseId', auth, async (req, res) => {
   try {
@@ -87,6 +394,45 @@ router.delete('/:houseId/expense/:expenseId', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /house-expenses/{houseId}/expense/{expenseId}/approve:
+ *   post:
+ *     summary: Approve an expense (admin only)
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: path
+ *         name: expenseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Expense ID
+ *     responses:
+ *       200:
+ *         description: Expense approved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HouseExpense'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not authorized to approve expenses
+ *       404:
+ *         description: Expense not found
+ *       500:
+ *         description: Server error
+ */
 // Approve an expense (admin only)
 router.post('/:houseId/expense/:expenseId/approve', auth, async (req, res) => {
   try {
@@ -105,6 +451,48 @@ router.post('/:houseId/expense/:expenseId/approve', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /house-expenses/{houseId}/summary:
+ *   get:
+ *     summary: Get expense summary for a house (monthly)
+ *     tags: [HouseExpenses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: houseId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: House ID
+ *       - in: query
+ *         name: month
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month number (1-12). Defaults to current month if not provided.
+ *       - in: query
+ *         name: year
+ *         schema:
+ *           type: integer
+ *         description: Year. Defaults to current year if not provided.
+ *     responses:
+ *       200:
+ *         description: Monthly expense summary
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ExpenseSummary'
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Not a member of this house
+ *       500:
+ *         description: Server error
+ */
 // Get expense summary for a house (monthly)
 router.get('/:houseId/summary', auth, async (req, res) => {
   try {

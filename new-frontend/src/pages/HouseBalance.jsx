@@ -1,0 +1,790 @@
+import React, { useState, useEffect } from "react";
+import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
+import { GlassCard } from "@/components/ui/glass-card";
+import {
+  ArrowLeft,
+  RefreshCw,
+  Plus,
+  ArrowDownUp,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  Users,
+  User,
+  ShieldAlert,
+  AlertCircle,
+  Receipt,
+  Coffee,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useNavigate, useParams } from "react-router-dom";
+import { useBalanceTransactions, useHouseDetails, useHouseExpenses } from "@/hooks/useApi";
+import { format, parseISO } from "date-fns";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+const HouseBalance = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("balances");
+  const [balanceAction, setBalanceAction] = useState("add");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  // Form states
+  const [formData, setFormData] = useState({
+    user_id: "",
+    to_user_id: "",
+    amount: "",
+    description: "",
+  });
+  
+  const [errors, setErrors] = useState({});
+
+  // Use the hooks
+  const { house, isLoading: isLoadingHouse } = useHouseDetails(id);
+  const { summary, refetch: refetchExpenses, isLoading: isLoadingExpenses } = useHouseExpenses(id);
+  const { transactions, isLoading: isLoadingTransactions, createTransaction, refetch: refetchTransactions } = useBalanceTransactions(id);
+
+  // Check if current user is admin
+  const [isAdmin, setIsAdmin] = useState(false);
+  
+  useEffect(() => {
+    if (house && house.members) {
+      // Get current user ID from localStorage
+      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+      const currentUserId = currentUser?.id;
+      
+      // Check if current user is admin
+      const userMember = house.members.find(member => member.user_id === currentUserId);
+      setIsAdmin(userMember?.is_admin || false);
+    }
+  }, [house]);
+
+  // Reset form data
+  const resetForm = () => {
+    setFormData({
+      user_id: "",
+      to_user_id: "",
+      amount: "",
+      description: "",
+    });
+    setErrors({});
+  };
+
+  // Validate form
+  const validateForm = () => {
+    const newErrors = {};
+    
+    if (balanceAction === "add" || balanceAction === "reduce") {
+      if (!formData.user_id) {
+        newErrors.user_id = "Member is required";
+      }
+    } else if (balanceAction === "transfer") {
+      if (!formData.user_id) {
+        newErrors.user_id = "From member is required";
+      }
+      if (!formData.to_user_id) {
+        newErrors.to_user_id = "To member is required";
+      }
+      if (formData.user_id === formData.to_user_id) {
+        newErrors.to_user_id = "From and To members must be different";
+      }
+    }
+    
+    if (!formData.amount || parseFloat(formData.amount) <= 0) {
+      newErrors.amount = "Amount is required and must be greater than 0";
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handle balance action submission
+  const handleSubmit = () => {
+    if (!validateForm()) return;
+    
+    let transactionData;
+    
+    if (balanceAction === "add") {
+      transactionData = {
+        type: "income",
+        user_id: formData.user_id,
+        amount: parseFloat(formData.amount),
+        description: formData.description || "Balance added",
+      };
+    } else if (balanceAction === "reduce") {
+      transactionData = {
+        type: "expense",
+        user_id: formData.user_id,
+        amount: parseFloat(formData.amount),
+        description: formData.description || "Balance reduced",
+      };
+    } else if (balanceAction === "transfer") {
+      transactionData = {
+        type: "transfer",
+        from_user_id: formData.user_id,
+        to_user_id: formData.to_user_id,
+        amount: parseFloat(formData.amount),
+        description: formData.description || "Balance transfer",
+      };
+    }
+    
+    createTransaction(transactionData);
+    setIsDialogOpen(false);
+    resetForm();
+    
+    // Refetch data after transaction is created
+    setTimeout(() => {
+      refetchTransactions();
+      refetchExpenses();
+    }, 1000);
+  };
+
+  // Format currency
+  const formatCurrency = (amount) => {
+    // Ensure amount is a number and not NaN
+    const numericAmount = typeof amount === 'number' && !isNaN(amount) ? amount : 0;
+    
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(numericAmount);
+  };
+
+  // Get transaction type icon
+  const getTransactionTypeIcon = (type) => {
+    if (!type) return <DollarSign className="h-4 w-4" />;
+    
+    switch (type.toLowerCase()) {
+      case "income":
+        return <TrendingUp className="h-4 w-4 mr-1 text-green-500" />;
+      case "expense":
+        return <TrendingDown className="h-4 w-4 mr-1 text-red-500" />;
+      case "transfer":
+        return <ArrowDownUp className="h-4 w-4 mr-1 text-blue-500" />;
+      default:
+        return <DollarSign className="h-4 w-4 mr-1" />;
+    }
+  };
+
+  // Get transaction badge color
+  const getTransactionBadgeClass = (type) => {
+    if (!type) return "bg-gray-100 text-gray-800 border-gray-200";
+    
+    switch (type.toLowerCase()) {
+      case "income":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "expense":
+        return "bg-red-100 text-red-800 border-red-200";
+      case "transfer":
+        return "bg-blue-100 text-blue-800 border-blue-200";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-200";
+    }
+  };
+
+  // Get initials from name
+  const getInitials = (name) => {
+    if (!name || typeof name !== 'string') return "?";
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase();
+  };
+
+  // Calculate loading state
+  const isLoading = isLoadingExpenses || isLoadingTransactions || isLoadingHouse;
+
+  return (
+    <ResponsiveLayout>
+      <div className="space-y-6 max-w-full">
+        {/* Back Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate(`/houses/${id}`)}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to House
+        </Button>
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="max-w-full overflow-hidden">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 break-words">
+              House Balance
+            </h1>
+            <p className="text-gray-600 mt-1 break-words">
+              {house?.name || "Loading..."} - Manage member balances
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                refetchTransactions();
+                refetchExpenses();
+              }}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4 mr-2" />
+              )}
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+            
+            {isAdmin && (
+              <Button
+                onClick={() => {
+                  resetForm();
+                  setBalanceAction("add");
+                  setIsDialogOpen(true);
+                }}
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                <span className="hidden sm:inline">Manage Balance</span>
+                <span className="sm:hidden">Manage</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Admin Only Warning */}
+        {!isAdmin && (
+          <Alert variant="warning" className="bg-yellow-50 border-yellow-200">
+            <AlertCircle className="h-4 w-4 text-yellow-600" />
+            <AlertTitle>Admin Access Required</AlertTitle>
+            <AlertDescription>
+              Only house administrators can manage member balances.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Tabs */}
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="space-y-4 w-full"
+        >
+          <TabsList className="grid grid-cols-2 w-full">
+            <TabsTrigger value="balances" className="flex items-center justify-center">
+              <Users className="h-4 w-4 mr-2 hidden sm:block" />
+              <span className="hidden sm:inline">Member Balances</span>
+              <span className="sm:hidden">Balances</span>
+            </TabsTrigger>
+            <TabsTrigger value="transactions" className="flex items-center justify-center">
+              <ArrowDownUp className="h-4 w-4 mr-2 hidden sm:block" />
+              <span className="hidden sm:inline">Transactions</span>
+              <span className="sm:hidden">History</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Member Balances Tab */}
+          <TabsContent value="balances" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <GlassCard className="p-6 w-full">
+                <h3 className="text-sm font-medium text-gray-500">Total Expenses</h3>
+                <p className="text-2xl font-bold mt-1">
+                  {isLoading
+                    ? "Loading..."
+                    : formatCurrency(summary?.total_expenses || 0)}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                    <Receipt className="h-3 w-3 mr-1" />
+                    House Expenses
+                  </Badge>
+                  {summary?.total_meal_expenses > 0 && (
+                    <Badge variant="outline" className="bg-amber-50 text-amber-700">
+                      <Coffee className="h-3 w-3 mr-1" />
+                      Meal: {formatCurrency(summary?.total_meal_expenses || 0)}
+                    </Badge>
+                  )}
+                  {summary?.total_fixed_expenses > 0 && (
+                    <Badge variant="outline" className="bg-purple-50 text-purple-700">
+                      <Receipt className="h-3 w-3 mr-1" />
+                      Fixed: {formatCurrency(summary?.total_fixed_expenses || 0)}
+                    </Badge>
+                  )}
+                </div>
+              </GlassCard>
+
+              <GlassCard className="p-6 w-full">
+                <h3 className="text-sm font-medium text-gray-500">Total Contributions</h3>
+                <p className="text-2xl font-bold mt-1">
+                  {isLoading
+                    ? "Loading..."
+                    : formatCurrency(summary?.total_contributions || 0)}
+                </p>
+                <div className="flex items-center mt-2">
+                  <Badge variant="outline" className="bg-green-50 text-green-700">
+                    <TrendingUp className="h-3 w-3 mr-1" />
+                    Member Payments
+                  </Badge>
+                </div>
+              </GlassCard>
+
+              <GlassCard className="p-6 w-full">
+                <h3 className="text-sm font-medium text-gray-500">Balance Status</h3>
+                <p className="text-2xl font-bold mt-1">
+                  {isLoading ? (
+                    "Loading..."
+                  ) : summary?.total_contributions >= summary?.total_expenses ? (
+                    <span className="text-green-600">Fully Funded</span>
+                  ) : (
+                    <span className="text-red-600">Underfunded</span>
+                  )}
+                </p>
+                <div className="flex items-center mt-2">
+                  <Badge
+                    variant="outline"
+                    className={
+                      summary?.total_contributions >= summary?.total_expenses
+                        ? "bg-green-50 text-green-700"
+                        : "bg-red-50 text-red-700"
+                    }
+                  >
+                    {summary?.total_contributions >= summary?.total_expenses ? (
+                      <TrendingUp className="h-3 w-3 mr-1" />
+                    ) : (
+                      <TrendingDown className="h-3 w-3 mr-1" />
+                    )}
+                    {formatCurrency(
+                      Math.abs(
+                        (summary?.total_contributions || 0) - (summary?.total_expenses || 0)
+                      )
+                    )}
+                  </Badge>
+                </div>
+              </GlassCard>
+            </div>
+
+            {/* Member Balances */}
+            <GlassCard className="w-full">
+              <h3 className="text-lg font-semibold mb-4">Member Balances</h3>
+              <div className="overflow-x-auto w-full">
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-auto">Member</TableHead>
+                      <TableHead className="w-auto text-center hidden lg:table-cell">Fixed Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden lg:table-cell">Meal Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden md:table-cell">Total Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden md:table-cell">Contributions</TableHead>
+                      <TableHead className="w-auto text-right">Balance</TableHead>
+                      {isAdmin && <TableHead className="w-auto text-right">Actions</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={isAdmin ? 7 : 6} className="text-center py-8">
+                          <RefreshCw className="h-8 w-8 animate-spin text-gray-400 mx-auto" />
+                        </TableCell>
+                      </TableRow>
+                    ) : !summary?.member_balances || !Array.isArray(summary?.member_balances) || summary?.member_balances.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={isAdmin ? 7 : 6} className="text-center py-8">
+                          <Users className="h-16 w-16 mx-auto text-gray-300 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                            No Member Balances
+                          </h3>
+                          <p className="text-gray-500">
+                            Add members to see balances
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      summary?.member_balances?.map((member) => (
+                        <TableRow key={member.user_id}>
+                          <TableCell>
+                            <div className="flex items-center space-x-2">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback>
+                                  {getInitials(member.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="max-w-[150px] sm:max-w-full overflow-hidden">
+                                <p className="font-medium truncate">{member.name}</p>
+                                <div className="md:hidden flex flex-wrap gap-2 mt-1">
+                                  <Badge variant="outline" className="text-xs">
+                                    <TrendingDown className="h-3 w-3 mr-1" />
+                                    {formatCurrency(member.expenses || 0)}
+                                  </Badge>
+                                  <Badge variant="outline" className="text-xs">
+                                    <TrendingUp className="h-3 w-3 mr-1" />
+                                    {formatCurrency(member.contributions || 0)}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center hidden lg:table-cell">
+                            {formatCurrency(member.fixed_expenses || 0)}
+                          </TableCell>
+                          <TableCell className="text-center hidden lg:table-cell">
+                            {formatCurrency(member.meal_expenses || 0)}
+                          </TableCell>
+                          <TableCell className="text-center hidden md:table-cell">
+                            {formatCurrency(member.expenses || 0)}
+                          </TableCell>
+                          <TableCell className="text-center hidden md:table-cell">
+                            {formatCurrency(member.contributions || 0)}
+                          </TableCell>
+                          <TableCell
+                            className={`text-right font-medium ${
+                              parseFloat(member.balance) < 0
+                                ? "text-red-600"
+                                : parseFloat(member.balance) > 0
+                                ? "text-green-600"
+                                : ""
+                            }`}
+                          >
+                            {formatCurrency(member.balance || 0)}
+                          </TableCell>
+                          {isAdmin && (
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    resetForm();
+                                    setBalanceAction("add");
+                                    setFormData({
+                                      ...formData,
+                                      user_id: member.user_id,
+                                      amount: "",
+                                      description: "Add balance",
+                                    });
+                                    setIsDialogOpen(true);
+                                  }}
+                                  className="text-green-600"
+                                >
+                                  <TrendingUp className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    resetForm();
+                                    setBalanceAction("reduce");
+                                    setFormData({
+                                      ...formData,
+                                      user_id: member.user_id,
+                                      amount: "",
+                                      description: "Reduce balance",
+                                    });
+                                    setIsDialogOpen(true);
+                                  }}
+                                  className="text-red-600"
+                                >
+                                  <TrendingDown className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    resetForm();
+                                    setBalanceAction("transfer");
+                                    setFormData({
+                                      ...formData,
+                                      user_id: member.user_id,
+                                      to_user_id: "",
+                                      amount: "",
+                                      description: "Transfer balance",
+                                    });
+                                    setIsDialogOpen(true);
+                                  }}
+                                  className="text-blue-600"
+                                >
+                                  <ArrowDownUp className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </GlassCard>
+          </TabsContent>
+
+          {/* Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-6">
+            <GlassCard className="w-full">
+              <h3 className="text-lg font-semibold mb-4">Transaction History</h3>
+              <div className="overflow-x-auto w-full">
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Member</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoadingTransactions ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          <RefreshCw className="h-8 w-8 animate-spin text-gray-400 mx-auto" />
+                        </TableCell>
+                      </TableRow>
+                    ) : !transactions || transactions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          <ArrowDownUp className="h-16 w-16 mx-auto text-gray-300 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                            No Transactions
+                          </h3>
+                          <p className="text-gray-500">
+                            Add transactions to see history
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      transactions.map((transaction) => {
+                        // Find member names for display
+                        let memberName = "";
+                        if (transaction.type === "transfer") {
+                          const fromMember = house?.members?.find(m => m.user_id === transaction.from_user_id);
+                          const toMember = house?.members?.find(m => m.user_id === transaction.to_user_id);
+                          memberName = `${fromMember?.name || "Unknown"} → ${toMember?.name || "Unknown"}`;
+                        } else {
+                          const member = house?.members?.find(m => m.user_id === transaction.user_id);
+                          memberName = member?.name || "Unknown";
+                        }
+                        
+                        return (
+                          <TableRow key={transaction.id}>
+                            <TableCell>
+                              <Badge
+                                variant="outline"
+                                className={getTransactionBadgeClass(transaction.type)}
+                              >
+                                {getTransactionTypeIcon(transaction.type)}
+                                {transaction.type?.charAt(0).toUpperCase() + transaction.type?.slice(1)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="max-w-[200px] truncate">
+                              {transaction.description}
+                            </TableCell>
+                            <TableCell>{memberName}</TableCell>
+                            <TableCell className="text-right font-medium">
+                              {formatCurrency(transaction.amount)}
+                            </TableCell>
+                            <TableCell className="text-right text-gray-500">
+                              {format(new Date(transaction.created_at), "MMM d, yyyy")}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </GlassCard>
+          </TabsContent>
+        </Tabs>
+
+        {/* Balance Management Dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {balanceAction === "add" && "Add Balance"}
+                {balanceAction === "reduce" && "Reduce Balance"}
+                {balanceAction === "transfer" && "Transfer Balance"}
+              </DialogTitle>
+              <DialogDescription>
+                {balanceAction === "add" && "Add money to a member's balance"}
+                {balanceAction === "reduce" && "Reduce money from a member's balance"}
+                {balanceAction === "transfer" && "Transfer money between members"}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              {/* Action Tabs */}
+              <Tabs
+                value={balanceAction}
+                onValueChange={setBalanceAction}
+                className="w-full"
+              >
+                <TabsList className="grid grid-cols-3 w-full">
+                  <TabsTrigger value="add">
+                    <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
+                    Add
+                  </TabsTrigger>
+                  <TabsTrigger value="reduce">
+                    <TrendingDown className="h-4 w-4 mr-2 text-red-500" />
+                    Reduce
+                  </TabsTrigger>
+                  <TabsTrigger value="transfer">
+                    <ArrowDownUp className="h-4 w-4 mr-2 text-blue-500" />
+                    Transfer
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Form Fields */}
+                <div className="space-y-4 mt-4">
+                  {/* Member Selection */}
+                  <div className="space-y-2">
+                    <Label htmlFor="user_id">
+                      {balanceAction === "transfer" ? "From Member" : "Member"}
+                    </Label>
+                    <Select
+                      value={formData.user_id}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, user_id: value })
+                      }
+                    >
+                      <SelectTrigger
+                        className={errors.user_id ? "border-red-500" : ""}
+                      >
+                        <SelectValue placeholder="Select a member" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {house?.members?.map((member) => (
+                          <SelectItem key={member.user_id} value={member.user_id}>
+                            {member.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.user_id && (
+                      <p className="text-sm text-red-500">{errors.user_id}</p>
+                    )}
+                  </div>
+
+                  {/* To Member Selection (for Transfer) */}
+                  {balanceAction === "transfer" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="to_user_id">To Member</Label>
+                      <Select
+                        value={formData.to_user_id}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, to_user_id: value })
+                        }
+                      >
+                        <SelectTrigger
+                          className={errors.to_user_id ? "border-red-500" : ""}
+                        >
+                          <SelectValue placeholder="Select a member" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {house?.members?.map((member) => (
+                            <SelectItem key={member.user_id} value={member.user_id}>
+                              {member.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.to_user_id && (
+                        <p className="text-sm text-red-500">{errors.to_user_id}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Amount */}
+                  <div className="space-y-2">
+                    <Label htmlFor="amount">Amount</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+                      <Input
+                        id="amount"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={formData.amount}
+                        onChange={(e) =>
+                          setFormData({ ...formData, amount: e.target.value })
+                        }
+                        className={`pl-10 ${
+                          errors.amount ? "border-red-500" : ""
+                        }`}
+                      />
+                    </div>
+                    {errors.amount && (
+                      <p className="text-sm text-red-500">{errors.amount}</p>
+                    )}
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description (Optional)</Label>
+                    <Input
+                      id="description"
+                      placeholder="Enter description"
+                      value={formData.description}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          description: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </Tabs>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmit}>
+                {balanceAction === "add" && "Add Balance"}
+                {balanceAction === "reduce" && "Reduce Balance"}
+                {balanceAction === "transfer" && "Transfer Balance"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </ResponsiveLayout>
+  );
+};
+
+export default HouseBalance; 

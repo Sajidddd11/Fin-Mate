@@ -1,0 +1,257 @@
+import React, { useState } from "react";
+import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
+import { GlassCard } from "@/components/ui/glass-card";
+import { Button } from "@/components/ui/button";
+import { BarChart3, PieChart, TrendingUp, Download, Calendar, ChevronDown } from "lucide-react";
+import { ExportReportModal } from "@/components/modals/ExportReportModal";
+import { useAnalytics } from "@/hooks/useApi";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+
+const Analytics = () => {
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [timeRange, setTimeRange] = useState("month");
+  
+  // Get analytics data from the API
+  const { 
+    spendingBreakdown, 
+    incomeVsExpenses, 
+    isLoading 
+  } = useAnalytics({ period: timeRange });
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2
+    }).format(amount);
+  };
+
+  const formatPercentage = (value) => {
+    return `${value.toFixed(1)}%`;
+  };
+
+  // Generate random colors for chart segments
+  const getColorForIndex = (index) => {
+    const colors = [
+      'bg-blue-500',
+      'bg-green-500',
+      'bg-yellow-500',
+      'bg-purple-500',
+      'bg-pink-500',
+      'bg-indigo-500',
+      'bg-red-500',
+      'bg-orange-500',
+      'bg-teal-500',
+      'bg-cyan-500'
+    ];
+    return colors[index % colors.length];
+  };
+
+  return (
+    <ResponsiveLayout>
+      <div className="space-y-4 sm:space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Analytics
+            </h1>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base">
+              Insights and reports on your financial data
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Select
+              value={timeRange}
+              onValueChange={setTimeRange}
+            >
+              <SelectTrigger className="w-[180px]">
+                <div className="flex items-center">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Select period" />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="month">Last Month</SelectItem>
+                <SelectItem value="quarter">Last Quarter</SelectItem>
+                <SelectItem value="year">Last Year</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              onClick={() => setIsExportModalOpen(true)}
+              className="w-full sm:w-auto"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export Report
+            </Button>
+          </div>
+        </div>
+
+        {isLoading ? (
+          // Loading state
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="p-5 space-y-4">
+              <Skeleton className="h-6 w-1/2" />
+              <div className="space-y-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Skeleton key={i} className="h-8 w-full" />
+                ))}
+              </div>
+            </Card>
+            <Card className="p-5 space-y-4">
+              <Skeleton className="h-6 w-1/2" />
+              <div className="grid grid-cols-3 gap-4">
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+              <Skeleton className="h-8 w-full" />
+            </Card>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Spending Breakdown */}
+            <Card className="p-5">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">Spending Breakdown</h2>
+                <PieChart className="h-5 w-5 text-gray-500" />
+              </div>
+              
+              {spendingBreakdown?.categories?.length > 0 ? (
+                <div className="space-y-3">
+                  {spendingBreakdown.categories.slice(0, 7).map((category, index) => (
+                    <div key={category.category} className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span>{category.category}</span>
+                        <div className="flex items-center space-x-2">
+                          <span className="font-medium">{formatCurrency(category.amount)}</span>
+                          <span className="text-xs text-gray-500">({formatPercentage(category.percentage)})</span>
+                        </div>
+                      </div>
+                      <div className="w-full bg-gray-100 rounded-full h-2">
+                        <div 
+                          className={`${getColorForIndex(index)} h-2 rounded-full`} 
+                          style={{ width: `${Math.min(100, category.percentage)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  <div className="pt-3 mt-3 border-t border-gray-100">
+                    <div className="flex justify-between font-medium">
+                      <span>Total Spent</span>
+                      <span>{formatCurrency(spendingBreakdown.totalSpent || 0)}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-8 text-center text-gray-500">
+                  <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                  <p>No spending data available for this period</p>
+                </div>
+              )}
+            </Card>
+            
+            {/* Income vs Expenses */}
+            <Card className="p-5">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">Income vs Expenses</h2>
+                <TrendingUp className="h-5 w-5 text-gray-500" />
+              </div>
+              
+              {incomeVsExpenses?.summary ? (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-3 gap-4 text-center">
+                    <div className="p-3 bg-green-50 rounded-lg">
+                      <p className="text-xs text-green-700 mb-1">Income</p>
+                      <p className="font-semibold text-green-700">{formatCurrency(incomeVsExpenses.summary.totalIncome || 0)}</p>
+                    </div>
+                    <div className="p-3 bg-red-50 rounded-lg">
+                      <p className="text-xs text-red-700 mb-1">Expenses</p>
+                      <p className="font-semibold text-red-700">{formatCurrency(incomeVsExpenses.summary.totalExpenses || 0)}</p>
+                    </div>
+                    <div className="p-3 bg-blue-50 rounded-lg">
+                      <p className="text-xs text-blue-700 mb-1">Savings</p>
+                      <p className="font-semibold text-blue-700">{formatCurrency(incomeVsExpenses.summary.netSavings || 0)}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span>Savings Rate</span>
+                      <span className="font-medium">{formatPercentage(incomeVsExpenses.summary.savingsRate || 0)}</span>
+                    </div>
+                    <Progress 
+                      value={Math.min(100, incomeVsExpenses.summary.savingsRate || 0)} 
+                      className="h-2 bg-gray-100"
+                      indicatorClassName="bg-blue-500"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {incomeVsExpenses.summary.savingsRate >= 20 
+                        ? "Great job! You're saving a healthy portion of your income."
+                        : incomeVsExpenses.summary.savingsRate > 0
+                          ? "You're saving, but there might be room for improvement."
+                          : "Consider reducing expenses to increase your savings rate."}
+                    </p>
+                  </div>
+                  
+                  {incomeVsExpenses.periods && incomeVsExpenses.periods.length > 0 && (
+                    <div className="pt-3 border-t border-gray-100">
+                      <h3 className="text-sm font-medium mb-2">Period Breakdown</h3>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {incomeVsExpenses.periods.map((period) => (
+                          <div key={period.period} className="flex justify-between text-xs">
+                            <span>{period.period}</span>
+                            <div className="space-x-3">
+                              <span className="text-green-600">+{formatCurrency(period.income)}</span>
+                              <span className="text-red-600">-{formatCurrency(period.expenses)}</span>
+                              <span className={period.net >= 0 ? "text-blue-600" : "text-red-600"}>
+                                {period.net >= 0 ? "+" : ""}{formatCurrency(period.net)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-gray-500">
+                  <TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                  <p>No income and expense data available for this period</p>
+                </div>
+              )}
+            </Card>
+          </div>
+        )}
+
+        {/* Net Worth & Trends - These would be added in a future update */}
+        <GlassCard variant="premium" className="text-center py-10 sm:py-16">
+          <BarChart3 className="h-12 w-12 sm:h-16 sm:w-16 text-finmate-info mx-auto mb-4 sm:mb-6" />
+          <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-3 sm:mb-4">
+            Advanced Analytics
+          </h3>
+          <p className="text-gray-600 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
+            Unlock advanced features like net worth tracking, trend analysis, and personalized financial insights.
+          </p>
+        </GlassCard>
+      </div>
+
+      <ExportReportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+      />
+    </ResponsiveLayout>
+  );
+};
+
+export default Analytics;

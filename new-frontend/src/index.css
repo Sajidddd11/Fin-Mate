@@ -1,0 +1,173 @@
+/* Import Inter font for modern fintech look */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Fin-Mate color system */
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 238 84% 67%; /* Indigo #6366F1 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 81% 40%; /* Emerald #10B981 */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 220 13% 95%; /* #F3F4F6 */
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 43 96% 56%; /* Amber #F59E0B */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%; /* Red #EF4444 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 91%; /* #E5E7EB */
+    --input: 220 13% 91%;
+    --ring: 238 84% 67%;
+    --radius: 0.75rem;
+
+    /* Financial semantic colors */
+    --profit: 160 81% 40%;
+    --loss: 0 84% 60%;
+    --neutral: 215.4 16.3% 46.9%;
+
+    /* Chart colors */
+    --chart-1: 238 84% 67%; /* Primary */
+    --chart-2: 160 81% 40%; /* Secondary */
+    --chart-3: 43 96% 56%; /* Accent */
+    --chart-4: 217 91% 60%; /* Blue */
+    --chart-5: 262 90% 67%; /* Purple */
+
+    /* Sidebar specific colors */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222.2 84% 4.9%;
+    --sidebar-primary: 238 84% 67%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 13% 95%;
+    --sidebar-accent-foreground: 222.2 84% 4.9%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 238 84% 67%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 238 84% 67%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 81% 40%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 43 96% 56%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 238 84% 67%;
+
+    /* Sidebar dark mode */
+    --sidebar-background: 222.2 84% 4.9%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 238 84% 67%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217.2 32.6% 17.5%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-ring: 238 84% 67%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  /* Custom scrollbar */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: theme("colors.gray.300");
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: theme("colors.gray.400");
+  }
+
+  /* Glass morphism utility classes */
+  .glass {
+    @apply bg-white/90 backdrop-blur-sm border border-white/20;
+  }
+
+  .glass-subtle {
+    @apply bg-white/60 backdrop-blur-sm border border-white/10;
+  }
+
+  .glass-premium {
+    @apply bg-white/95 backdrop-blur-md border border-white/30;
+  }
+
+  /* Financial status colors */
+  .text-profit {
+    @apply text-emerald-600;
+  }
+
+  .text-loss {
+    @apply text-red-500;
+  }
+
+  .bg-profit {
+    @apply bg-emerald-500;
+  }
+
+  .bg-loss {
+    @apply bg-red-500;
+  }
+
+  /* Smooth transitions for interactive elements */
+  .transition-smooth {
+    @apply transition-all duration-300 ease-out;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Gradient text utilities */
+  .gradient-text {
+    @apply bg-gradient-to-r from-finmate-primary to-finmate-secondary bg-clip-text text-transparent;
+  }
+}

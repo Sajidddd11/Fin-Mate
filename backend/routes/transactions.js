@@ -3,6 +3,129 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const supabase = require('../config/supabase');
 
+// Helper function to update budget spent amounts
+const updateBudgetSpentAmounts = async (userId, category, amount, isNewTransaction = true) => {
+  try {
+    // If this is a new transaction, we need to add the amount to the budget
+    // If it's an update or delete, we need to recalculate the entire budget
+    
+    // Get all budgets for this user that match the category or are "all" category
+    const { data: budgets, error: budgetsError } = await supabase
+      .from('budgets')
+      .select('*')
+      .eq('user_id', userId)
+      .or(`category.eq.all,category.eq.${category || 'null'}`);
+    
+    if (budgetsError) {
+      console.error('Error fetching budgets for update:', budgetsError);
+      return;
+    }
+    
+    if (!budgets || budgets.length === 0) {
+      // No budgets to update
+      return;
+    }
+    
+    // For each affected budget, update the spent amount
+    for (const budget of budgets) {
+      if (isNewTransaction) {
+        // For new transactions, just add the amount to the current spent value
+        const newSpent = parseFloat(budget.spent || 0) + parseFloat(amount || 0);
+        
+        const { error: updateError } = await supabase
+          .from('budgets')
+          .update({ 
+            spent: newSpent,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', budget.id);
+          
+        if (updateError) {
+          console.error(`Error updating budget ${budget.id} spent amount:`, updateError);
+        }
+      } else {
+        // For updates/deletes, recalculate the entire budget
+        // This is handled by the budget progress endpoint when viewed
+        // But we could trigger a recalculation here if needed
+      }
+    }
+  } catch (error) {
+    console.error('Error updating budget spent amounts:', error);
+  }
+};
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Transaction:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: The transaction ID
+ *         type:
+ *           type: string
+ *           enum: [income, expense, transfer]
+ *           description: The type of transaction
+ *         amount:
+ *           type: number
+ *           description: The transaction amount
+ *         description:
+ *           type: string
+ *           description: Transaction description or merchant name
+ *         category:
+ *           type: string
+ *           description: Transaction category
+ *         date:
+ *           type: string
+ *           format: date
+ *           description: Transaction date
+ *         from_account_id:
+ *           type: string
+ *           format: uuid
+ *           description: Source account ID (null for income)
+ *         to_account_id:
+ *           type: string
+ *           format: uuid
+ *           description: Destination account ID (null for expense)
+ *         from_account:
+ *           $ref: '#/components/schemas/Account'
+ *         to_account:
+ *           $ref: '#/components/schemas/Account'
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updated_at:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ */
+
+/**
+ * @swagger
+ * /transactions:
+ *   get:
+ *     summary: Get all transactions for the logged-in user
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of transactions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Get all transactions for a user
 router.get('/', auth, async (req, res) => {
   try {
@@ -77,6 +200,36 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /transactions/{id}:
+ *   get:
+ *     summary: Get a single transaction by ID
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Transaction ID
+ *     responses:
+ *       200:
+ *         description: Transaction details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Transaction not found
+ *       500:
+ *         description: Server error
+ */
 // Get a single transaction
 router.get('/:id', auth, async (req, res) => {
   try {
@@ -119,6 +272,64 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /transactions:
+ *   post:
+ *     summary: Create a new transaction
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - type
+ *               - amount
+ *               - date
+ *             properties:
+ *               type:
+ *                 type: string
+ *                 enum: [income, expense, transfer]
+ *                 description: Transaction type
+ *               amount:
+ *                 type: number
+ *                 description: Transaction amount
+ *               description:
+ *                 type: string
+ *                 description: Transaction description
+ *               category:
+ *                 type: string
+ *                 description: Transaction category
+ *               date:
+ *                 type: string
+ *                 format: date
+ *                 description: Transaction date
+ *               from_account_id:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Source account ID (required for expense and transfer)
+ *               to_account_id:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Destination account ID (required for income and transfer)
+ *     responses:
+ *       201:
+ *         description: Transaction created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Transaction'
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Create a new transaction
 router.post('/', auth, async (req, res) => {
   try {
@@ -190,6 +401,7 @@ router.post('/', auth, async (req, res) => {
       .from('transactions')
       .insert([
         { 
+          user_id: userId,
           type,
           amount,
           description: description || '',
@@ -250,6 +462,11 @@ router.post('/', auth, async (req, res) => {
           error: toAccountError 
         });
       }
+    }
+
+    // 3. If this is an expense, update relevant budget spent amounts
+    if (type === 'expense') {
+      await updateBudgetSpentAmounts(userId, category, amount);
     }
 
     // Get the transaction with account details
@@ -596,6 +813,208 @@ router.delete('/:id', auth, async (req, res) => {
     res.json({ message: 'Transaction deleted successfully' });
   } catch (error) {
     console.error('Delete transaction error:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /transactions/scan:
+ *   post:
+ *     summary: Scan a receipt image and extract transaction data
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - imageBase64
+ *             properties:
+ *               imageBase64:
+ *                 type: string
+ *                 format: byte
+ *                 description: Base64 encoded image of the receipt
+ *     responses:
+ *       200:
+ *         description: Successfully extracted transaction data
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 transaction:
+ *                   type: object
+ *                   properties:
+ *                     type:
+ *                       type: string
+ *                       enum: [expense, income, transfer]
+ *                     amount:
+ *                       type: number
+ *                     date:
+ *                       type: string
+ *                       format: date
+ *                     description:
+ *                       type: string
+ *                     category:
+ *                       type: string
+ *                     from_account_id:
+ *                       type: string
+ *                       format: uuid
+ *                     to_account_id:
+ *                       type: string
+ *                       format: uuid
+ *                 accounts:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Account'
+ *       400:
+ *         description: Invalid input or image processing error
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+// Scan receipt with OpenAI to extract transaction data
+router.post('/scan', auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { imageBase64 } = req.body;
+
+    if (!imageBase64) {
+      return res.status(400).json({ message: 'Image data is required' });
+    }
+
+    // Get OpenAI API key from environment variables
+    const openaiApiKey = process.env.OPENAI_API_KEY;
+    if (!openaiApiKey) {
+      return res.status(500).json({ message: 'OpenAI API key not configured' });
+    }
+
+    // Get user's accounts to help OpenAI make better decisions
+    const { data: accounts, error: accountsError } = await supabase
+      .from('accounts')
+      .select('id, name, type, balance')
+      .eq('user_id', userId);
+
+    if (accountsError) {
+      console.error('Error fetching accounts:', accountsError);
+      return res.status(500).json({ message: 'Error fetching accounts', error: accountsError });
+    }
+
+    // Call OpenAI API to analyze the receipt
+    const fetch = (await import('node-fetch')).default;
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${openaiApiKey}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-nano",
+        messages: [
+          {
+            role: "system",
+            content: `You are a financial assistant that analyzes receipts and extracts transaction data. 
+            Extract the following information from the receipt image:
+            - Type of transaction (expense, income, or transfer)
+            - Amount
+            - Date (in YYYY-MM-DD format, use today if not visible)
+            - Description (store/merchant name)
+            - Category (from these options: food, shopping, housing, transportation, utilities, entertainment, healthcare, education, personal, other_expense)
+            
+            The user has the following accounts: ${JSON.stringify(accounts)}
+            
+            Select the most appropriate account for this transaction based on the receipt context and account types.
+            
+            Format your response as a valid JSON object with these fields:
+            {
+              "type": "expense|income|transfer",
+              "amount": number,
+              "date": "YYYY-MM-DD",
+              "description": "string",
+              "category": "string",
+              "from_account_id": "string", // ID of the source account
+              "to_account_id": "string" // ID of the destination account
+            }
+            
+            IMPORTANT: Return ONLY the JSON object without any additional text, markdown formatting, or code blocks.`
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:image/jpeg;base64,${imageBase64}`
+                }
+              }
+            ]
+          }
+        ],
+        max_tokens: 1000
+      })
+    });
+
+    const data = await response.json();
+    
+    if (!data.choices || data.choices.length === 0) {
+      console.error('OpenAI API error:', data);
+      return res.status(500).json({ message: 'Error processing image', error: data });
+    }
+
+    // Extract the transaction data from the OpenAI response
+    const content = data.choices[0].message.content;
+    console.log('OpenAI raw response content:', content);
+
+    let transactionData;
+    
+    try {
+      // Check if the response is a content policy message
+      if (content.includes("I'm sorry") || content.includes("I cannot") || content.includes("I can't")) {
+        console.error('OpenAI content policy triggered:', content);
+        return res.status(400).json({ 
+          message: 'The image appears to violate OpenAI content policy or contains unsupported content',
+          details: 'Please try a different image that clearly shows a receipt or invoice'
+        });
+      }
+      
+      // Extract JSON from the response (it might be wrapped in markdown code blocks)
+      let jsonString = content;
+      
+      // Check if the content contains a markdown code block
+      const codeBlockMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+      if (codeBlockMatch && codeBlockMatch[1]) {
+        jsonString = codeBlockMatch[1].trim();
+      } else {
+        // Try to find JSON object directly
+        const jsonMatch = content.match(/{[\s\S]*?}/);
+        if (jsonMatch) {
+          jsonString = jsonMatch[0];
+        }
+      }
+      
+      console.log("Extracted JSON string:", jsonString);
+      transactionData = JSON.parse(jsonString);
+    } catch (error) {
+      console.error('Error parsing OpenAI response:', error, content);
+      return res.status(500).json({ 
+        message: 'Error parsing transaction data', 
+        error: error.message, 
+        aiResponse: content,
+        suggestion: 'Please try a clearer image of a receipt or invoice'
+      });
+    }
+
+    res.json({ 
+      transaction: transactionData,
+      accounts: accounts
+    });
+  } catch (error) {
+    console.error('Scan receipt error:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });

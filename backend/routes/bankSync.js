@@ -3,6 +3,102 @@ const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     BankSMSFormat:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: Format ID
+ *         bank_name:
+ *           type: string
+ *           description: Name of the bank
+ *         sms_format:
+ *           type: string
+ *           description: Human-readable SMS format description
+ *         regex_pattern:
+ *           type: string
+ *           description: Regular expression pattern to match SMS
+ *         transaction_type:
+ *           type: string
+ *           enum: [income, expense]
+ *           description: Type of transaction (income or expense)
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *     BankSMSSender:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: Sender ID
+ *         sender_name:
+ *           type: string
+ *           description: SMS sender name or number
+ *         bank_name:
+ *           type: string
+ *           description: Associated bank name
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *     ProcessSMSResponse:
+ *       type: object
+ *       properties:
+ *         message:
+ *           type: string
+ *           description: Success message
+ *         transaction:
+ *           type: object
+ *           description: Created transaction details
+ *         new_balance:
+ *           type: number
+ *           format: float
+ *           description: Updated account balance
+ *         transaction_type:
+ *           type: string
+ *           enum: [income, expense]
+ *           description: Type of transaction
+ *         amount:
+ *           type: number
+ *           format: float
+ *           description: Transaction amount
+ *         matched_format:
+ *           type: string
+ *           description: SMS format that matched
+ *         extracted_data:
+ *           type: object
+ *           description: Data extracted from SMS
+ */
+
+/**
+ * @swagger
+ * /bank-sync/formats:
+ *   get:
+ *     summary: Get all bank SMS formats
+ *     tags: [BankSync]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of bank SMS formats
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/BankSMSFormat'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Get all bank SMS formats
 router.get('/formats', auth, async (req, res) => {
   try {
@@ -19,6 +115,28 @@ router.get('/formats', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /bank-sync/senders:
+ *   get:
+ *     summary: Get all bank SMS senders
+ *     tags: [BankSync]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of bank SMS senders
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/BankSMSSender'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Get all bank SMS senders (NEW ENDPOINT for mobile app)
 router.get('/senders', auth, async (req, res) => {
   try {
@@ -35,6 +153,51 @@ router.get('/senders', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /bank-sync/account/{apiKey}:
+ *   get:
+ *     summary: Get account by API key
+ *     tags: [BankSync]
+ *     parameters:
+ *       - in: path
+ *         name: apiKey
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Account API key
+ *     responses:
+ *       200:
+ *         description: Account details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                   format: uuid
+ *                 name:
+ *                   type: string
+ *                 balance:
+ *                   type: number
+ *                   format: float
+ *                 is_bank_account:
+ *                   type: boolean
+ *                 bank_name:
+ *                   type: string
+ *                 api_key:
+ *                   type: string
+ *                 user_id:
+ *                   type: string
+ *                   format: uuid
+ *                 users:
+ *                   type: object
+ *       404:
+ *         description: Account not found
+ *       500:
+ *         description: Server error
+ */
 // Get account by API key
 router.get('/account/:apiKey', async (req, res) => {
   try {
@@ -59,6 +222,47 @@ router.get('/account/:apiKey', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /bank-sync/process-mobile:
+ *   post:
+ *     summary: Process bank SMS (Mobile version with JWT auth)
+ *     tags: [BankSync]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - account_id
+ *               - sms
+ *             properties:
+ *               account_id:
+ *                 type: string
+ *                 format: uuid
+ *                 description: Bank account ID
+ *               sms:
+ *                 type: string
+ *                 description: SMS content to process
+ *     responses:
+ *       201:
+ *         description: Transaction processed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ProcessSMSResponse'
+ *       400:
+ *         description: Invalid input or SMS format not recognized
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Account not found or no SMS formats found
+ *       500:
+ *         description: Server error
+ */
 // Process bank SMS (MOBILE VERSION - uses JWT auth)
 router.post('/process-mobile', auth, async (req, res) => {
   try {
@@ -206,6 +410,57 @@ router.post('/process-mobile', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /bank-sync/process/{apiKey}:
+ *   post:
+ *     summary: Process bank SMS (Web version with API key)
+ *     tags: [BankSync]
+ *     parameters:
+ *       - in: path
+ *         name: apiKey
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Account API key
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - sms
+ *             properties:
+ *               sms:
+ *                 type: string
+ *                 description: SMS content to process
+ *     responses:
+ *       201:
+ *         description: Transaction processed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 transaction:
+ *                   type: object
+ *                 new_balance:
+ *                   type: number
+ *                   format: float
+ *                 matched_format:
+ *                   type: string
+ *                 extracted_data:
+ *                   type: object
+ *       400:
+ *         description: Invalid input or SMS format not recognized
+ *       404:
+ *         description: Account not found or no SMS formats found
+ *       500:
+ *         description: Server error
+ */
 // Process bank SMS (Original web version with API key)
 router.post('/process/:apiKey', async (req, res) => {
   try {

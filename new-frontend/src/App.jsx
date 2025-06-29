@@ -1,0 +1,149 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
+
+// Import pages
+import Landing from "./pages/Landing";
+import Dashboard from "./pages/Dashboard";
+import Accounts from "./pages/Accounts";
+import Transactions from "./pages/Transactions";
+import Budgets from "./pages/Budgets";
+import Goals from "./pages/Goals";
+import Analytics from "./pages/Analytics";
+import Settings from "./pages/Settings";
+import Auth from "./pages/Auth";
+import NotFound from "./pages/NotFound";
+import Register from "./pages/Register";
+import FinmateAI from "./pages/FinmateAI";
+
+// Import bachelor house pages
+import Houses from "./pages/Houses";
+import HouseDetail from "./pages/HouseDetail";
+import HouseExpenses from "./pages/HouseExpenses";
+import MealAttendance from "./pages/MealAttendance";
+import HouseBalance from "./pages/HouseBalance";
+
+const queryClient = new QueryClient();
+
+// Protected route component
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated, isLoading } = useAuthContext();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-finmate-primary mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" replace />;
+  }
+  
+  return children;
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Landing />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/register" element={<Register />} />
+
+            {/* Protected routes */}
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/accounts" element={
+              <ProtectedRoute>
+                <Accounts />
+              </ProtectedRoute>
+            } />
+            <Route path="/transactions" element={
+              <ProtectedRoute>
+                <Transactions />
+              </ProtectedRoute>
+            } />
+            
+            {/* Bachelor House Management Routes */}
+            <Route path="/houses" element={
+              <ProtectedRoute>
+                <Houses />
+              </ProtectedRoute>
+            } />
+            <Route path="/houses/:id" element={
+              <ProtectedRoute>
+                <HouseDetail />
+              </ProtectedRoute>
+            } />
+            <Route path="/houses/:id/expenses" element={
+              <ProtectedRoute>
+                <HouseExpenses />
+              </ProtectedRoute>
+            } />
+            <Route path="/houses/:id/meal-attendance" element={
+              <ProtectedRoute>
+                <MealAttendance />
+              </ProtectedRoute>
+            } />
+            <Route path="/houses/:id/balance" element={
+              <ProtectedRoute>
+                <HouseBalance />
+              </ProtectedRoute>
+            } />
+            
+            {/* Feature-flagged routes */}
+            <Route path="/budgets" element={
+              <ProtectedRoute>
+                <Budgets />
+              </ProtectedRoute>
+            } />
+            <Route path="/goals" element={
+              <ProtectedRoute>
+                <Goals />
+              </ProtectedRoute>
+            } />
+            <Route path="/analytics" element={
+              <ProtectedRoute>
+                <Analytics />
+              </ProtectedRoute>
+            } />
+            
+            <Route path="/settings" element={
+              <ProtectedRoute>
+                <Settings />
+              </ProtectedRoute>
+            } />
+
+            {/* FinmateAI Route */}
+            <Route path="/finmate-ai" element={
+              <ProtectedRoute>
+                <FinmateAI />
+              </ProtectedRoute>
+            } />
+
+            {/* Catch-all route for 404 */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
+  </QueryClientProvider>
+);
+
+export default App;

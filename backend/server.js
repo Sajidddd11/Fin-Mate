@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpecs = require('./config/swagger');
 
 // Load environment variables
 dotenv.config();
@@ -10,6 +12,9 @@ const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/accounts');
 const transactionRoutes = require('./routes/transactions');
 const bankSyncRoutes = require('./routes/bankSync');
+const budgetRoutes = require('./routes/budgets');
+const goalRoutes = require('./routes/goals');
+const analyticsRoutes = require('./routes/analytics');
 
 // Import bachelor house management routes
 const housesRoutes = require('./routes/houses');
@@ -24,7 +29,8 @@ const PORT = process.env.PORT || 5000;
 
 // Middlewares
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // Debug middleware for logging requests
 app.use((req, res, next) => {
@@ -37,6 +43,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/bank-sync', bankSyncRoutes);
+app.use('/api/budgets', budgetRoutes);
+app.use('/api/goals', goalRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Bachelor house management routes
 app.use('/api/houses', housesRoutes);
@@ -49,6 +58,9 @@ app.use('/api/expense-transactions', expenseTransactionsRoutes);
 app.get('/', (req, res) => {
   res.send('Finmate API is running');
 });
+
+// Swagger documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs, { explorer: true }));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

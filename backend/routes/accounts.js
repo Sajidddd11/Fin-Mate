@@ -3,6 +3,84 @@ const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Account:
+ *       type: object
+ *       required:
+ *         - name
+ *         - type
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: Auto-generated UUID of the account
+ *         name:
+ *           type: string
+ *           description: Account name
+ *         type:
+ *           type: string
+ *           description: Account type
+ *           enum: [checking, savings, credit, investment, cash]
+ *         balance:
+ *           type: number
+ *           description: Current balance
+ *         initial_balance:
+ *           type: number
+ *           description: Initial balance when account was created
+ *         is_bank_account:
+ *           type: boolean
+ *           description: Whether this is a bank account
+ *         bank_name:
+ *           type: string
+ *           description: Name of the bank (if is_bank_account is true)
+ *         account_number:
+ *           type: string
+ *           description: Account number (if is_bank_account is true)
+ *         card_number:
+ *           type: string
+ *           description: Card number (if is_bank_account is true)
+ *         api_key:
+ *           type: string
+ *           description: API key for bank sync (if is_bank_account is true)
+ *         user_id:
+ *           type: string
+ *           format: uuid
+ *           description: ID of the user who owns this account
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updated_at:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ */
+
+/**
+ * @swagger
+ * /accounts:
+ *   get:
+ *     summary: Get all accounts for the logged-in user
+ *     tags: [Accounts]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of accounts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Account'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Get all accounts for the logged-in user
 router.get('/', auth, async (req, res) => {
   try {
@@ -21,6 +99,36 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /accounts/{id}:
+ *   get:
+ *     summary: Get a single account by ID
+ *     tags: [Accounts]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Account ID
+ *     responses:
+ *       200:
+ *         description: Account details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Account'
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Account not found
+ *       500:
+ *         description: Server error
+ */
 // Get a single account by ID
 router.get('/:id', auth, async (req, res) => {
   try {
@@ -46,6 +154,53 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /accounts:
+ *   post:
+ *     summary: Create a new account
+ *     tags: [Accounts]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - type
+ *             properties:
+ *               name:
+ *                 type: string
+ *               type:
+ *                 type: string
+ *                 enum: [checking, savings, credit, investment, cash]
+ *               initial_balance:
+ *                 type: number
+ *                 default: 0
+ *               is_bank_account:
+ *                 type: boolean
+ *                 default: false
+ *               bank_name:
+ *                 type: string
+ *               account_number:
+ *                 type: string
+ *               card_number:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Account created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Account'
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
 // Create a new account
 router.post('/', auth, async (req, res) => {
   try {
