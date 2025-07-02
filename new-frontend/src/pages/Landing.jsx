@@ -15,8 +15,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
+import { useAuthContext } from "@/contexts/AuthContext";
 
 const Landing = () => {
+  const { user, isAuthenticated } = useAuthContext();
+
   const features = [
     {
       icon: BarChart3,
@@ -63,17 +66,29 @@ const Landing = () => {
               </div>
               <span className="font-bold text-xl text-gray-900">Fin‑Mate</span>
             </div>
-            <div className="hidden md:flex items-center space-x-4">
-              <Button variant="ghost" asChild>
-                <Link to="/auth">Sign In</Link>
-              </Button>
-              <Button
-                asChild
-                className="bg-finmate-primary hover:bg-finmate-primary/90"
-              >
-                <Link to="/dashboard">Get Started</Link>
-              </Button>
-            </div>
+            {isAuthenticated ? (
+              <div className="hidden md:flex items-center space-x-4">
+                <span className="text-gray-700 font-semibold">Welcome Back{user?.name ? `, ${user.name}` : ""}!</span>
+                <Button
+                  asChild
+                  className="bg-finmate-primary hover:bg-finmate-primary/90"
+                >
+                  <Link to="/dashboard">Go to Dashboard</Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="hidden md:flex items-center space-x-4">
+                <Button variant="ghost" asChild>
+                  <Link to="/auth">Sign In</Link>
+                </Button>
+                <Button
+                  asChild
+                  className="bg-finmate-primary hover:bg-finmate-primary/90"
+                >
+                  <Link to="/dashboard">Get Started</Link>
+                </Button>
+              </div>
+            )}
             <Button variant="ghost" size="sm" className="md:hidden">
               <Menu className="h-5 w-5" />
             </Button>

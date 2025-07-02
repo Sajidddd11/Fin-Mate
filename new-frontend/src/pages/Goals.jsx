@@ -8,6 +8,8 @@ import { useGoals } from "@/hooks/useApi";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { format } from 'date-fns';
+import { formatCurrency } from "@/lib/utils";
 
 const Goals = () => {
   const [isCreateGoalModalOpen, setIsCreateGoalModalOpen] = useState(false);
@@ -65,14 +67,6 @@ const Goals = () => {
         refetch();
       }
     });
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2
-    }).format(amount);
   };
 
   const formatDate = (dateString) => {

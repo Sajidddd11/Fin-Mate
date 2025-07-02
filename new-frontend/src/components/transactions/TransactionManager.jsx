@@ -9,6 +9,7 @@ import { AddTransactionModal } from "@/components/modals/AddTransactionModal";
 import { ExportReportModal } from "@/components/modals/ExportReportModal";
 import { useToast } from "@/hooks/use-toast";
 import { useTransactions } from "@/hooks/useApi";
+import { formatCurrency } from "@/lib/utils";
 
 export const TransactionManager = () => {
   const { toast } = useToast();
@@ -52,14 +53,6 @@ export const TransactionManager = () => {
       }
     };
     input.click();
-  };
-
-  // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount || 0);
   };
 
   return (

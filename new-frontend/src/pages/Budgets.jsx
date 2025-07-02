@@ -9,6 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
+import { formatCurrency } from "@/lib/utils";
 
 // Category mapping for display purposes
 const categoryLabels = {
@@ -102,14 +104,6 @@ const Budgets = () => {
     } finally {
       setIsRefreshing(false);
     }
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2
-    }).format(amount);
   };
 
   return (
