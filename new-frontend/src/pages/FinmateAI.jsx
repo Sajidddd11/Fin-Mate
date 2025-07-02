@@ -135,7 +135,7 @@ const FinmateAI = () => {
   return (
     <ResponsiveLayout>
       <div className="flex flex-col h-full w-full">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-4 px-0">
           <div className="flex items-center">
             <div className="bg-primary p-3 rounded-full mr-4 shadow-md">
               <Bot className="h-8 w-8 text-white" />
@@ -166,10 +166,10 @@ const FinmateAI = () => {
           </div>
         </div>
 
-        <Card className="flex-1 flex flex-col h-[calc(100vh-200px)] overflow-hidden border border-gray-200 shadow-sm">
+        <Card className="flex-1 flex flex-col w-full h-[calc(100vh-200px)] overflow-hidden border border-gray-200 shadow-sm">
           {/* Chat messages */}
-          <div className="flex-1 p-4 overflow-y-auto">
-            <div className="max-w-4xl mx-auto space-y-4">
+          <div className="flex-1 p-4 overflow-y-auto w-full">
+            <div className="space-y-4 w-full">
               {messages.map((msg, index) => (
                 <div
                   key={index}
@@ -180,8 +180,7 @@ const FinmateAI = () => {
                       <Bot className="h-5 w-5 text-white" />
                     </div>
                   )}
-                  
-                  <div className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}>
+                  <div className={`max-w-[90vw] ${msg.sender === "user" ? "order-1" : "order-2"}`}>
                     {msg.isTransaction ? (
                       <div className="bg-white rounded-lg p-4 shadow-sm border border-primary/20">
                         <div className="flex items-center gap-2 mb-2">
@@ -246,7 +245,6 @@ const FinmateAI = () => {
                       </div>
                     )}
                   </div>
-                  
                   {msg.sender === "user" && (
                     <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
                       <User className="h-5 w-5 text-white" />
@@ -259,7 +257,7 @@ const FinmateAI = () => {
                   <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
                     <Bot className="h-5 w-5 text-white" />
                   </div>
-                  <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 max-w-[80%]">
+                  <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 max-w-[90vw]">
                     <div className="flex items-center gap-2 text-gray-500">
                       <div className="flex space-x-1">
                         <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "0ms" }}></div>
@@ -276,33 +274,31 @@ const FinmateAI = () => {
           </div>
 
           {/* Input area */}
-          <div className="p-4 border-t bg-white">
-            <div className="max-w-4xl mx-auto">
-              <form onSubmit={handleSendMessage} className="flex gap-2">
-                <Input
-                  placeholder="Ask FinmateAI about your finances..."
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  disabled={isLoading}
-                  className="flex-1 border-gray-300 focus:border-primary/50 focus:ring focus:ring-primary/30"
-                />
-                <Button 
-                  type="submit" 
-                  disabled={isLoading || !inputValue.trim()}
-                  className="bg-primary hover:bg-primary/90 text-white"
-                >
-                  {isLoading ? (
-                    <Loader2 size={18} className="animate-spin mr-2" />
-                  ) : (
-                    <Send size={18} className="mr-2" />
-                  )}
-                  Send
-                </Button>
-              </form>
-              <div className="mt-2 text-xs text-gray-500 flex items-center gap-1 justify-center">
-                <Info className="h-3 w-3" />
-                <span>FinmateAI can help with expenses, income tracking, and financial queries</span>
-              </div>
+          <div className="p-4 border-t bg-white w-full">
+            <form onSubmit={handleSendMessage} className="flex gap-2 w-full">
+              <Input
+                placeholder="Ask FinmateAI about your finances..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                disabled={isLoading}
+                className="flex-1 border-gray-300 focus:border-primary/50 focus:ring focus:ring-primary/30"
+              />
+              <Button 
+                type="submit" 
+                disabled={isLoading || !inputValue.trim()}
+                className="bg-primary hover:bg-primary/90 text-white"
+              >
+                {isLoading ? (
+                  <Loader2 size={18} className="animate-spin mr-2" />
+                ) : (
+                  <Send size={18} className="mr-2" />
+                )}
+                Send
+              </Button>
+            </form>
+            <div className="mt-2 text-xs text-gray-500 flex items-center gap-1 justify-center w-full">
+              <Info className="h-3 w-3" />
+              <span>FinmateAI can help with expenses, income tracking, and financial queries</span>
             </div>
           </div>
         </Card>

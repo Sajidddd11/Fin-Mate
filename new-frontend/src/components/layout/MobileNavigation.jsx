@@ -19,10 +19,8 @@ import { AddTransactionModal } from "@/components/modals/AddTransactionModal";
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Accounts", href: "/accounts", icon: Building2 },
-  { name: "Transactions", href: "/transactions", icon: CreditCard },
   { name: "Houses", href: "/houses", icon: Home },
   { name: "FinmateAI", href: "/finmate-ai", icon: Bot },
-  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 export const MobileNavigation = () => {
@@ -44,7 +42,7 @@ export const MobileNavigation = () => {
 
       {/* Bottom Tab Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 md:hidden shadow-lg">
-        <div className="grid grid-cols-6 h-16">
+        <div className="grid grid-cols-4 h-16">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href;
             return (
