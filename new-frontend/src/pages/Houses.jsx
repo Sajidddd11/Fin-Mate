@@ -9,6 +9,7 @@ import {
   Users,
   ArrowRight,
   MoreVertical,
+  PencilIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,8 @@ const Houses = () => {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedHouse, setSelectedHouse] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
     address: "",
@@ -45,7 +48,7 @@ const Houses = () => {
   const [errors, setErrors] = useState({});
 
   // Use the houses hook
-  const { houses, isLoading, createHouse, refetch } = useHouses();
+  const { houses, isLoading, createHouse, updateHouse, refetch } = useHouses();
 
   // Filter houses based on search term
   const filteredHouses = houses.filter((house) => {
@@ -84,6 +87,33 @@ const Houses = () => {
         toast({
           title: "House Created! 🏠",
           description: "Your house has been successfully created.",
+        });
+        refetch();
+      },
+    });
+  };
+
+  // Populate form when editing
+  useEffect(() => {
+    if (selectedHouse) {
+      setFormData({
+        name: selectedHouse.name || "",
+        address: selectedHouse.address || "",
+      });
+      setErrors({});
+    }
+  }, [selectedHouse]);
+
+  const handleEditHouse = () => {
+    if (!validateForm() || !selectedHouse) return;
+    updateHouse({ id: selectedHouse.id, data: formData }, {
+      onSuccess: () => {
+        setIsEditDialogOpen(false);
+        setSelectedHouse(null);
+        resetForm();
+        toast({
+          title: "House Updated! 🏠",
+          description: "Your house has been successfully updated.",
         });
         refetch();
       },
@@ -173,7 +203,8 @@ const Houses = () => {
             filteredHouses.map((house) => (
               <GlassCard
                 key={house.id}
-                className="hover:shadow-lg transition-shadow max-w-full"
+                className="hover:shadow-lg transition-shadow max-w-full cursor-pointer"
+                onClick={() => handleViewHouse(house.id)}
               >
                 <div className="flex justify-between items-start">
                   <div className="max-w-[80%]">
@@ -194,9 +225,14 @@ const Houses = () => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
-                        onClick={() => handleViewHouse(house.id)}
+                        onClick={(e) => {
+                          e.stopPropagation(); // Prevent triggering parent onClick
+                          setSelectedHouse(house);
+                          setIsEditDialogOpen(true);
+                        }}
                       >
-                        View Details
+                        <PencilIcon className="h-4 w-4 mr-2" />
+                        Edit House
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -304,6 +340,73 @@ const Houses = () => {
                   <Plus className="h-4 w-4 mr-2" />
                 )}
                 Create House
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit House Dialog */}
+        <Dialog
+          open={isEditDialogOpen}
+          onOpenChange={(open) => {
+            setIsEditDialogOpen(open);
+            if (!open) {
+              setSelectedHouse(null);
+              resetForm();
+            }
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit House</DialogTitle>
+              <DialogDescription>
+                Update your house information
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">House Name *</Label>
+                <Input
+                  id="edit-name"
+                  placeholder="Enter house name"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  className={errors.name ? "border-red-500" : ""}
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-500">{errors.name}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-address">Address (Optional)</Label>
+                <Input
+                  id="edit-address"
+                  placeholder="Enter house address"
+                  value={formData.address}
+                  onChange={(e) =>
+                    setFormData({ ...formData, address: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsEditDialogOpen(false);
+                  setSelectedHouse(null);
+                  resetForm();
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleEditHouse}
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+              >
+                Save Changes
               </Button>
             </DialogFooter>
           </DialogContent>

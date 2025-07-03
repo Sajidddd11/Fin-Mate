@@ -15,6 +15,8 @@ import {
   Shield,
   ShieldOff,
   Clock,
+  Home,
+  HomeIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +45,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useParams } from "react-router-dom";
 import { useHouseDetails } from "@/hooks/useApi";
+import { useHouses } from "@/hooks/useApi";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
@@ -52,6 +55,7 @@ const HouseDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { houses, isLoading: housesLoading } = useHouses();
   const [activeTab, setActiveTab] = useState("members");
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -201,28 +205,46 @@ const HouseDetail = () => {
   return (
     <ResponsiveLayout>
       <div className="space-y-6 max-w-full">
-        {/* Back Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate("/houses")}
-          className="mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Houses
-        </Button>
+        {/* Back Button and House Switcher */}
+        <div className="flex justify-between items-center mb-4 gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/houses")}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Houses
+          </Button>
+          {/* House Switcher Dropdown */}
+
+          <select
+            className="ml-2 border rounded px-4 py-1 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-finmate-primary cursor-pointer hover:border-gray-300 transition"
+            value={id}
+            onChange={e => navigate(`/houses/${e.target.value}`)}
+            disabled={housesLoading}
+          >
+            
+            {houses.map(house => (
+              <option key={house.id} value={house.id}>
+                
+                {house.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
         {/* House Header */}
-        <GlassCard className="w-full">
+        <GlassCard className="w-full border border-transparent hover:border-gray-300 transition">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="max-w-full overflow-hidden">
+            <div className="max-w-full overflow-hidden flex items-center">
+              <Home className="inline-block h-6 w-6 text-finmate-primary mr-2" />
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900 break-words">
                 {isLoading ? "Loading..." : house?.name}
               </h1>
-              {house?.address && (
-                <p className="text-gray-600 mt-1 break-words">{house.address}</p>
-              )}
             </div>
+            {house?.address && (
+              <p className="text-gray-600 mt-1 break-words">{house.address}</p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -290,7 +312,7 @@ const HouseDetail = () => {
                 <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
               </div>
             ) : house?.members?.length === 0 ? (
-              <GlassCard className="p-12 text-center">
+              <GlassCard className="p-12 text-center border border-transparent hover:border-gray-300 transition">
                 <Users className="h-16 w-16 mx-auto text-gray-300 mb-4" />
                 <h3 className="text-xl font-semibold text-gray-700 mb-2">
                   No Members Yet
@@ -309,7 +331,7 @@ const HouseDetail = () => {
             ) : (
               <div className="space-y-4 w-full">
                 {house.members.map((member) => (
-                  <GlassCard key={member.id} className="w-full">
+                  <GlassCard key={member.id} className="w-full border border-transparent hover:border-gray-300 transition">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center space-x-4">
                         <Avatar>
@@ -380,7 +402,7 @@ const HouseDetail = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer"
+                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
                 onClick={() => navigate(`/houses/${id}/expenses`)}
               >
                 <Receipt className="h-8 w-8 text-finmate-primary mb-4" />
@@ -394,7 +416,7 @@ const HouseDetail = () => {
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer"
+                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
                 onClick={() => navigate(`/houses/${id}/meal-attendance`)}
               >
                 <Utensils className="h-8 w-8 text-finmate-primary mb-4" />
@@ -408,7 +430,7 @@ const HouseDetail = () => {
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer"
+                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
                 onClick={() => navigate(`/houses/${id}/balance`)}
               >
                 <CreditCard className="h-8 w-8 text-finmate-primary mb-4" />
@@ -427,7 +449,7 @@ const HouseDetail = () => {
           <TabsContent value="settings" className="space-y-6">
             <h2 className="text-xl font-semibold">House Settings</h2>
             
-            <GlassCard className="space-y-6 w-full">
+            <GlassCard className="space-y-6 w-full border border-transparent hover:border-gray-300 transition">
               <div>
                 <h3 className="text-lg font-medium mb-4">Meal Factors</h3>
                 <p className="text-sm text-gray-500 mb-4">
@@ -554,7 +576,7 @@ const HouseDetail = () => {
               </div>
             </GlassCard>
             
-            <GlassCard className="p-6 border-red-100 w-full">
+            <GlassCard className="p-6 border-red-100 w-full border border-transparent hover:border-gray-300 transition">
               <h3 className="text-lg font-medium text-red-600 mb-2">Danger Zone</h3>
               <p className="text-sm text-gray-500 mb-4">
                 These actions cannot be undone

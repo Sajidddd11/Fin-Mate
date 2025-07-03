@@ -30,15 +30,17 @@ export const MobileNavigation = () => {
   return (
     <>
       {/* Floating Add Button */}
-      <div className="fixed bottom-20 right-4 z-40 md:hidden">
-        <Button
-          size="lg"
-          className="h-14 w-14 rounded-full bg-gradient-to-r from-finmate-primary to-finmate-secondary shadow-premium"
-          onClick={() => setIsAddTransactionModalOpen(true)}
-        >
-          <Plus className="h-6 w-6 text-white" />
-        </Button>
-      </div>
+      {location.pathname !== '/finmate-ai' && (
+        <div className="fixed bottom-20 right-4 z-40 md:hidden">
+          <Button
+            size="lg"
+            className="h-14 w-14 rounded-full bg-gradient-to-r from-finmate-primary to-finmate-secondary shadow-premium"
+            onClick={() => setIsAddTransactionModalOpen(true)}
+          >
+            <Plus className="h-6 w-6 text-white" />
+          </Button>
+        </div>
+      )}
 
       {/* Bottom Tab Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 md:hidden shadow-lg">
