@@ -2,6 +2,7 @@ import React from "react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { formatCurrency } from "@/lib/utils";
 import { format, parseISO, isValid } from "date-fns";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const ExpenseItem = ({ expense }) => {
   // Safely format the date with fallback
@@ -34,7 +35,7 @@ const ExpenseItem = ({ expense }) => {
           )}
         </div>
         <div className="text-right ml-4">
-          <p className="text-lg font-bold">{formatCurrency(expense.amount || 0)}</p>
+          <p className="text-lg font-bold"><FormatTaka amount={expense.amount || 0} /></p>
           <p className="text-sm text-gray-500">
             Split between {expense.split_between?.length || 0} members
           </p>

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const Analytics = () => {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -133,7 +134,7 @@ const Analytics = () => {
                       <div className="flex justify-between text-sm">
                         <span>{category.category}</span>
                         <div className="flex items-center space-x-2">
-                          <span className="font-medium">{formatCurrency(category.amount)}</span>
+                          <span className="font-medium"><FormatTaka amount={category.amount} /></span>
                           <span className="text-xs text-gray-500">({formatPercentage(category.percentage)})</span>
                         </div>
                       </div>
@@ -149,7 +150,7 @@ const Analytics = () => {
                   <div className="pt-3 mt-3 border-t border-gray-100">
                     <div className="flex justify-between font-medium">
                       <span>Total Spent</span>
-                      <span>{formatCurrency(spendingBreakdown.totalSpent || 0)}</span>
+                      <span><FormatTaka amount={spendingBreakdown.totalSpent || 0} /></span>
                     </div>
                   </div>
                 </div>
@@ -173,15 +174,15 @@ const Analytics = () => {
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div className="p-3 bg-green-50 rounded-lg">
                       <p className="text-xs text-green-700 mb-1">Income</p>
-                      <p className="font-semibold text-green-700">{formatCurrency(incomeVsExpenses.summary.totalIncome || 0)}</p>
+                      <p className="font-semibold text-green-700"><FormatTaka amount={incomeVsExpenses.summary.totalIncome || 0} /></p>
                     </div>
                     <div className="p-3 bg-red-50 rounded-lg">
                       <p className="text-xs text-red-700 mb-1">Expenses</p>
-                      <p className="font-semibold text-red-700">{formatCurrency(incomeVsExpenses.summary.totalExpenses || 0)}</p>
+                      <p className="font-semibold text-red-700"><FormatTaka amount={incomeVsExpenses.summary.totalExpenses || 0} /></p>
                     </div>
                     <div className="p-3 bg-blue-50 rounded-lg">
                       <p className="text-xs text-blue-700 mb-1">Savings</p>
-                      <p className="font-semibold text-blue-700">{formatCurrency(incomeVsExpenses.summary.netSavings || 0)}</p>
+                      <p className="font-semibold text-blue-700"><FormatTaka amount={incomeVsExpenses.summary.netSavings || 0} /></p>
                     </div>
                   </div>
                   
@@ -212,10 +213,10 @@ const Analytics = () => {
                           <div key={period.period} className="flex justify-between text-xs">
                             <span>{period.period}</span>
                             <div className="space-x-3">
-                              <span className="text-green-600">+{formatCurrency(period.income)}</span>
-                              <span className="text-red-600">-{formatCurrency(period.expenses)}</span>
+                              <span className="text-green-600">+{<FormatTaka amount={period.income} />}</span>
+                              <span className="text-red-600">-{<FormatTaka amount={period.expenses} />}</span>
                               <span className={period.net >= 0 ? "text-blue-600" : "text-red-600"}>
-                                {period.net >= 0 ? "+" : ""}{formatCurrency(period.net)}
+                                {period.net >= 0 ? "+" : ""}{<FormatTaka amount={period.net} />}
                               </span>
                             </div>
                           </div>

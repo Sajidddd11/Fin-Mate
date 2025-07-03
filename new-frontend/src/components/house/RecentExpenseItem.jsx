@@ -1,6 +1,7 @@
 import React from "react";
 import { formatCurrency } from "@/lib/utils";
 import { format, parseISO, isValid } from "date-fns";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const RecentExpenseItem = ({ expense }) => {
   // Safely format the date with fallback
@@ -29,7 +30,7 @@ const RecentExpenseItem = ({ expense }) => {
         </p>
       </div>
       <div className="text-right">
-        <p className="font-semibold">{formatCurrency(expense.amount || 0)}</p>
+        <p className="font-semibold"><FormatTaka amount={expense.amount || 0} /></p>
         <p className="text-sm text-gray-500">
           {formatDate(expense.date)}
         </p>

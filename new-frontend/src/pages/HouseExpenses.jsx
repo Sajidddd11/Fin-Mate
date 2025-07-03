@@ -67,6 +67,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const EXPENSE_CATEGORIES = [
   { value: "grocery", label: "Grocery", icon: ShoppingCart },
@@ -230,14 +231,6 @@ const HouseExpenses = () => {
     return member ? member.name : "Unknown";
   };
 
-  // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
-  };
-
   // Filter expenses
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
@@ -309,12 +302,7 @@ const HouseExpenses = () => {
             <p className="text-2xl font-bold mt-1">
               {isLoading
                 ? "Loading..."
-                : formatCurrency(
-                    expenses.reduce(
-                      (total, expense) => total + parseFloat(expense.amount || 0),
-                      0
-                    )
-                  )}
+                : <FormatTaka amount={expenses.reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
             </p>
           </GlassCard>
 
@@ -323,11 +311,7 @@ const HouseExpenses = () => {
             <p className="text-2xl font-bold mt-1">
               {isLoading
                 ? "Loading..."
-                : formatCurrency(
-                    expenses
-                      .filter((e) => e.is_meal)
-                      .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)
-                  )}
+                : <FormatTaka amount={expenses.filter((e) => e.is_meal).reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
             </p>
           </GlassCard>
 
@@ -338,11 +322,7 @@ const HouseExpenses = () => {
             <p className="text-2xl font-bold mt-1">
               {isLoading
                 ? "Loading..."
-                : formatCurrency(
-                    expenses
-                      .filter((e) => !e.is_meal)
-                      .reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)
-                  )}
+                : <FormatTaka amount={expenses.filter((e) => !e.is_meal).reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
             </p>
           </GlassCard>
         </div>
@@ -490,7 +470,7 @@ const HouseExpenses = () => {
                         {getMemberName(expense.created_by)}
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(expense.amount)}
+                        <FormatTaka amount={expense.amount} />
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
@@ -564,7 +544,7 @@ const HouseExpenses = () => {
                                 : "text-green-600"
                             }`}
                           >
-                            {formatCurrency(member.balance)}
+                            <FormatTaka amount={member.balance} />
                           </span>
                           <span className="text-sm text-gray-500 ml-2">
                             {parseFloat(member.balance) < 0

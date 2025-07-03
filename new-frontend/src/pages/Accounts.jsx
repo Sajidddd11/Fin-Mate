@@ -57,6 +57,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { useAccounts, useBankSync } from "@/hooks/useApi";
 import { useToast } from "@/hooks/use-toast";
 import { BankSyncModal } from "@/components/modals/BankSyncModal";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const accountTypes = [
   { value: "checking", label: "Checking", icon: Building2 },
@@ -466,7 +467,7 @@ const Accounts = () => {
                               : "text-red-500",
                           )}
                         >
-                          {formatCurrency(account.balance)}
+                          <FormatTaka amount={account.balance} />
                         </span>
                       </td>
                       <td className="p-4 text-center">
@@ -555,7 +556,7 @@ const Accounts = () => {
                             : "text-finmate-error",
                         )}
                       >
-                        {formatCurrency(account.balance)}
+                        <FormatTaka amount={account.balance} />
                       </div>
                     </div>
                   </div>

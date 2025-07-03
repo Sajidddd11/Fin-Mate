@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
-import { formatCurrency } from "@/lib/utils";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const Goals = () => {
   const [isCreateGoalModalOpen, setIsCreateGoalModalOpen] = useState(false);
@@ -163,7 +163,7 @@ const Goals = () => {
                   
                   <div className="space-y-1">
                     <div className="flex justify-between items-center text-sm">
-                      <span>{formatCurrency(goal.current_amount)} of {formatCurrency(goal.target_amount)}</span>
+                      <span><FormatTaka amount={goal.current_amount} /> of <FormatTaka amount={goal.target_amount} /></span>
                       <span className={`font-medium ${isComplete ? 'text-green-500' : 'text-blue-500'}`}>
                         {Math.min(100, percentComplete).toFixed(0)}%
                       </span>

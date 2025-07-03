@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
-import { formatCurrency } from "@/lib/utils";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 // Category mapping for display purposes
 const categoryLabels = {
@@ -183,7 +183,7 @@ const Budgets = () => {
                   
                   <div className="space-y-1">
                     <div className="flex justify-between items-center text-sm">
-                      <span>{formatCurrency(budget.spent)} of {formatCurrency(budget.amount)}</span>
+                      <span><FormatTaka amount={budget.spent} /> of <FormatTaka amount={budget.amount} /></span>
                       <span className={`font-medium ${isOverBudget ? 'text-red-500' : isNearLimit ? 'text-amber-500' : 'text-green-500'}`}>
                         {Math.min(100, percentSpent).toFixed(0)}%
                       </span>
@@ -198,7 +198,7 @@ const Budgets = () => {
                   {isOverBudget && (
                     <div className="bg-red-50 p-2 rounded-md flex items-center space-x-2 text-xs text-red-700">
                       <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                      <span>You've exceeded your budget by {formatCurrency(budget.spent - budget.amount)}</span>
+                      <span>You've exceeded your budget by <FormatTaka amount={budget.spent - budget.amount} /></span>
                     </div>
                   )}
                   
@@ -220,7 +220,7 @@ const Budgets = () => {
                               <span className="text-gray-700">{categoryLabels[item.category] || item.category}</span>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <span className="text-gray-500">{formatCurrency(item.amount)}</span>
+                              <span className="text-gray-500"><FormatTaka amount={item.amount} /></span>
                               <span className="text-gray-700 font-medium">{item.percentage.toFixed(0)}%</span>
                             </div>
                           </div>

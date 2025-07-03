@@ -22,8 +22,9 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useDashboard, useAccounts } from "@/hooks/useApi";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useAuthContext } from "@/contexts/AuthContext";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const Dashboard = () => {
   const { toast } = useToast();
@@ -125,7 +126,7 @@ const Dashboard = () => {
             <>
               <OverviewCard
                 title="Total Balance"
-                value={formatCurrency(overview?.totalBalance || 0)}
+                value={<FormatTaka amount={overview?.totalBalance || 0} />}
                 change={overview?.balanceChange || "+0%"}
                 changeType={overview?.balanceChangeType || "positive"}
                 icon={Wallet}
@@ -133,7 +134,7 @@ const Dashboard = () => {
               />
               <OverviewCard
                 title="Monthly Income"
-                value={formatCurrency(overview?.monthlyIncome || 0)}
+                value={<FormatTaka amount={overview?.monthlyIncome || 0} />}
                 change={overview?.incomeChange || "+0%"}
                 changeType={overview?.incomeChangeType || "positive"}
                 icon={TrendingUp}
@@ -141,7 +142,7 @@ const Dashboard = () => {
               />
               <OverviewCard
                 title="Monthly Expenses"
-                value={formatCurrency(overview?.monthlyExpenses || 0)}
+                value={<FormatTaka amount={overview?.monthlyExpenses || 0} />}
                 change={overview?.expensesChange || "+0%"}
                 changeType={overview?.expensesChangeType || "negative"}
                 icon={TrendingDown}
@@ -224,7 +225,7 @@ const Dashboard = () => {
                                 : "text-red-500",
                             )}
                           >
-                            {formatCurrency(account.balance?.current || account.balance || 0)}
+                            <FormatTaka amount={account.balance?.current || account.balance || 0} />
                           </div>
                           <div className="text-xs text-gray-500">
                             Last updated:{" "}
@@ -317,7 +318,7 @@ const Dashboard = () => {
                         )}
                       >
                         {transaction.type === "income" ? "+" : "-"}
-                        {formatCurrency(Math.abs(transaction.amount))}
+                        <FormatTaka amount={Math.abs(transaction.amount)} />
                       </div>
                       <Badge
                         variant={

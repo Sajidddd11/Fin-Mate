@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const MealAttendance = () => {
   const { id } = useParams();
@@ -108,14 +109,6 @@ const MealAttendance = () => {
     }
     
     return false;
-  };
-
-  // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
   };
 
   // Generate calendar days for the current month
@@ -417,11 +410,11 @@ const generateCalendarDays = () => {
                         <TableCell className="text-right font-medium">
                           {mealCost > 0 ? (
                             <Badge className="bg-purple-100 text-purple-800">
-                              {formatCurrency(mealCost)}
+                              <FormatTaka amount={mealCost} />
                             </Badge>
                           ) : (
                             <Badge className="bg-gray-100 text-gray-500">
-                              {formatCurrency(0)}
+                              <FormatTaka amount={0} />
                             </Badge>
                           )}
                         </TableCell>
@@ -508,7 +501,7 @@ const generateCalendarDays = () => {
                   <p className="text-2xl font-bold text-green-700">
                     {isLoading
                       ? "..."
-                      : formatCurrency(summary?.total_meal_cost || 0)}
+                      : <FormatTaka amount={summary?.total_meal_cost || 0} />}
                   </p>
                   <span className="ml-2 text-sm text-gray-500">total</span>
                 </div>
@@ -521,7 +514,7 @@ const generateCalendarDays = () => {
                     <p className="text-sm font-medium text-green-700">
                       {isLoading
                         ? "..."
-                        : formatCurrency(summary?.user_meal_cost || 0)}
+                        : <FormatTaka amount={summary?.user_meal_cost || 0} />}
                     </p>
                   </div>
                   <div className="p-3 rounded-lg bg-blue-50 border border-blue-100 flex justify-between items-center">
@@ -532,7 +525,7 @@ const generateCalendarDays = () => {
                     <p className="text-sm font-medium text-blue-700">
                       {isLoading
                         ? "..."
-                        : formatCurrency(summary?.average_meal_cost || 0)}
+                        : <FormatTaka amount={summary?.average_meal_cost || 0} />}
                     </p>
                   </div>
                 </div>

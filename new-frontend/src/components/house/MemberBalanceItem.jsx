@@ -2,6 +2,7 @@ import React from "react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { formatCurrency } from "@/lib/utils";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const MemberBalanceItem = ({ member, getInitials }) => {
   return (
@@ -17,9 +18,9 @@ const MemberBalanceItem = ({ member, getInitials }) => {
           </div>
         </div>
         <div className="text-right">
-          <p className="font-semibold">Paid: {formatCurrency(member.expenses)}</p>
+          <p className="font-semibold">Paid: <FormatTaka amount={member.expenses} /></p>
           <p className={`text-sm ${member.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            Net Balance: {member.balance >= 0 ? '+' : ''}{formatCurrency(member.balance)}
+            Net Balance: {member.balance >= 0 ? '+' : ''}<FormatTaka amount={member.balance} />
           </p>
         </div>
       </div>

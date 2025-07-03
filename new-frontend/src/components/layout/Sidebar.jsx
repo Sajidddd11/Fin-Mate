@@ -21,6 +21,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
 import { AddTransactionModal } from "@/components/modals/AddTransactionModal";
 import { useAccounts, useTransactions } from "@/hooks/useApi";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -71,15 +72,6 @@ export const Sidebar = () => {
       }
     }
   }, [accounts, transactions]);
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount);
-  };
 
   return (
     <div className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white/90 backdrop-blur-md border-r border-gray-200 overflow-y-auto hidden md:block">
@@ -157,13 +149,14 @@ export const Sidebar = () => {
             ) : (
               <>
                 <div className="text-2xl font-bold text-gray-900">
-                  {formatCurrency(totalBalance)}
+                  <FormatTaka amount={totalBalance} />
                 </div>
                 <div className={cn(
                   "text-sm mt-1",
                   monthlyChange >= 0 ? "text-finmate-secondary" : "text-red-500"
                 )}>
-                  {monthlyChange >= 0 ? "+" : ""}{formatCurrency(monthlyChange)} this month
+                  {monthlyChange >= 0 ? "+" : ""}
+                  <FormatTaka amount={monthlyChange} /> this month
                 </div>
               </>
             )}
@@ -199,7 +192,8 @@ export const Sidebar = () => {
                         : "text-gray-600",
                     )}
                   >
-                    {transaction.type === "expense" ? "-" : "+"}{formatCurrency(Math.abs(transaction.amount))}
+                    {transaction.type === "expense" ? "-" : "+"}
+                    <FormatTaka amount={Math.abs(transaction.amount)} />
                   </span>
                 </div>
               ))}

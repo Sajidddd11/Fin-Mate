@@ -12,5 +12,16 @@ export function formatCurrency(amount) {
     minimumFractionDigits: 2
   })
     .format(amount || 0)
-    .replace('BDT', 'TK');
+    .replace('BDT', '৳');
+}
+
+export function FormatTaka({ amount }) {
+  const formatted = formatCurrency(amount);
+  const [symbol, ...rest] = formatted.split(/(?<=৳)/);
+  return (
+    <span>
+      <span className="font-bold text-3xl">৳</span>
+      {rest.join("")}
+    </span>
+  );
 }

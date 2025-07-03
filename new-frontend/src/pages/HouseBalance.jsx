@@ -50,6 +50,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const HouseBalance = () => {
   const { id } = useParams();
@@ -167,19 +168,6 @@ const HouseBalance = () => {
       refetchTransactions();
       refetchExpenses();
     }, 1000);
-  };
-
-  // Format currency
-  const formatCurrency = (amount) => {
-    // Ensure amount is a number and not NaN
-    const numericAmount = typeof amount === 'number' && !isNaN(amount) ? amount : 0;
-    
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(numericAmount);
   };
 
   // Get transaction type icon
@@ -324,7 +312,7 @@ const HouseBalance = () => {
                 <p className="text-2xl font-bold mt-1">
                   {isLoading
                     ? "Loading..."
-                    : formatCurrency(summary?.total_expenses || 0)}
+                    : <FormatTaka amount={summary?.total_expenses || 0} />}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <Badge variant="outline" className="bg-blue-50 text-blue-700">
@@ -334,13 +322,13 @@ const HouseBalance = () => {
                   {summary?.total_meal_expenses > 0 && (
                     <Badge variant="outline" className="bg-amber-50 text-amber-700">
                       <Coffee className="h-3 w-3 mr-1" />
-                      Meal: {formatCurrency(summary?.total_meal_expenses || 0)}
+                      Meal: <FormatTaka amount={summary?.total_meal_expenses || 0} />
                     </Badge>
                   )}
                   {summary?.total_fixed_expenses > 0 && (
                     <Badge variant="outline" className="bg-purple-50 text-purple-700">
                       <Receipt className="h-3 w-3 mr-1" />
-                      Fixed: {formatCurrency(summary?.total_fixed_expenses || 0)}
+                      Fixed: <FormatTaka amount={summary?.total_fixed_expenses || 0} />
                     </Badge>
                   )}
                 </div>
@@ -351,7 +339,7 @@ const HouseBalance = () => {
                 <p className="text-2xl font-bold mt-1">
                   {isLoading
                     ? "Loading..."
-                    : formatCurrency(summary?.total_contributions || 0)}
+                    : <FormatTaka amount={summary?.total_contributions || 0} />}
                 </p>
                 <div className="flex items-center mt-2">
                   <Badge variant="outline" className="bg-green-50 text-green-700">
@@ -386,11 +374,11 @@ const HouseBalance = () => {
                     ) : (
                       <TrendingDown className="h-3 w-3 mr-1" />
                     )}
-                    {formatCurrency(
+                    <FormatTaka amount={
                       Math.abs(
                         (summary?.total_contributions || 0) - (summary?.total_expenses || 0)
                       )
-                    )}
+                    } />
                   </Badge>
                 </div>
               </GlassCard>
@@ -446,27 +434,27 @@ const HouseBalance = () => {
                                 <div className="md:hidden flex flex-wrap gap-2 mt-1">
                                   <Badge variant="outline" className="text-xs">
                                     <TrendingDown className="h-3 w-3 mr-1" />
-                                    {formatCurrency(member.expenses || 0)}
+                                    <FormatTaka amount={member.expenses || 0} />
                                   </Badge>
                                   <Badge variant="outline" className="text-xs">
                                     <TrendingUp className="h-3 w-3 mr-1" />
-                                    {formatCurrency(member.contributions || 0)}
+                                    <FormatTaka amount={member.contributions || 0} />
                                   </Badge>
                                 </div>
                               </div>
                             </div>
                           </TableCell>
                           <TableCell className="text-center hidden lg:table-cell">
-                            {formatCurrency(member.fixed_expenses || 0)}
+                            <FormatTaka amount={member.fixed_expenses || 0} />
                           </TableCell>
                           <TableCell className="text-center hidden lg:table-cell">
-                            {formatCurrency(member.meal_expenses || 0)}
+                            <FormatTaka amount={member.meal_expenses || 0} />
                           </TableCell>
                           <TableCell className="text-center hidden md:table-cell">
-                            {formatCurrency(member.expenses || 0)}
+                            <FormatTaka amount={member.expenses || 0} />
                           </TableCell>
                           <TableCell className="text-center hidden md:table-cell">
-                            {formatCurrency(member.contributions || 0)}
+                            <FormatTaka amount={member.contributions || 0} />
                           </TableCell>
                           <TableCell
                             className={`text-right font-medium ${
@@ -477,7 +465,7 @@ const HouseBalance = () => {
                                 : ""
                             }`}
                           >
-                            {formatCurrency(member.balance || 0)}
+                            <FormatTaka amount={member.balance || 0} />
                           </TableCell>
                           {isAdmin && (
                             <TableCell className="text-right">
@@ -612,7 +600,7 @@ const HouseBalance = () => {
                             </TableCell>
                             <TableCell>{memberName}</TableCell>
                             <TableCell className="text-right font-medium">
-                              {formatCurrency(transaction.amount)}
+                              <FormatTaka amount={transaction.amount} />
                             </TableCell>
                             <TableCell className="text-right text-gray-500">
                               {format(new Date(transaction.created_at), "MMM d, yyyy")}

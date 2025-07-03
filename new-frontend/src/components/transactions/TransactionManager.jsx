@@ -10,6 +10,7 @@ import { ExportReportModal } from "@/components/modals/ExportReportModal";
 import { useToast } from "@/hooks/use-toast";
 import { useTransactions } from "@/hooks/useApi";
 import { formatCurrency } from "@/lib/utils";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 export const TransactionManager = () => {
   const { toast } = useToast();
@@ -188,7 +189,7 @@ export const TransactionManager = () => {
                             : "text-gray-900"
                         }`}
                       >
-                        {formatCurrency(transaction.amount)}
+                        <FormatTaka amount={transaction.amount} />
                       </div>
                       <div className="text-xs text-gray-500">
                         {transaction.from_account?.name || transaction.to_account?.name || "Unknown account"}

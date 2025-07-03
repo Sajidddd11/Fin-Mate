@@ -1,5 +1,6 @@
 import React from "react";
 import { formatCurrency } from "@/lib/utils";
+import FormatTaka from "@/components/ui/FormatTaka";
 
 const HouseOverviewCard = ({
   icon: Icon,
@@ -25,7 +26,7 @@ const HouseOverviewCard = ({
             </div>
           </div>
         </div>
-        <span className="text-2xl font-bold text-gray-900">{formatCurrency(amount)}</span>
+        <span className="text-2xl font-bold text-gray-900"><FormatTaka amount={amount} /></span>
       </div>
     </div>
   );
