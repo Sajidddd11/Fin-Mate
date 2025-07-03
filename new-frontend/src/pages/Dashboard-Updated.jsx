@@ -22,7 +22,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useDashboard, useAccounts } from "@/hooks/useApi";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 const Dashboard = () => {
   const { toast } = useToast();
@@ -36,13 +36,6 @@ const Dashboard = () => {
       description: "Your notification system is working perfectly!",
       duration: 4444,
     });
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount || 0);
   };
 
   // Default account icons for different types

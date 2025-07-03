@@ -22,13 +22,15 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useDashboard, useAccounts } from "@/hooks/useApi";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+import { useAuthContext } from "@/contexts/AuthContext";
 
 const Dashboard = () => {
   const { toast } = useToast();
   const { overview, recentTransactions, accountSummary, isLoading, refetch } =
     useDashboard();
   const { accounts, isLoading: accountsLoading } = useAccounts();
+  const { user } = useAuthContext();
 
   const showTestNotification = () => {
     toast({
@@ -36,13 +38,6 @@ const Dashboard = () => {
       description: "Your notification system is working perfectly!",
       duration: 4444,
     });
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount || 0);
   };
 
   // Default account icons for different types
@@ -77,6 +72,15 @@ const Dashboard = () => {
     }
   };
 
+  // Time-based greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 18) return "Good Afternoon";
+    return "Good Evening";
+  };
+  const firstName = user?.firstName || user?.name?.split(" ")[0] || "";
+
   return (
     <ResponsiveLayout>
       <div className="space-y-6">
@@ -84,7 +88,7 @@ const Dashboard = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-              Good morning, John! 👋
+              {getGreeting()}, {firstName}! 👋
             </h1>
             <p className="text-gray-600 mt-1">
               Here's your financial overview for today

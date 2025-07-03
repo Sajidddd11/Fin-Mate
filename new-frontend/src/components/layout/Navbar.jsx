@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Bell, Search, User, Menu, DollarSign } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -14,16 +14,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NotificationBar } from "./NotificationBar";
+import { MobileDrawer } from "./MobileDrawer";
 
-import { useAuth } from "@/hooks/useAPI"; // Adjust path if needed
+import { useAuth } from "@/hooks/useApi"; // Adjust path if needed
 
 export const Navbar = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth(); // Dynamic auth values
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
   const handleLogout = () => {
     logout();           // Clears auth state (e.g., token, user)
     navigate("/auth");  // Redirects to login/auth page
+  };
+
+  const toggleMobileDrawer = () => {
+    setIsMobileDrawerOpen(!isMobileDrawerOpen);
   };
 
   if (!user) return null; // Hide navbar if not authenticated (optional)
@@ -33,8 +39,13 @@ export const Navbar = () => {
       <div className="flex items-center justify-between h-full px-6">
         {/* Logo and Brand */}
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="sm" className="lg:hidden">
-            <Menu className="h-5 w-5" />
+          <Button 
+            variant="ghost" 
+            size="default" 
+            className="lg:hidden p-3 hover:bg-gray-100"
+            onClick={toggleMobileDrawer}
+          >
+            <Menu className="h-7 w-7" />
           </Button>
           <div className="flex items-center space-x-2">
             <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
@@ -91,6 +102,12 @@ export const Navbar = () => {
           </DropdownMenu>
         </div>
       </div>
+
+      {/* Mobile Drawer */}
+      <MobileDrawer 
+        isOpen={isMobileDrawerOpen} 
+        onClose={() => setIsMobileDrawerOpen(false)} 
+      />
     </nav>
   );
 };

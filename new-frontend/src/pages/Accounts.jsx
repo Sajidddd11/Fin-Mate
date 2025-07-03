@@ -53,7 +53,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { useAccounts, useBankSync } from "@/hooks/useApi";
 import { useToast } from "@/hooks/use-toast";
 import { BankSyncModal } from "@/components/modals/BankSyncModal";
@@ -298,13 +298,6 @@ const Accounts = () => {
   const getAccountIcon = (type) => {
     const accountType = accountTypes.find((t) => t.value === type);
     return accountType ? accountType.icon : Building2;
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
   };
 
   const getSortIcon = (key) => {

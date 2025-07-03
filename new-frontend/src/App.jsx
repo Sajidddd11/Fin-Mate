@@ -18,6 +18,7 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 import FinmateAI from "./pages/FinmateAI";
+import Profile from "./pages/Profile";
 
 // Import bachelor house pages
 import Houses from "./pages/Houses";
@@ -134,6 +135,13 @@ const App = () => (
             <Route path="/finmate-ai" element={
               <ProtectedRoute>
                 <FinmateAI />
+              </ProtectedRoute>
+            } />
+
+            {/* Profile Route */}
+            <Route path="/profile" element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             } />
 
