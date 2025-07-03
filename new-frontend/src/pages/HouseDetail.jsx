@@ -2,22 +2,19 @@ import React, { useState, useEffect } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import {
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle,
-  Plus,
-  Eye,
-  Utensils,
-  Receipt,
+  ArrowLeft,
+  Edit,
   Users,
   Settings,
+  Utensils,
+  Receipt,
+  CreditCard,
+  UserPlus,
   RefreshCw,
   Trash2,
-  UserPlus,
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
+  Shield,
+  ShieldOff,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,35 +42,17 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useParams } from "react-router-dom";
-import { useHouseDetails, useHouseExpenses, useHouses } from "@/hooks/useApi";
-import { formatCurrency } from "@/lib/utils";
+import { useHouseDetails } from "@/hooks/useApi";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
 import DailyMealCount from "@/components/dashboard/DailyMealCount";
-import MealAttendance from "./MealAttendance";
-import {
-  HouseOverviewCard,
-  QuickActionButton,
-  ExpenseItem,
-  MemberBalanceItem,
-  HouseHeader,
-  OverviewSection,
-} from "@/components/house";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-
-const navigationTabs = [
-  { id: "overview", label: "Overview", icon: Eye },
-  { id: "meals", label: "Meals", icon: Utensils },
-  { id: "expenses", label: "Expenses", icon: Receipt },
-  { id: "members", label: "Members", icon: Users },
-  { id: "settings", label: "Settings", icon: Settings },
-];
 
 const HouseDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { houses = [] } = useHouses();
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("members");
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -92,25 +71,16 @@ const HouseDetail = () => {
   });
   const [errors, setErrors] = useState({});
 
-  // Use the house details and expenses hooks
+  // Use the house details hook
   const {
     house,
-    isLoading: houseLoading,
+    isLoading,
     inviteMember,
     updateMember,
     removeMember,
     updateSettings,
-    refetch: refetchHouse,
+    refetch,
   } = useHouseDetails(id);
-
-  const {
-    expenses,
-    summary,
-    isLoading: expensesLoading,
-    refetch: refetchExpenses,
-  } = useHouseExpenses(id);
-
-  const isLoading = houseLoading || expensesLoading;
 
   useEffect(() => {
     if (house) {
@@ -152,7 +122,7 @@ const HouseDetail = () => {
             title: "House Updated! 🏠",
             description: "Your house has been successfully updated.",
           });
-          refetchHouse();
+          refetch();
         },
       }
     );
@@ -172,7 +142,7 @@ const HouseDetail = () => {
       onSuccess: () => {
         setIsInviteDialogOpen(false);
         setInviteEmail("");
-        refetchHouse();
+        refetch();
       },
     });
   };
@@ -188,7 +158,7 @@ const HouseDetail = () => {
               isAdmin ? "revoked" : "granted"
             }.`,
           });
-          refetchHouse();
+          refetch();
         },
       }
     );
@@ -201,7 +171,7 @@ const HouseDetail = () => {
           title: "Member Removed",
           description: "The member has been removed from the house.",
         });
-        refetchHouse();
+        refetch();
       },
     });
   };
@@ -213,7 +183,7 @@ const HouseDetail = () => {
           title: "Settings Updated! ⚙️",
           description: "House settings have been updated successfully.",
         });
-        refetchHouse();
+        refetch();
       },
     });
   };
@@ -228,434 +198,523 @@ const HouseDetail = () => {
       .toUpperCase();
   };
 
-  // Calculate user's position in this house
-  const getUserPosition = () => {
-    if (!summary.member_balances || summary.member_balances.length === 0) {
-      return {
-        youSpent: 0,
-        youWillReceive: 0,
-        youOwe: 0
-      };
-    }
-
-    // Find current user's balance (placeholder logic)
-    const currentUser = summary.member_balances.find(member => 
-      member.user_id === 1 // Assuming current user has ID 1
-    );
-
-    if (!currentUser) {
-      return {
-        youSpent: 2100, // Placeholder
-        youWillReceive: 900, // Placeholder
-        youOwe: 1200 // Placeholder
-      };
-    }
-
-    const balance = currentUser.balance || 0;
-    return {
-      youSpent: currentUser.expenses || 0,
-      youWillReceive: balance > 0 ? balance : 0,
-      youOwe: balance < 0 ? Math.abs(balance) : 0
-    };
-  };
-
-  const userPosition = getUserPosition();
-
-  const handleRefresh = () => {
-    refetchHouse();
-    refetchExpenses();
-  };
-
-  const handleBack = () => navigate("/houses");
-  const handleSwitchHouse = () => navigate("/houses");
-
-  // Demo data for cards (replace with real data as needed)
-  const balanceCards = [
-    {
-      icon: DollarSign,
-      title: "Total Balance",
-      date: "Aug 18 2018",
-      amount: formatCurrency(summary?.total_expenses || 6500),
-      color: "text-green-500",
-      bgColor: "bg-green-100",
-    },
-    {
-      icon: TrendingUp,
-      title: "You Spent in this House",
-      date: "Aug 18 2018",
-      amount: formatCurrency(userPosition.youSpent),
-      color: "text-green-600",
-      bgColor: "bg-green-100",
-    },
-    {
-      icon: TrendingDown,
-      title: "You Will Receive from Members",
-      date: "Aug 18 2018",
-      amount: formatCurrency(userPosition.youWillReceive),
-      color: "text-blue-600",
-      bgColor: "bg-blue-100",
-    },
-    {
-      icon: TrendingDown,
-      title: "You Owe to Others",
-      date: "Aug 18 2018",
-      amount: formatCurrency(userPosition.youOwe),
-      color: "text-red-600",
-      bgColor: "bg-red-100",
-    },
-  ];
-
-  const actionCards = [
-    {
-      icon: Eye,
-      title: "See All Transactions",
-      description: "View all group expenses and transactions.",
-    },
-    {
-      icon: TrendingDown,
-      title: "Your Owe Details",
-      description: "See what you owe to others.",
-    },
-    {
-      icon: TrendingUp,
-      title: "Your Receive Details",
-      description: "See what others owe you.",
-    },
-    {
-      icon: CheckCircle,
-      title: "Settle Up",
-      description: "Settle balances with group members.",
-    },
-  ];
-
-  // Demo data for recent expenses and members (replace with real data as needed)
-  const recentExpenses = expenses.slice(0, 5).map((expense) => ({
-    title: expense.description || "Expense",
-    description: expense.paid_by?.name ? `Paid by ${expense.paid_by.name}` : "",
-    amount: formatCurrency(expense.amount || 0),
-    date: expense.date || "",
-  }));
-
-  const members = (summary?.member_balances || []).map((member) => ({
-    initials: member.name ? member.name.split(" ").map((n) => n[0]).join("") : "?",
-    name: member.name,
-    email: member.email,
-    amount: formatCurrency(member.balance),
-    color: member.balance >= 0 ? "text-green-600" : "text-red-600",
-    status: member.balance >= 0 ? "Will receive" : "Owes",
-  }));
-
   return (
     <ResponsiveLayout>
-      {/* Header */}
-      <header className=" border-b">
-        <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" className="flex items-center space-x-2" onClick={() => navigate("/houses")}> 
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back</span>
-              </Button>
-              <h1 className="text-2xl font-bold text-gray-900">{house?.name || "My House"}</h1>
+      <div className="space-y-6 max-w-full">
+        {/* Back Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/houses")}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Houses
+        </Button>
+
+        {/* House Header */}
+        <GlassCard className="w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="max-w-full overflow-hidden">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 break-words">
+                {isLoading ? "Loading..." : house?.name}
+              </h1>
+              {house?.address && (
+                <p className="text-gray-600 mt-1 break-words">{house.address}</p>
+              )}
             </div>
-            <div className="flex items-center space-x-3">
-              <div className="relative flex items-center">
-                <select
-                  value={id}
-                  onChange={e => navigate(`/houses/${e.target.value}`)}
-                  className="border rounded-xl px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-finmate-primary shadow-sm appearance-none transition-colors duration-150 hover:border-finmate-primary focus:border-finmate-primary bg-white"
-                  style={{ minWidth: 120 }}
-                >
-                  {houses.map(h => (
-                    <option key={h.id} value={h.id}>{h.name}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none ml-2" />
-              </div>
-              <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                <RefreshCw className="h-4 w-4" />
-                <span className="ml-2">Refresh</span>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => refetch()}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                )}
+                Refresh
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditDialogOpen(true)}
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit House
               </Button>
             </div>
           </div>
-        </div>
-      </header>
+        </GlassCard>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Balance Overview */}
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Total completions</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {balanceCards.map((card, index) => (
-              <Card key={index} className="hover:shadow transition-shadow p-2">
-                <CardHeader className="pb-2 flex flex-col items-center justify-center">
-                  <div className={`w-8 h-8 ${card.bgColor} rounded-lg flex items-center justify-center mb-2`}>
-                    <card.icon className={`h-5 w-5 ${card.color}`} />
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-0 flex flex-col items-center justify-center">
-                  <CardTitle className="text-xs font-medium text-gray-600 mb-0 text-center">
-                    {card.title}
-                  </CardTitle>
-                  <p className={`text-base font-bold ${card.color} mt-1`}>
-                    {card.amount}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-
-        {/* Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {actionCards.map((action, index) => (
-            <Card key={index} className="cursor-pointer hover:shadow-md transition-shadow border-dashed">
-              <CardContent className="p-4 text-center">
-                <action.icon className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                <h3 className="font-medium text-gray-900 mb-1">{action.title}</h3>
-                <p className="text-sm text-gray-500">{action.description}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {/* Daily Meal Counts - Outside of tabs */}
+        <DailyMealCount houseId={id} />
 
         {/* Navigation Tabs */}
-        <div className="border-b border-gray-200 mb-8">
-          <nav className="flex space-x-8">
-            {navigationTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <tab.icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="members" className="flex items-center">
+              <Users className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Members</span>
+              <span className="sm:hidden">Members</span>
+            </TabsTrigger>
+            <TabsTrigger value="features" className="flex items-center">
+              <Utensils className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Features</span>
+              <span className="sm:hidden">Features</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center">
+              <Settings className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Settings</span>
+              <span className="sm:hidden">Settings</span>
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Content Area - Tabs */}
-        {activeTab === "overview" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Recent Expenses */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-lg">Recent Expenses</CardTitle>
-                <Button variant="ghost" size="sm" className="flex items-center space-x-1" onClick={() => setActiveTab("expenses")}> 
-                  <span>View All</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {recentExpenses.map((expense, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                          <Plus className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-gray-900">{expense.title}</h4>
-                          <p className="text-sm text-gray-500">{expense.description}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-gray-900">{expense.amount}</p>
-                        <p className="text-sm text-gray-500">{expense.date}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Members Summary */}
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-lg">Members Summary</CardTitle>
-                <Button variant="ghost" size="sm" className="flex items-center space-x-1" onClick={() => setActiveTab("members")}> 
-                  <span>View All</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {members.map((member, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                          {member.initials}
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-gray-900">{member.name}</h4>
-                          <p className="text-sm text-gray-500">{member.email}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className={`font-semibold ${member.color}`}>{member.amount}</p>
-                        <p className="text-sm text-gray-500">{member.status}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {activeTab === "meals" && (
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold">Meal Overview</h2>
-              <Button 
-                onClick={() => navigate(`/houses/${id}/meal-attendance`)}
+          {/* Members Tab */}
+          <TabsContent value="members" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <h2 className="text-xl font-semibold">House Members</h2>
+              <Button
+                onClick={() => setIsInviteDialogOpen(true)}
                 className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
               >
-                View Full Meal Attendance
+                <UserPlus className="h-4 w-4 mr-2" />
+                Invite Member
               </Button>
             </div>
-            <DailyMealCount houseId={id} />
-          </div>
-        )}
 
-        {activeTab === "expenses" && (
-          <div>
-            <h2 className="text-xl font-semibold mb-4">All Expenses</h2>
-            <div className="space-y-4">
-              {expenses.map((expense, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Plus className="h-5 w-5 text-blue-600" />
+            {isLoading ? (
+              <div className="flex items-center justify-center p-12">
+                <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+              </div>
+            ) : house?.members?.length === 0 ? (
+              <GlassCard className="p-12 text-center">
+                <Users className="h-16 w-16 mx-auto text-gray-300 mb-4" />
+                <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                  No Members Yet
+                </h3>
+                <p className="text-gray-500 mb-6">
+                  Invite members to join your house
+                </p>
+                <Button
+                  onClick={() => setIsInviteDialogOpen(true)}
+                  className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Invite Member
+                </Button>
+              </GlassCard>
+            ) : (
+              <div className="space-y-4 w-full">
+                {house.members.map((member) => (
+                  <GlassCard key={member.id} className="w-full">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center space-x-4">
+                        <Avatar>
+                          <AvatarFallback>
+                            {getInitials(member.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="max-w-full overflow-hidden">
+                          <h3 className="font-medium break-words">{member.name}</h3>
+                          <p className="text-sm text-gray-500 break-words">{member.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0">
+                        {member.is_admin && (
+                          <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                            <Shield className="h-3 w-3 mr-1" />
+                            Admin
+                          </Badge>
+                        )}
+                        {member.joined_at && (
+                          <Badge variant="outline" className="hidden sm:flex">
+                            <Clock className="h-3 w-3 mr-1" />
+                            Joined {format(new Date(member.joined_at), "MMM d, yyyy")}
+                          </Badge>
+                        )}
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleToggleAdmin(member.id, member.is_admin)}
+                            className={member.is_admin ? "text-red-600" : "text-green-600"}
+                          >
+                            {member.is_admin ? (
+                              <>
+                                <ShieldOff className="h-4 w-4 mr-1" />
+                                <span className="hidden sm:inline">Revoke Admin</span>
+                                <span className="sm:hidden">Revoke</span>
+                              </>
+                            ) : (
+                              <>
+                                <Shield className="h-4 w-4 mr-1" />
+                                <span className="hidden sm:inline">Make Admin</span>
+                                <span className="sm:hidden">Admin</span>
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemoveMember(member.id)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            <span className="hidden sm:inline">Remove</span>
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-medium text-gray-900">{expense.description || "Expense"}</h4>
-                      <p className="text-sm text-gray-500">{expense.paid_by?.name ? `Paid by ${expense.paid_by.name}` : ""}</p>
-                    </div>
+                  </GlassCard>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Features Tab */}
+          <TabsContent value="features" className="space-y-6">
+            <h2 className="text-xl font-semibold">House Features</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+              <GlassCard
+                className="hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => navigate(`/houses/${id}/expenses`)}
+              >
+                <Receipt className="h-8 w-8 text-finmate-primary mb-4" />
+                <h3 className="text-lg font-semibold">House Expenses</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Track and manage shared expenses
+                </p>
+                <Button className="mt-4 w-full" variant="outline">
+                  View Expenses
+                </Button>
+              </GlassCard>
+
+              <GlassCard
+                className="hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => navigate(`/houses/${id}/meal-attendance`)}
+              >
+                <Utensils className="h-8 w-8 text-finmate-primary mb-4" />
+                <h3 className="text-lg font-semibold">Meal Attendance</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  Track meal attendance for cost sharing
+                </p>
+                <Button className="mt-4 w-full" variant="outline">
+                  Manage Attendance
+                </Button>
+              </GlassCard>
+
+              <GlassCard
+                className="hover:shadow-lg transition-shadow cursor-pointer"
+                onClick={() => navigate(`/houses/${id}/balance`)}
+              >
+                <CreditCard className="h-8 w-8 text-finmate-primary mb-4" />
+                <h3 className="text-lg font-semibold">Balance & Settlements</h3>
+                <p className="text-sm text-gray-500 mt-1">
+                  View balances and settle expenses
+                </p>
+                <Button className="mt-4 w-full" variant="outline">
+                  View Balance
+                </Button>
+              </GlassCard>
+            </div>
+          </TabsContent>
+
+          {/* Settings Tab */}
+          <TabsContent value="settings" className="space-y-6">
+            <h2 className="text-xl font-semibold">House Settings</h2>
+            
+            <GlassCard className="space-y-6 w-full">
+              <div>
+                <h3 className="text-lg font-medium mb-4">Meal Factors</h3>
+                <p className="text-sm text-gray-500 mb-4">
+                  Set the relative cost factor for different meals
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="breakfast_factor">Breakfast Factor</Label>
+                    <Input
+                      id="breakfast_factor"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={settingsData.breakfast_factor}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          breakfast_factor: parseFloat(e.target.value),
+                        })
+                      }
+                    />
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-gray-900">{formatCurrency(expense.amount || 0)}</p>
-                    <p className="text-sm text-gray-500">{expense.date || ""}</p>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="lunch_factor">Lunch Factor</Label>
+                    <Input
+                      id="lunch_factor"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={settingsData.lunch_factor}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          lunch_factor: parseFloat(e.target.value),
+                        })
+                      }
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="dinner_factor">Dinner Factor</Label>
+                    <Input
+                      id="dinner_factor"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={settingsData.dinner_factor}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          dinner_factor: parseFloat(e.target.value),
+                        })
+                      }
+                    />
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === "members" && (
-          <div>
-            <h2 className="text-xl font-semibold mb-4">All Members</h2>
-            <div className="space-y-4">
-              {members.map((member, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                      {member.initials}
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-gray-900">{member.name}</h4>
-                      <p className="text-sm text-gray-500">{member.email}</p>
-                    </div>
+              </div>
+              
+              <Separator />
+              
+              <div>
+                <h3 className="text-lg font-medium mb-4">Meal Cutoff Times</h3>
+                <p className="text-sm text-gray-500 mb-4">
+                  Set cutoff times for marking meal attendance
+                </p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="breakfast_cutoff">Breakfast Cutoff</Label>
+                    <Input
+                      id="breakfast_cutoff"
+                      type="time"
+                      value={settingsData.breakfast_cutoff}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          breakfast_cutoff: e.target.value,
+                        })
+                      }
+                    />
                   </div>
-                  <div className="text-right">
-                    <p className={`font-semibold ${member.color}`}>{member.amount}</p>
-                    <p className="text-sm text-gray-500">{member.status}</p>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="lunch_cutoff">Lunch Cutoff</Label>
+                    <Input
+                      id="lunch_cutoff"
+                      type="time"
+                      value={settingsData.lunch_cutoff}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          lunch_cutoff: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="dinner_cutoff">Dinner Cutoff</Label>
+                    <Input
+                      id="dinner_cutoff"
+                      type="time"
+                      value={settingsData.dinner_cutoff}
+                      onChange={(e) =>
+                        setSettingsData({
+                          ...settingsData,
+                          dinner_cutoff: e.target.value,
+                        })
+                      }
+                    />
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeTab === "settings" && (
-          <div>
-            <h2 className="text-xl font-semibold mb-4">House Settings</h2>
-            {/* Settings form (reuse your previous logic) */}
-            <form
-              onSubmit={e => {
-                e.preventDefault();
-                handleUpdateSettings();
-              }}
-              className="space-y-6 max-w-xl"
-            >
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="breakfast_factor">Breakfast Factor</label>
-                <input
-                  id="breakfast_factor"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={settingsData.breakfast_factor}
-                  onChange={e => setSettingsData({ ...settingsData, breakfast_factor: parseFloat(e.target.value) })}
-                  className="w-full border rounded px-3 py-2"
-                />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="lunch_factor">Lunch Factor</label>
-                <input
-                  id="lunch_factor"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={settingsData.lunch_factor}
-                  onChange={e => setSettingsData({ ...settingsData, lunch_factor: parseFloat(e.target.value) })}
-                  className="w-full border rounded px-3 py-2"
-                />
+              
+              <div className="flex justify-end">
+                <Button
+                  onClick={handleUpdateSettings}
+                  className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+                >
+                  Save Settings
+                </Button>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="dinner_factor">Dinner Factor</label>
-                <input
-                  id="dinner_factor"
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  value={settingsData.dinner_factor}
-                  onChange={e => setSettingsData({ ...settingsData, dinner_factor: parseFloat(e.target.value) })}
-                  className="w-full border rounded px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="breakfast_cutoff">Breakfast Cutoff</label>
-                <input
-                  id="breakfast_cutoff"
-                  type="time"
-                  value={settingsData.breakfast_cutoff}
-                  onChange={e => setSettingsData({ ...settingsData, breakfast_cutoff: e.target.value })}
-                  className="w-full border rounded px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="lunch_cutoff">Lunch Cutoff</label>
-                <input
-                  id="lunch_cutoff"
-                  type="time"
-                  value={settingsData.lunch_cutoff}
-                  onChange={e => setSettingsData({ ...settingsData, lunch_cutoff: e.target.value })}
-                  className="w-full border rounded px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="dinner_cutoff">Dinner Cutoff</label>
-                <input
-                  id="dinner_cutoff"
-                  type="time"
-                  value={settingsData.dinner_cutoff}
-                  onChange={e => setSettingsData({ ...settingsData, dinner_cutoff: e.target.value })}
-                  className="w-full border rounded px-3 py-2"
-                />
-              </div>
-              <Button type="submit" className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white">
-                Save Settings
+            </GlassCard>
+            
+            <GlassCard className="p-6 border-red-100 w-full">
+              <h3 className="text-lg font-medium text-red-600 mb-2">Danger Zone</h3>
+              <p className="text-sm text-gray-500 mb-4">
+                These actions cannot be undone
+              </p>
+              
+              <Button
+                variant="destructive"
+                onClick={() => setIsDeleteDialogOpen(true)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete House
               </Button>
-            </form>
-          </div>
-        )}
+            </GlassCard>
+          </TabsContent>
+        </Tabs>
+
+        {/* Invite Member Dialog */}
+        <Dialog
+          open={isInviteDialogOpen}
+          onOpenChange={setIsInviteDialogOpen}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Invite Member</DialogTitle>
+              <DialogDescription>
+                Enter the email address of the person you want to invite to your
+                house
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email Address</Label>
+                <Input
+                  id="email"
+                  placeholder="Enter email address"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsInviteDialogOpen(false);
+                  setInviteEmail("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleInviteMember}
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                Send Invitation
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit House Dialog */}
+        <Dialog
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit House</DialogTitle>
+              <DialogDescription>
+                Update your house information
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">House Name *</Label>
+                <Input
+                  id="name"
+                  placeholder="Enter house name"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
+                  className={errors.name ? "border-red-500" : ""}
+                />
+                {errors.name && (
+                  <p className="text-sm text-red-500">{errors.name}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="address">Address (Optional)</Label>
+                <Input
+                  id="address"
+                  placeholder="Enter house address"
+                  value={formData.address}
+                  onChange={(e) =>
+                    setFormData({ ...formData, address: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsEditDialogOpen(false);
+                  if (house) {
+                    setFormData({
+                      name: house.name || "",
+                      address: house.address || "",
+                    });
+                  }
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUpdateHouse}
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Update House
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete House Dialog */}
+        <AlertDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete your
+                house and all associated data including expenses, meal
+                attendance, and balance transactions.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-red-600 hover:bg-red-700"
+                onClick={() => {
+                  // Handle delete house
+                  navigate("/houses");
+                }}
+              >
+                Delete House
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </ResponsiveLayout>
   );
