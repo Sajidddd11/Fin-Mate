@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NotificationBar } from "./NotificationBar";
 import { MobileDrawer } from "./MobileDrawer";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 import { useAuth } from "@/hooks/useApi"; // Adjust path if needed
 
@@ -35,14 +36,14 @@ export const Navbar = () => {
   if (!user) return null; // Hide navbar if not authenticated (optional)
 
   return (
-    <nav className="h-16 bg-white/90 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
+    <nav className="h-16 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50">
       <div className="flex items-center justify-between h-full px-6">
         {/* Logo and Brand */}
         <div className="flex items-center space-x-4">
           <Button 
             variant="ghost" 
             size="default" 
-            className="lg:hidden p-3 hover:bg-gray-100"
+            className="lg:hidden p-3 hover:bg-gray-100 dark:hover:bg-gray-800"
             onClick={toggleMobileDrawer}
           >
             <Menu className="h-7 w-7" />
@@ -51,7 +52,7 @@ export const Navbar = () => {
             <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
               <DollarSign className="h-5 w-5 text-white" />
             </div>
-            <span className="font-bold text-xl text-gray-900">Fin‑Mate</span>
+            <span className="font-bold text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
           </div>
         </div>
 
@@ -61,13 +62,16 @@ export const Navbar = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <Input
               placeholder="Search transactions, categories..."
-              className="pl-10 bg-gray-50 border-gray-200 focus:bg-white"
+              className="pl-10 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus:bg-white dark:focus:bg-gray-900"
             />
           </div>
         </div>
 
         {/* Right side */}
         <div className="flex items-center space-x-3">
+          {/* Theme Toggle */}
+          <ThemeToggle />
+          
           {/* Notifications */}
           <NotificationBar />
 

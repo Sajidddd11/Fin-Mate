@@ -43,7 +43,7 @@ export const MobileNavigation = () => {
       )}
 
       {/* Bottom Tab Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 md:hidden shadow-lg">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200 dark:border-gray-800 md:hidden shadow-lg">
         <div className="grid grid-cols-4 h-16">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href;
@@ -54,8 +54,8 @@ export const MobileNavigation = () => {
                 className={cn(
                   "flex flex-col items-center justify-center space-y-1 transition-all duration-200",
                   isActive
-                    ? "text-finmate-primary bg-finmate-primary/5"
-                    : "text-gray-500 hover:text-gray-700",
+                    ? "text-finmate-primary bg-finmate-primary/5 dark:bg-finmate-primary/10"
+                    : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300",
                 )}
               >
                 <item.icon className="h-5 w-5" />

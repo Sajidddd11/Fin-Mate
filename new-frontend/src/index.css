@@ -50,8 +50,14 @@
     --sidebar-accent-foreground: 222.2 84% 4.9%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 238 84% 67%;
+    
+    /* Scrollbar colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: 220 13% 80%;
+    --scrollbar-thumb-hover: 220 13% 70%;
   }
 
+  :root.dark,
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
@@ -82,6 +88,11 @@
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217.2 32.6% 17.5%;
     --sidebar-ring: 238 84% 67%;
+    
+    /* Scrollbar dark mode colors */
+    --scrollbar-track: transparent;
+    --scrollbar-thumb: 217.2 32.6% 25%;
+    --scrollbar-thumb-hover: 217.2 32.6% 35%;
   }
 
   * {
@@ -98,6 +109,96 @@
   html {
     scroll-behavior: smooth;
   }
+  
+  /* Global scrollbar styles - WebKit browsers (Chrome, Safari, Edge) */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--scrollbar-track));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar-thumb));
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--scrollbar-thumb-hover));
+  }
+  
+  /* Firefox */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track));
+  }
+  
+  /* Force dark scrollbars in all contexts */
+  .dark ::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar-thumb));
+  }
+  
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--scrollbar-thumb-hover));
+  }
+  
+  /* Force dark scrollbars for Firefox */
+  .dark * {
+    scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track));
+  }
+  
+  /* Ensure scrollbars in inputs and textareas are styled correctly */
+  input::-webkit-scrollbar,
+  textarea::-webkit-scrollbar,
+  select::-webkit-scrollbar,
+  [role="listbox"]::-webkit-scrollbar,
+  [role="dialog"]::-webkit-scrollbar,
+  [role="menu"]::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  input::-webkit-scrollbar-thumb,
+  textarea::-webkit-scrollbar-thumb,
+  select::-webkit-scrollbar-thumb,
+  [role="listbox"]::-webkit-scrollbar-thumb,
+  [role="dialog"]::-webkit-scrollbar-thumb,
+  [role="menu"]::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar-thumb));
+    border-radius: 3px;
+  }
+  
+  .dark input::-webkit-scrollbar-thumb,
+  .dark textarea::-webkit-scrollbar-thumb,
+  .dark select::-webkit-scrollbar-thumb,
+  .dark [role="listbox"]::-webkit-scrollbar-thumb,
+  .dark [role="dialog"]::-webkit-scrollbar-thumb,
+  .dark [role="menu"]::-webkit-scrollbar-thumb {
+    background: hsl(var(--scrollbar-thumb));
+  }
+  
+  /* Color input range track and thumb */
+  input[type="range"] {
+    @apply appearance-none bg-transparent;
+  }
+  
+  input[type="range"]::-webkit-slider-runnable-track {
+    @apply bg-gray-200 dark:bg-gray-700 rounded-full h-2;
+  }
+  
+  input[type="range"]::-webkit-slider-thumb {
+    @apply appearance-none bg-finmate-primary rounded-full w-4 h-4 -mt-1;
+  }
+  
+  input[type="range"]::-moz-range-track {
+    @apply bg-gray-200 dark:bg-gray-700 rounded-full h-2;
+  }
+  
+  input[type="range"]::-moz-range-thumb {
+    @apply bg-finmate-primary border-none rounded-full w-4 h-4;
+  }
 }
 
 @layer components {
@@ -111,42 +212,42 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: theme("colors.gray.300");
+    background: hsl(var(--scrollbar-thumb));
     border-radius: 3px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: theme("colors.gray.400");
+    background: hsl(var(--scrollbar-thumb-hover));
   }
 
   /* Glass morphism utility classes */
   .glass {
-    @apply bg-white/90 backdrop-blur-sm border border-white/20;
+    @apply bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border border-white/20 dark:border-gray-800/30;
   }
 
   .glass-subtle {
-    @apply bg-white/60 backdrop-blur-sm border border-white/10;
+    @apply bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm border border-white/10 dark:border-gray-800/20;
   }
 
   .glass-premium {
-    @apply bg-white/95 backdrop-blur-md border border-white/30;
+    @apply bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-white/30 dark:border-gray-800/40;
   }
 
   /* Financial status colors */
   .text-profit {
-    @apply text-emerald-600;
+    @apply text-emerald-600 dark:text-emerald-400;
   }
 
   .text-loss {
-    @apply text-red-500;
+    @apply text-red-500 dark:text-red-400;
   }
 
   .bg-profit {
-    @apply bg-emerald-500;
+    @apply bg-emerald-500 dark:bg-emerald-600;
   }
 
   .bg-loss {
-    @apply bg-red-500;
+    @apply bg-red-500 dark:bg-red-600;
   }
 
   /* Smooth transitions for interactive elements */

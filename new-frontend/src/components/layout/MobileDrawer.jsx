@@ -97,15 +97,15 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
 
       {/* Drawer */}
       <div className={cn(
-        "fixed left-0 top-16 h-[calc(100vh-4rem)] w-72 bg-white/95 backdrop-blur-md border-r border-gray-200 overflow-y-auto z-50 transform transition-transform duration-300 ease-in-out lg:hidden",
+        "fixed left-0 top-16 h-[calc(100vh-4rem)] w-72 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-r border-gray-200 dark:border-gray-800 overflow-y-auto z-50 transform transition-transform duration-300 ease-in-out lg:hidden",
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-6 backdrop-blur">
           {/* Header with close button */}
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">More Options</h2>
-              <p className="text-sm text-gray-500">Additional features & settings</p>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">More Options</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Additional features & settings</p>
             </div>
             <Button variant="ghost" size="sm" onClick={onClose}>
               <X className="h-5 w-5" />
@@ -113,14 +113,14 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
           </div>
 
           {/* Quick access note */}
-          <div className="mb-6 p-3 bg-blue-50 rounded-lg border border-blue-200">
+          <div className="mb-6 p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
             <div className="flex items-start space-x-2">
-              <div className="text-blue-500 mt-0.5">💡</div>
+              <div className="text-blue-500 dark:text-blue-400 mt-0.5">💡</div>
               <div>
-                <p className="text-xs text-blue-700 font-medium mb-1">Quick Access Available:</p>
+                <p className="text-xs text-blue-700 dark:text-blue-300 font-medium mb-1">Quick Access Available:</p>
                 <div className="flex flex-wrap gap-1">
                   {["Dashboard", "Accounts", "Houses", "FinmateAI"].map((item) => (
-                    <span key={item} className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                    <span key={item} className="text-xs bg-blue-100 dark:bg-blue-800 text-blue-700 dark:text-blue-300 px-2 py-1 rounded-full">
                       {item}
                     </span>
                   ))}
@@ -140,7 +140,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
 
           {/* Navigation */}
           <div className="mb-6">
-            <h3 className="text-sm font-medium text-gray-500 mb-3 px-1">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3 px-1">
               Additional Features
             </h3>
             <nav className="space-y-2">
@@ -154,7 +154,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
                       "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200",
                       isActive
                         ? "bg-finmate-primary text-white shadow-md"
-                        : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100",
                     )
                   }
                 >
@@ -168,7 +168,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
           {/* Developer Tools */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-medium text-gray-500">Developer</h3>
+              <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Developer</h3>
               <Badge variant="secondary" className="text-xs">
                 Beta
               </Badge>
@@ -184,7 +184,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
                       "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200",
                       isActive
                         ? "bg-finmate-info text-white shadow-md"
-                        : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100",
                     )
                   }
                 >
@@ -200,15 +200,15 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
             <div className="text-center">
               <div className="flex items-center justify-center mb-2">
                 <TrendingUp className="h-5 w-5 text-finmate-secondary mr-2" />
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
                   Total Balance
                 </span>
               </div>
               {accountsLoading ? (
-                <div className="h-8 bg-gray-200 animate-pulse rounded-md"></div>
+                <div className="h-8 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-md"></div>
               ) : (
                 <>
-                  <div className="text-2xl font-bold text-gray-900">
+                  <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                     <FormatTaka amount={totalBalance} />
                   </div>
                   <div className={cn(
@@ -224,13 +224,13 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
 
           {/* Recent Activity */}
           <div>
-            <h3 className="text-sm font-medium text-gray-500 mb-3">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">
               Recent Activity
             </h3>
             {transactionsLoading ? (
               <div className="space-y-2">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-8 bg-gray-200 animate-pulse rounded-md"></div>
+                  <div key={i} className="h-8 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-md"></div>
                 ))}
               </div>
             ) : transactions && transactions.length > 0 ? (
@@ -238,9 +238,9 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
                 {transactions.slice(0, 3).map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="flex items-center justify-between p-2 rounded-md hover:bg-gray-50"
+                    className="flex items-center justify-between p-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800"
                   >
-                    <span className="text-sm text-gray-700 truncate max-w-[120px]">
+                    <span className="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[120px]">
                       {transaction.description || transaction.category || transaction.type}
                     </span>
                     <span
@@ -248,28 +248,29 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
                         "text-sm font-medium",
                         transaction.type === "income"
                           ? "text-finmate-secondary"
-                          : "text-gray-600",
+                          : "text-gray-600 dark:text-gray-400",
                       )}
                     >
-                      {transaction.type === "expense" ? "-" : "+"}<FormatTaka amount={Math.abs(transaction.amount)} />
+                      {transaction.type === "expense" ? "-" : "+"}
+                      <FormatTaka amount={Math.abs(transaction.amount)} />
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-sm text-gray-500 text-center py-2">
+              <div className="text-sm text-gray-500 dark:text-gray-400 text-center py-2">
                 No recent transactions
               </div>
             )}
           </div>
         </div>
-
-        {/* Add Transaction Modal */}
-        <AddTransactionModal
-          isOpen={isAddTransactionModalOpen}
-          onClose={() => setIsAddTransactionModalOpen(false)}
-        />
       </div>
+
+      {/* Add Transaction Modal */}
+      <AddTransactionModal
+        isOpen={isAddTransactionModalOpen}
+        onClose={() => setIsAddTransactionModalOpen(false)}
+      />
     </>
   );
 }; 

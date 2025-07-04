@@ -57,7 +57,7 @@ const Dashboard = () => {
     }
   };
 
-  // Account type colors
+  // Get color class based on account type
   const getAccountColor = (type) => {
     switch (type) {
       case "checking":
@@ -65,35 +65,42 @@ const Dashboard = () => {
       case "savings":
         return "bg-green-500";
       case "credit":
-        return "bg-orange-500";
-      case "investment":
         return "bg-purple-500";
+      case "investment":
+        return "bg-amber-500";
       default:
         return "bg-gray-500";
     }
   };
 
-  // Time-based greeting
+  // Get greeting based on time of day
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return "Good Morning";
     if (hour < 18) return "Good Afternoon";
     return "Good Evening";
   };
-  const firstName = user?.firstName || user?.name?.split(" ")[0] || "";
+
+  // Helper function to get category display name
+  const getCategoryDisplayName = (category) => {
+    if (!category) return "Uncategorized";
+    if (typeof category === 'string') return category;
+    if (typeof category === 'object' && category.primary) {
+      return category.primary;
+    }
+    return "Uncategorized";
+  };
 
   return (
     <ResponsiveLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-              {getGreeting()}, {firstName}! 👋
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {getGreeting()}, {user?.name?.split(" ")[0] || "Sajid"}! <span>👋</span>
             </h1>
-            <p className="text-gray-600 mt-1">
-              Here's your financial overview for today
-            </p>
+            <p className="text-gray-600 dark:text-gray-300">Here's your financial overview for today</p>
           </div>
           <div className="flex space-x-2">
             <Button
@@ -119,7 +126,7 @@ const Dashboard = () => {
               .map((_, i) => (
                 <div
                   key={i}
-                  className="h-32 bg-gray-200 animate-pulse rounded-xl"
+                  className="h-32 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-xl"
                 ></div>
               ))
           ) : (
@@ -163,7 +170,7 @@ const Dashboard = () => {
         {/* Account Balances Section */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Account Balances
             </h2>
             <Button variant="ghost" size="sm" asChild>
@@ -181,7 +188,7 @@ const Dashboard = () => {
                 .map((_, i) => (
                   <div
                     key={i}
-                    className="h-32 bg-gray-200 animate-pulse rounded-xl"
+                    className="h-32 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-xl"
                   ></div>
                 ))}
             </div>
@@ -200,9 +207,9 @@ const Dashboard = () => {
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div
-                          className={`h-12 w-12 ${colorClass}/10 rounded-xl flex items-center justify-center`}
+                          className={`h-12 w-12 ${colorClass}/10 dark:${colorClass}/20 rounded-xl flex items-center justify-center`}
                         >
-                          <IconComponent className={`h-6 w-6 text-gray-700`} />
+                          <IconComponent className={`h-6 w-6 text-gray-700 dark:text-gray-300`} />
                         </div>
                         <Badge variant="outline" className="text-xs capitalize">
                           {account.type}
@@ -211,7 +218,7 @@ const Dashboard = () => {
 
                       <div className="space-y-2">
                         <h3
-                          className="font-medium text-gray-900 truncate"
+                          className="font-medium text-gray-900 dark:text-gray-100 truncate"
                           title={account.name}
                         >
                           {account.name}
@@ -227,7 +234,7 @@ const Dashboard = () => {
                           >
                             <FormatTaka amount={account.balance?.current || account.balance || 0} />
                           </div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
                             Last updated:{" "}
                             {account.lastSyncAt
                               ? new Date(
@@ -242,8 +249,8 @@ const Dashboard = () => {
                 })
               ) : (
                 <div className="col-span-full text-center py-8">
-                  <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-600">
+                  <Building2 className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
+                  <p className="text-gray-600 dark:text-gray-300">
                     No accounts found. Add your first account to get started.
                   </p>
                   <Button className="mt-4" asChild>
@@ -264,7 +271,7 @@ const Dashboard = () => {
         {/* Recent Transactions */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
               Recent Transactions
             </h2>
             <Button variant="ghost" size="sm" asChild>
@@ -283,7 +290,7 @@ const Dashboard = () => {
                   .map((_, i) => (
                     <div
                       key={i}
-                      className="h-16 bg-gray-200 animate-pulse rounded-lg"
+                      className="h-16 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-lg"
                     ></div>
                   ))}
               </div>
@@ -292,57 +299,42 @@ const Dashboard = () => {
                 {recentTransactions.slice(0, 5).map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="flex items-center justify-between p-4 border border-gray-100 rounded-lg hover:bg-gray-50"
+                    className="flex items-center justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
                   >
                     <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                      <div className="w-10 h-10 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
                         💳
                       </div>
                       <div>
-                        <h3 className="font-medium text-gray-900">
-                          {transaction.description}
-                        </h3>
-                        <p className="text-sm text-gray-500">
-                          {transaction.category?.primary} •{" "}
+                        <h4 className="font-medium text-gray-900 dark:text-gray-100">
+                          {transaction.description || getCategoryDisplayName(transaction.category) || "Transaction"}
+                        </h4>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
                           {new Date(transaction.date).toLocaleDateString()}
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div
-                        className={cn(
-                          "font-semibold",
-                          transaction.type === "income"
-                            ? "text-finmate-secondary"
-                            : "text-gray-900",
-                        )}
-                      >
-                        {transaction.type === "income" ? "+" : "-"}
-                        <FormatTaka amount={Math.abs(transaction.amount)} />
-                      </div>
-                      <Badge
-                        variant={
-                          transaction.status === "completed"
-                            ? "default"
-                            : "secondary"
-                        }
-                        className="text-xs"
-                      >
-                        {transaction.status}
-                      </Badge>
+                    <div
+                      className={cn(
+                        "text-lg font-semibold",
+                        transaction.type === "income"
+                          ? "text-finmate-secondary"
+                          : "text-red-500",
+                      )}
+                    >
+                      {transaction.type === "income" ? "+" : "-"}
+                      <FormatTaka amount={Math.abs(transaction.amount)} />
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="text-center py-8">
-                <CreditCard className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                <p className="text-gray-600">No recent transactions found.</p>
-                <Button className="mt-4" asChild>
-                  <a href="/transactions">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Transaction
-                  </a>
+                <CreditCard className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
+                <p className="text-gray-600 dark:text-gray-300">No recent transactions found.</p>
+                <Button className="mt-4">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Transaction
                 </Button>
               </div>
             )}

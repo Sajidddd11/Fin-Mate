@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -39,10 +40,10 @@ const ProtectedRoute = ({ children }) => {
   
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-finmate-primary mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <p className="text-gray-600 dark:text-gray-300">Loading...</p>
         </div>
       </div>
     );
@@ -58,10 +59,10 @@ const ProtectedRoute = ({ children }) => {
 // Auth callback component
 const AuthCallback = () => {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       <div className="text-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-finmate-primary mx-auto mb-4"></div>
-        <p className="text-gray-600">Completing authentication...</p>
+        <p className="text-gray-600 dark:text-gray-300">Completing authentication...</p>
       </div>
     </div>
   );
@@ -71,105 +72,107 @@ const App = () => (
   <BrowserRouter>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<Landing />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/verify-otp" element={<VerifyOTP />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/auth/phone-verification" element={<PhoneVerification />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+        <ThemeProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<Landing />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/verify-otp" element={<VerifyOTP />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/auth/phone-verification" element={<PhoneVerification />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Protected routes */}
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/accounts" element={
-              <ProtectedRoute>
-                <Accounts />
-              </ProtectedRoute>
-            } />
-            <Route path="/transactions" element={
-              <ProtectedRoute>
-                <Transactions />
-              </ProtectedRoute>
-            } />
-            
-            {/* Bachelor House Management Routes */}
-            <Route path="/houses" element={
-              <ProtectedRoute>
-                <Houses />
-              </ProtectedRoute>
-            } />
-            <Route path="/houses/:id" element={
-              <ProtectedRoute>
-                <HouseDetail />
-              </ProtectedRoute>
-            } />
-            <Route path="/houses/:id/expenses" element={
-              <ProtectedRoute>
-                <HouseExpenses />
-              </ProtectedRoute>
-            } />
-            <Route path="/houses/:id/meal-attendance" element={
-              <ProtectedRoute>
-                <MealAttendance />
-              </ProtectedRoute>
-            } />
-            <Route path="/houses/:id/balance" element={
-              <ProtectedRoute>
-                <HouseBalance />
-              </ProtectedRoute>
-            } />
-            
-            {/* Feature-flagged routes */}
-            <Route path="/budgets" element={
-              <ProtectedRoute>
-                <Budgets />
-              </ProtectedRoute>
-            } />
-            <Route path="/goals" element={
-              <ProtectedRoute>
-                <Goals />
-              </ProtectedRoute>
-            } />
-            <Route path="/analytics" element={
-              <ProtectedRoute>
-                <Analytics />
-              </ProtectedRoute>
-            } />
-            
-            <Route path="/settings" element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            } />
+              {/* Protected routes */}
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/accounts" element={
+                <ProtectedRoute>
+                  <Accounts />
+                </ProtectedRoute>
+              } />
+              <Route path="/transactions" element={
+                <ProtectedRoute>
+                  <Transactions />
+                </ProtectedRoute>
+              } />
+              
+              {/* Bachelor House Management Routes */}
+              <Route path="/houses" element={
+                <ProtectedRoute>
+                  <Houses />
+                </ProtectedRoute>
+              } />
+              <Route path="/houses/:id" element={
+                <ProtectedRoute>
+                  <HouseDetail />
+                </ProtectedRoute>
+              } />
+              <Route path="/houses/:id/expenses" element={
+                <ProtectedRoute>
+                  <HouseExpenses />
+                </ProtectedRoute>
+              } />
+              <Route path="/houses/:id/meal-attendance" element={
+                <ProtectedRoute>
+                  <MealAttendance />
+                </ProtectedRoute>
+              } />
+              <Route path="/houses/:id/balance" element={
+                <ProtectedRoute>
+                  <HouseBalance />
+                </ProtectedRoute>
+              } />
+              
+              {/* Feature-flagged routes */}
+              <Route path="/budgets" element={
+                <ProtectedRoute>
+                  <Budgets />
+                </ProtectedRoute>
+              } />
+              <Route path="/goals" element={
+                <ProtectedRoute>
+                  <Goals />
+                </ProtectedRoute>
+              } />
+              <Route path="/analytics" element={
+                <ProtectedRoute>
+                  <Analytics />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="/settings" element={
+                <ProtectedRoute>
+                  <Settings />
+                </ProtectedRoute>
+              } />
 
-            {/* FinmateAI Route */}
-            <Route path="/finmate-ai" element={
-              <ProtectedRoute>
-                <FinmateAI />
-              </ProtectedRoute>
-            } />
+              {/* FinmateAI Route */}
+              <Route path="/finmate-ai" element={
+                <ProtectedRoute>
+                  <FinmateAI />
+                </ProtectedRoute>
+              } />
 
-            {/* Profile Route */}
-            <Route path="/profile" element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            } />
+              {/* Profile Route */}
+              <Route path="/profile" element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              } />
 
-            {/* Catch-all route for 404 */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </TooltipProvider>
+              {/* Catch-all route for 404 */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </TooltipProvider>
+        </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
   </BrowserRouter>

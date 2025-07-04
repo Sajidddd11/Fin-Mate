@@ -97,10 +97,10 @@ export const NotificationBar = () => {
           />
 
           {/* Notification Panel */}
-          <div className="absolute right-0 mt-2 w-80 bg-white/95 backdrop-blur-md border border-gray-200 rounded-xl shadow-premium z-50">
-            <div className="p-4 border-b border-gray-200">
+          <div className="absolute right-0 mt-2 w-80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-gray-200 dark:border-gray-800 rounded-xl shadow-premium z-50">
+            <div className="p-4 border-b border-gray-200 dark:border-gray-800">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                   Notifications
                 </h3>
                 <Button
@@ -115,7 +115,7 @@ export const NotificationBar = () => {
 
             <div className="max-h-96 overflow-y-auto">
               {notificationList.length === 0 ? (
-                <div className="p-6 text-center text-gray-500">
+                <div className="p-6 text-center text-gray-500 dark:text-gray-400">
                   <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
                   <p>No notifications yet</p>
                 </div>
@@ -124,8 +124,8 @@ export const NotificationBar = () => {
                   <div
                     key={notification.id}
                     className={cn(
-                      "p-4 border-b border-gray-100 hover:bg-gray-50/50 transition-colors",
-                      !notification.read && "bg-blue-50/30",
+                      "p-4 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors",
+                      !notification.read && "bg-blue-50/30 dark:bg-blue-900/20",
                     )}
                   >
                     <div className="flex items-start justify-between">
@@ -133,17 +133,17 @@ export const NotificationBar = () => {
                         <NotificationIcon type={notification.type} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-medium text-gray-900 truncate">
+                            <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                               {notification.title}
                             </h4>
                             {!notification.read && (
                               <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 ml-2" />
                             )}
                           </div>
-                          <p className="text-sm text-gray-600 mt-1 line-clamp-2">
+                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
                             {notification.message}
                           </p>
-                          <span className="text-xs text-gray-400 mt-1">
+                          <span className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                             {notification.time}
                           </span>
                         </div>
@@ -176,7 +176,7 @@ export const NotificationBar = () => {
             </div>
 
             {notificationList.length > 0 && (
-              <div className="p-3 border-t border-gray-200">
+              <div className="p-3 border-t border-gray-200 dark:border-gray-800">
                 <Button
                   variant="ghost"
                   size="sm"

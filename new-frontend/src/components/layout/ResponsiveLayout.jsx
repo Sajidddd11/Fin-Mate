@@ -10,7 +10,7 @@ export const ResponsiveLayout = ({
   className,
 }) => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       <Navbar />
 
       <div className="flex">

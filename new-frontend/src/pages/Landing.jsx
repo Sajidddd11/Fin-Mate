@@ -55,20 +55,20 @@ const Landing = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200">
+      <header className="sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
         <div className="max-w-7xl mx-auto px-4 md:px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
                 <DollarSign className="h-5 w-5 text-white" />
               </div>
-              <span className="font-bold text-xl text-gray-900">Fin‑Mate</span>
+              <span className="font-bold text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
             </div>
             {isAuthenticated ? (
               <div className="hidden md:flex items-center space-x-4">
-                <span className="text-gray-700 font-semibold">Welcome Back{user?.name ? `, ${user.name}` : ""}!</span>
+                <span className="text-gray-700 dark:text-gray-300 font-semibold">Welcome Back{user?.name ? `, ${user.name}` : ""}!</span>
                 <Button
                   asChild
                   className="bg-finmate-primary hover:bg-finmate-primary/90"
@@ -100,14 +100,14 @@ const Landing = () => {
       <section className="pt-12 md:pt-20 pb-16 md:pb-32 px-4 md:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-12 md:mb-16">
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-gray-100 mb-6 leading-tight">
               Take Control of Your
               <span className="bg-gradient-to-r from-finmate-primary to-finmate-secondary bg-clip-text text-transparent">
                 {" "}
                 Financial Future
               </span>
             </h1>
-            <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed">
               Fin‑Mate is the modern personal finance app that helps you track
               expenses, set budgets, and achieve your financial goals with
               elegant simplicity.
@@ -161,13 +161,13 @@ const Landing = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-12 md:py-20 bg-white/50">
+      <section className="py-12 md:py-20 bg-white/50 dark:bg-gray-900/50">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="text-center mb-12 md:mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               Everything You Need to Manage Your Money
             </h2>
-            <p className="text-lg md:text-xl text-gray-600">
+            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300">
               Powerful features designed for modern financial management
             </p>
           </div>
@@ -180,8 +180,8 @@ const Landing = () => {
                 className="text-center h-full"
               >
                 <feature.icon className="h-10 w-10 text-finmate-primary mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-3">{feature.title}</h3>
-                <p className="text-gray-600">{feature.description}</p>
+                <h3 className="text-lg font-semibold mb-3 dark:text-gray-100">{feature.title}</h3>
+                <p className="text-gray-600 dark:text-gray-300">{feature.description}</p>
               </GlassCard>
             ))}
           </div>
@@ -193,10 +193,10 @@ const Landing = () => {
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-6">
                 Why Choose Fin‑Mate?
               </h2>
-              <p className="text-lg text-gray-600 mb-8">
+              <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
                 Join thousands of users who have transformed their financial
                 habits with our comprehensive money management platform.
               </p>
@@ -204,7 +204,7 @@ const Landing = () => {
                 {benefits.map((benefit, index) => (
                   <div key={index} className="flex items-center space-x-3">
                     <CheckCircle className="h-5 w-5 text-finmate-secondary flex-shrink-0" />
-                    <span className="text-gray-700">{benefit}</span>
+                    <span className="text-gray-700 dark:text-gray-300">{benefit}</span>
                   </div>
                 ))}
               </div>

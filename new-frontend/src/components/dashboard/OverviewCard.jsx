@@ -23,23 +23,23 @@ export const OverviewCard = ({
         <div className="flex-1">
           <div className="flex items-center space-x-2 mb-2">
             <Icon className="h-5 w-5 text-finmate-primary" />
-            <p className="text-sm font-medium text-gray-600">{title}</p>
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{title}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-3xl font-bold text-gray-900">{value}</p>
+            <p className="text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
             <div className="flex items-center space-x-2">
               <span
                 className={cn(
                   "text-sm font-medium",
                   changeType === "positive" && "text-finmate-secondary",
                   changeType === "negative" && "text-finmate-error",
-                  changeType === "neutral" && "text-gray-500",
+                  changeType === "neutral" && "text-gray-500 dark:text-gray-400",
                 )}
               >
                 {change}
               </span>
               {description && (
-                <span className="text-sm text-gray-500">{description}</span>
+                <span className="text-sm text-gray-500 dark:text-gray-400">{description}</span>
               )}
             </div>
           </div>
@@ -48,9 +48,9 @@ export const OverviewCard = ({
           <div
             className={cn(
               "h-12 w-12 rounded-xl flex items-center justify-center",
-              changeType === "positive" && "bg-finmate-secondary/10",
-              changeType === "negative" && "bg-finmate-error/10",
-              changeType === "neutral" && "bg-gray-100",
+              changeType === "positive" && "bg-finmate-secondary/10 dark:bg-finmate-secondary/20",
+              changeType === "negative" && "bg-finmate-error/10 dark:bg-finmate-error/20",
+              changeType === "neutral" && "bg-gray-100 dark:bg-gray-800",
             )}
           >
             <Icon
@@ -58,7 +58,7 @@ export const OverviewCard = ({
                 "h-6 w-6",
                 changeType === "positive" && "text-finmate-secondary",
                 changeType === "negative" && "text-finmate-error",
-                changeType === "neutral" && "text-gray-600",
+                changeType === "neutral" && "text-gray-600 dark:text-gray-300",
               )}
             />
           </div>

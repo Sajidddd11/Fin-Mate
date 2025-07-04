@@ -74,7 +74,7 @@ export const Sidebar = () => {
   }, [accounts, transactions]);
 
   return (
-    <div className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white/90 backdrop-blur-md border-r border-gray-200 overflow-y-auto hidden md:block">
+    <div className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-r border-gray-200 dark:border-gray-800 overflow-y-auto hidden md:block">
       <div className="p-6">
         {/* Quick Add Button */}
         <Button 
@@ -96,7 +96,7 @@ export const Sidebar = () => {
                   "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200",
                   isActive
                     ? "bg-finmate-primary text-white shadow-md"
-                    : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100",
                 )
               }
             >
@@ -109,7 +109,7 @@ export const Sidebar = () => {
         {/* Developer Tools */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-gray-500">Developer</h3>
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Developer</h3>
             <Badge variant="secondary" className="text-xs">
               Beta
             </Badge>
@@ -124,7 +124,7 @@ export const Sidebar = () => {
                     "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200",
                     isActive
                       ? "bg-finmate-info text-white shadow-md"
-                      : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100",
                   )
                 }
               >
@@ -140,15 +140,15 @@ export const Sidebar = () => {
           <div className="text-center">
             <div className="flex items-center justify-center mb-2">
               <TrendingUp className="h-5 w-5 text-finmate-secondary mr-2" />
-              <span className="text-sm font-medium text-gray-600">
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
                 Total Balance
               </span>
             </div>
             {accountsLoading ? (
-              <div className="h-8 bg-gray-200 animate-pulse rounded-md"></div>
+              <div className="h-8 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-md"></div>
             ) : (
               <>
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                   <FormatTaka amount={totalBalance} />
                 </div>
                 <div className={cn(
@@ -165,13 +165,13 @@ export const Sidebar = () => {
 
         {/* Recent Activity */}
         <div>
-          <h3 className="text-sm font-medium text-gray-500 mb-3">
+          <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">
             Recent Activity
           </h3>
           {transactionsLoading ? (
             <div className="space-y-2">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-8 bg-gray-200 animate-pulse rounded-md"></div>
+                <div key={i} className="h-8 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-md"></div>
               ))}
             </div>
           ) : transactions && transactions.length > 0 ? (
@@ -179,9 +179,9 @@ export const Sidebar = () => {
               {transactions.slice(0, 3).map((transaction) => (
                 <div
                   key={transaction.id}
-                  className="flex items-center justify-between p-2 rounded-md hover:bg-gray-50"
+                  className="flex items-center justify-between p-2 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800"
                 >
-                  <span className="text-sm text-gray-700 truncate max-w-[120px]">
+                  <span className="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[120px]">
                     {transaction.description || transaction.category || transaction.type}
                   </span>
                   <span
@@ -189,7 +189,7 @@ export const Sidebar = () => {
                       "text-sm font-medium",
                       transaction.type === "income"
                         ? "text-finmate-secondary"
-                        : "text-gray-600",
+                        : "text-gray-600 dark:text-gray-400",
                     )}
                   >
                     {transaction.type === "expense" ? "-" : "+"}
@@ -199,7 +199,7 @@ export const Sidebar = () => {
               ))}
             </div>
           ) : (
-            <div className="text-sm text-gray-500 text-center py-2">
+            <div className="text-sm text-gray-500 dark:text-gray-400 text-center py-2">
               No recent transactions
             </div>
           )}

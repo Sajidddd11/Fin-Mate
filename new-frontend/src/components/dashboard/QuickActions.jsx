@@ -43,36 +43,19 @@ const quickActions = [
 ];
 
 export const QuickActions = () => {
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const [isAddTransactionModalOpen, setIsAddTransactionModalOpen] =
-    useState(false);
+  const [isAddTransactionModalOpen, setIsAddTransactionModalOpen] = useState(false);
   const [isCreateGoalModalOpen, setIsCreateGoalModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
-  const handleImportData = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".csv,.xlsx,.xls";
-    input.onchange = (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        toast({
-          title: "Import Started! 📤",
-          description: `Processing ${file.name}. This may take a few moments.`,
-        });
-      }
-    };
-    input.click();
-  };
-
-  const handleQuickAction = (action) => {
-    switch (action.label) {
+  const handleActionClick = (label) => {
+    switch (label) {
       case "Add Transaction":
         setIsAddTransactionModalOpen(true);
         break;
       case "Import Data":
-        handleImportData();
+        setIsExportModalOpen(true);
         break;
       case "Set Goal":
         setIsCreateGoalModalOpen(true);
@@ -81,60 +64,58 @@ export const QuickActions = () => {
         navigate("/analytics");
         break;
       default:
-        break;
+        toast({
+          title: "Feature Coming Soon",
+          description: `The ${label} feature will be available soon!`,
+        });
     }
   };
 
   return (
-    <GlassCard variant="premium">
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-          Quick Actions
-        </h3>
-        <p className="text-sm text-gray-600">
-          Get started with these common tasks
-        </p>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Quick Actions</h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Get started with these common tasks</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-        {quickActions.map((action, index) => (
-          <Button
-            key={index}
-            variant="ghost"
-            className="h-auto p-4 flex items-center sm:flex-col sm:items-start space-x-3 sm:space-x-0 sm:space-y-3 hover:bg-gray-50 border border-gray-100 hover:border-gray-200 transition-all duration-200 w-full justify-start"
-            onClick={() => handleQuickAction(action)}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {quickActions.map((action) => (
+          <GlassCard
+            key={action.label}
+            variant="subtle"
+            className="cursor-pointer hover:scale-[1.03] transition-all"
+            onClick={() => handleActionClick(action.label)}
           >
-            <div
-              className={`h-10 w-10 ${action.color} rounded-lg flex items-center justify-center flex-shrink-0`}
-            >
-              <action.icon className="h-5 w-5 text-white" />
-            </div>
-            <div className="text-left flex-1 sm:flex-none">
-              <div className="font-medium text-gray-900 text-sm">
-                {action.label}
+            <div className="flex items-start space-x-4">
+              <div
+                className={`${action.color} h-10 w-10 rounded-lg flex items-center justify-center text-white`}
+              >
+                <action.icon className="h-5 w-5" />
               </div>
-              <div className="text-xs text-gray-500 mt-1">
-                {action.description}
+              <div>
+                <h3 className="font-medium text-gray-900 dark:text-gray-100">{action.label}</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  {action.description}
+                </p>
               </div>
             </div>
-          </Button>
+          </GlassCard>
         ))}
       </div>
 
+      {/* Modals */}
       <AddTransactionModal
         isOpen={isAddTransactionModalOpen}
         onClose={() => setIsAddTransactionModalOpen(false)}
       />
-
       <CreateGoalModal
         isOpen={isCreateGoalModalOpen}
         onClose={() => setIsCreateGoalModalOpen(false)}
       />
-
       <ExportReportModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
       />
-    </GlassCard>
+    </div>
   );
 };
