@@ -31,21 +31,93 @@ export const authAPI = {
       phoneNumber: userData.phoneNumber,
     };
     
+    // This now returns registrationData instead of token
     const response = await apiClient.post("/auth/register", backendUserData);
-    if (response.token) {
-      apiClient.setToken(response.token);
-    }
+    
     return {
-      token: response.token,
-      user: {
-        id: response.id,
-        email: response.email,
-        name: response.name,
-        firstName: response.name?.split(" ")[0] || "",
-        lastName: response.name?.split(" ").slice(1).join(" ") || "",
-        phoneNumber: response.phoneNumber,
-      },
+      registrationData: response.registrationData,
+      phoneNumber: response.phoneNumber,
+      message: response.message
     };
+  },
+
+  verifyOTP: async (verificationData) => {
+    try {
+      let response;
+      
+      if (verificationData.isGoogleAuth) {
+        // Complete Google registration with OTP
+        response = await apiClient.post("/auth/google/complete-registration", {
+          phoneNumber: verificationData.phoneNumber,
+          otpCode: verificationData.otpCode,
+          googleAuthData: verificationData.googleAuthData
+        });
+      } else {
+        // Complete regular registration with OTP
+        console.log("Verifying OTP with data:", {
+          phoneNumber: verificationData.phoneNumber,
+          otpCode: verificationData.otpCode,
+          registrationData: verificationData.registrationData
+        });
+        
+        response = await apiClient.post("/auth/verify-and-register", {
+          phoneNumber: verificationData.phoneNumber,
+          otpCode: verificationData.otpCode,
+          registrationData: verificationData.registrationData
+        });
+      }
+
+      console.log("OTP verification response:", response);
+
+      // Check if the response contains an error message or is not successful
+      if (response.success === false || 
+          (response.message && (
+            response.message.includes("Invalid") || 
+            response.message.includes("failed") || 
+            response.message.includes("expired")
+          ))
+      ) {
+        throw new Error(response.message || "Verification failed. Please try again.");
+      }
+
+      if (response.token) {
+        apiClient.setToken(response.token);
+        
+        return {
+          token: response.token,
+          user: {
+            id: response.id,
+            email: response.email,
+            name: response.name,
+            firstName: response.name?.split(" ")[0] || "",
+            lastName: response.name?.split(" ").slice(1).join(" ") || "",
+            phoneNumber: response.phoneNumber,
+          },
+        };
+      } else {
+        throw new Error("Verification failed. No token received from server.");
+      }
+    } catch (error) {
+      console.error("OTP verification error in API:", error);
+      throw error;
+    }
+  },
+
+  resendOTP: async (resendData) => {
+    if (resendData.isGoogleAuth) {
+      // Resend OTP for Google auth
+      return apiClient.post("/auth/google/phone-verification", {
+        googleAuthData: resendData.googleAuthData,
+        phoneNumber: resendData.phoneNumber
+      });
+    } else {
+      // Resend OTP for regular registration
+      return apiClient.post("/auth/register", {
+        registrationData: resendData.registrationData,
+        phoneNumber: resendData.phoneNumber,
+        resendOTP: true
+      });
+    }
   },
 
   googleLogin: async () => {

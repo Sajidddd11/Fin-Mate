@@ -67,16 +67,57 @@ export const useAuth = () => {
   const registerMutation = useMutation({
     mutationFn: authAPI.register,
     onSuccess: (data) => {
-      queryClient.setQueryData(["currentUser"], data.user);
-      localStorage.setItem("user", JSON.stringify(data.user)); // ⬅️    
+      // Instead of setting user data, we redirect to OTP verification
       toast({
-        title: "Welcome to Fin-Mate! 🎉",
-        description: "Your account has been created successfully.",
+        title: "Verification Required",
+        description: "Please enter the verification code sent to your phone.",
       });
+      // Redirect to OTP verification page with registration data
+      window.location.href = `/verify-otp?registrationData=${encodeURIComponent(data.registrationData)}&phoneNumber=${encodeURIComponent(data.phoneNumber)}`;
     },
     onError: (error) => {
       toast({
         title: "Registration Failed",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyOTPMutation = useMutation({
+    mutationFn: authAPI.verifyOTP,
+    onSuccess: (data) => {
+      console.log("OTP verification successful:", data);
+      
+      if (data && data.token && data.user) {
+        queryClient.setQueryData(["currentUser"], data.user);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        
+        // Don't show toast here, let the component handle success
+        return data;
+      } else {
+        console.error("Invalid response from server:", data);
+        throw new Error("Invalid response from server");
+      }
+    },
+    onError: (error) => {
+      // Don't show toast here, let the component handle the error
+      console.error("OTP verification error in mutation:", error);
+      throw error;
+    },
+  });
+
+  const resendOTPMutation = useMutation({
+    mutationFn: authAPI.resendOTP,
+    onSuccess: () => {
+      toast({
+        title: "OTP Resent",
+        description: "A new verification code has been sent to your phone.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to Resend OTP",
         description: error.message || "Please try again.",
         variant: "destructive",
       });
@@ -157,12 +198,16 @@ export const useAuth = () => {
   return {
     login: loginMutation.mutate,
     register: registerMutation.mutate,
+    verifyOTP: verifyOTPMutation.mutate,
+    resendOTP: resendOTPMutation.mutate,
     googleLogin: googleLoginMutation.mutate,
     logout: logoutMutation.mutate,
     user: currentUserQuery.data,
     isLoading:
       loginMutation.isPending ||
       registerMutation.isPending ||
+      verifyOTPMutation.isPending ||
+      resendOTPMutation.isPending ||
       googleLoginMutation.isPending ||
       handleAuthCallbackMutation.isPending ||
       currentUserQuery.isLoading,

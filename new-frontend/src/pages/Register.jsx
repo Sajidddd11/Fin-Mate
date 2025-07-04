@@ -48,20 +48,20 @@ const Register = () => {
         // Format phone number with Bangladesh country code
         const formattedPhoneNumber = `+88${values.phoneNumber}`;
         
-        await register({
+        const response = await register({
           name: `${values.firstName} ${values.lastName}`,
           email: values.email,
           password: values.password,
           phoneNumber: formattedPhoneNumber,
         });
         
+        // The register function now redirects to OTP page, so we don't need to do anything else here
         setModal({
           open: true,
           type: "success",
-          title: "Account Created!",
-          description: "Redirecting to your dashboard...",
+          title: "Verification Required",
+          description: "Please check your phone for a verification code.",
         });
-        setTimeout(() => navigate("/dashboard"), 1500);
       } catch (err) {
         setModal({
           open: true,

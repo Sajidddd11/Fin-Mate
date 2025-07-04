@@ -17,6 +17,8 @@ import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
+import VerifyOTP from "./pages/VerifyOTP";
+import PhoneVerification from "./pages/PhoneVerification";
 import FinmateAI from "./pages/FinmateAI";
 import Profile from "./pages/Profile";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -77,7 +79,9 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-otp" element={<VerifyOTP />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/auth/phone-verification" element={<PhoneVerification />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 

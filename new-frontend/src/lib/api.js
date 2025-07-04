@@ -1,7 +1,7 @@
 // API Configuration for Fin-Mate Backend Integration
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001/api";
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 
 // API Client Configuration
 class ApiClient {
@@ -103,6 +103,7 @@ class ApiClient {
     }
 
     try {
+      console.log(`Making ${options.method || 'GET'} request to: ${url}`);
       const response = await fetch(url, config);
 
       // Handle unauthorized requests
@@ -120,6 +121,8 @@ class ApiClient {
       } else {
         data = await response.text().catch(() => "");
       }
+
+      console.log(`Response from ${url}:`, data);
 
       // Handle other HTTP errors
       if (!response.ok) {

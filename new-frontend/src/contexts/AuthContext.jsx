@@ -20,6 +20,8 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     googleLogin,
+    verifyOTP,
+    resendOTP,
     isAuthenticated,
     isLoading,
   } = useAuthApi();
@@ -45,6 +47,8 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     googleLogin,
+    verifyOTP,
+    resendOTP,
     isAuthenticated,
     isLoading,
     isInitialized,

@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
 const axios = require('axios');
+const crypto = require('crypto');
 
 /**
  * SMS Service for sending text messages
@@ -57,7 +58,11 @@ class SmsService {
       });
 
       const responseData = response.data;
-      const isSuccess = responseData.status === 'success' || responseData.status === 200;
+      // Consider both 'success' and 'QUEUED' status as successful
+      const isSuccess = responseData.status === 'success' || 
+                        responseData.status === 200 || 
+                        responseData.status === 'QUEUED' ||
+                        responseData.success === true;
       
       // Update notification record with response
       await supabase
@@ -86,6 +91,213 @@ class SmsService {
         message: error.message || 'Failed to send SMS',
         error
       };
+    }
+  }
+
+  /**
+   * Generate a random OTP code
+   * @param {number} length - Length of OTP code (default: 6)
+   * @returns {string} - OTP code
+   */
+  generateOTP(length = 6) {
+    // Generate a random number with specified length
+    const min = Math.pow(10, length - 1);
+    const max = Math.pow(10, length) - 1;
+    return Math.floor(min + Math.random() * (max - min + 1)).toString();
+  }
+
+  /**
+   * Store OTP in database with expiration
+   * @param {string} phoneNumber - User's phone number
+   * @param {string} otp - Generated OTP
+   * @param {number} expiresInMinutes - OTP expiration time in minutes
+   * @returns {Promise<Object>} - Created OTP record
+   */
+  async storeOTP(phoneNumber, otp, expiresInMinutes = 10) {
+    try {
+      // Calculate expiration time
+      const expiresAt = new Date();
+      expiresAt.setMinutes(expiresAt.getMinutes() + expiresInMinutes);
+      
+      // Check if there's an existing OTP for this phone number
+      const { data: existingOTP } = await supabase
+        .from('phone_verification_otps')
+        .select('*')
+        .eq('phone_number', phoneNumber)
+        .single();
+      
+      if (existingOTP) {
+        // Update existing OTP
+        const { data, error } = await supabase
+          .from('phone_verification_otps')
+          .update({
+            otp,
+            expires_at: expiresAt.toISOString(),
+            attempts: 0,
+            verified: false
+          })
+          .eq('id', existingOTP.id)
+          .select()
+          .single();
+          
+        if (error) throw error;
+        return data;
+      } else {
+        // Create new OTP record
+        const { data, error } = await supabase
+          .from('phone_verification_otps')
+          .insert({
+            phone_number: phoneNumber,
+            otp,
+            expires_at: expiresAt.toISOString(),
+            attempts: 0,
+            verified: false
+          })
+          .select()
+          .single();
+          
+        if (error) throw error;
+        return data;
+      }
+    } catch (error) {
+      console.error('Error storing OTP:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Send OTP verification SMS
+   * @param {string} phoneNumber - User's phone number
+   * @returns {Promise<Object>} - Response with OTP details (success, message)
+   */
+  async sendOTPSms(phoneNumber) {
+    try {
+      // Generate OTP
+      const otp = this.generateOTP(6);
+      
+      // Store OTP in database
+      await this.storeOTP(phoneNumber, otp);
+      
+      // Send OTP via SMS
+      const message = `Your Fin-Mate verification code is: ${otp}. Valid for 10 minutes. Do not share this code with anyone.`;
+      const result = await this.sendSms(phoneNumber, message, 'verification');
+      
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to send OTP');
+      }
+      
+      return {
+        success: true,
+        message: 'OTP sent successfully',
+        phoneNumber
+      };
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      return {
+        success: false,
+        message: error.message || 'Failed to send OTP',
+        error
+      };
+    }
+  }
+
+  /**
+   * Verify OTP code
+   * @param {string} phoneNumber - User's phone number
+   * @param {string} otpCode - OTP code to verify
+   * @returns {Promise<Object>} - Verification result
+   */
+  async verifyOTP(phoneNumber, otpCode) {
+    try {
+      console.log(`Verifying OTP for ${phoneNumber} with code ${otpCode}`);
+      
+      // Get the OTP record from the database
+      const { data: otpRecords, error } = await supabase
+        .from('phone_verification_otps')
+        .select('*')
+        .eq('phone_number', phoneNumber)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) {
+        console.error('Error fetching OTP record:', error);
+        return { success: false, message: 'Error verifying OTP' };
+      }
+
+      if (!otpRecords || otpRecords.length === 0) {
+        console.log('No OTP record found for phone number:', phoneNumber);
+        return { success: false, message: 'No verification code found for this phone number' };
+      }
+
+      const otpRecord = otpRecords[0];
+      console.log('OTP record found:', {
+        id: otpRecord.id,
+        otp: otpRecord.otp,
+        otpCode: otpCode,
+        match: otpRecord.otp === otpCode,
+        attempts: otpRecord.attempts,
+        verified: otpRecord.verified,
+        expires_at: otpRecord.expires_at
+      });
+
+      // Check if OTP is already verified
+      if (otpRecord.verified) {
+        console.log('OTP already verified');
+        return { success: false, message: 'This code has already been used' };
+      }
+
+      // Check if OTP is expired
+      const now = new Date();
+      const expiresAt = new Date(otpRecord.expires_at);
+      if (now > expiresAt) {
+        console.log('OTP expired at:', expiresAt);
+        return { success: false, message: 'Verification code has expired' };
+      }
+
+      // Check if max attempts reached
+      if (otpRecord.attempts >= 3) {
+        console.log('Max attempts reached');
+        return { success: false, message: 'Too many failed attempts. Request a new code' };
+      }
+
+      // Check if OTP matches
+      if (otpRecord.otp !== otpCode) {
+        console.log('OTP does not match. Incrementing attempts');
+        
+        // Increment attempts
+        const { error: updateError } = await supabase
+          .from('phone_verification_otps')
+          .update({ attempts: otpRecord.attempts + 1 })
+          .eq('id', otpRecord.id);
+        
+        if (updateError) {
+          console.error('Error updating attempts:', updateError);
+        }
+        
+        const remainingAttempts = 3 - (otpRecord.attempts + 1);
+        return { 
+          success: false, 
+          message: `Invalid verification code. ${remainingAttempts} attempts remaining`,
+          remainingAttempts
+        };
+      }
+
+      // Mark OTP as verified
+      console.log('OTP matches. Marking as verified');
+      const { error: verifyError } = await supabase
+        .from('phone_verification_otps')
+        .update({ verified: true })
+        .eq('id', otpRecord.id);
+
+      if (verifyError) {
+        console.error('Error marking OTP as verified:', verifyError);
+        return { success: false, message: 'Error verifying OTP' };
+      }
+
+      return { success: true, message: 'Phone verified successfully' };
+    } catch (error) {
+      console.error('Error in verifyOTP:', error);
+      return { success: false, message: 'Server error during verification' };
     }
   }
 

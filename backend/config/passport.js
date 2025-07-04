@@ -37,42 +37,49 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
           return done(fetchError);
         }
 
-        let user = existingUser;
+        // If user exists and has phone number, proceed with normal login
+        if (existingUser && existingUser.phone_number) {
+          // Generate JWT token
+          const token = jwt.sign(
+            { id: existingUser.id, email: existingUser.email },
+            process.env.JWT_SECRET,
+            { expiresIn: '30d' }
+          );
 
-        // If user doesn't exist, create a new one
-        if (!user) {
-          console.log('Creating new user from Google login:', email);
-          
-          const { data: newUser, error: createError } = await supabase
-            .from('users')
-            .insert([
-              { 
-                email, 
-                name, 
-                password: '' // Empty password for OAuth users
-              }
-            ])
-            .select();
-
-          if (createError) {
-            console.error('Error creating user:', createError);
-            return done(createError);
-          }
-
-          user = newUser[0];
+          return done(null, { 
+            user: existingUser, 
+            token,
+            isNewUser: false
+          });
         }
-
-        // Generate JWT token
-        const token = jwt.sign(
-          { id: user.id, email: user.email },
+        
+        // If user exists but doesn't have phone number, or if user doesn't exist
+        // Create temporary user data or get existing user data
+        const userData = existingUser || {
+          email,
+          name,
+          password: '', // Empty password for OAuth users
+          isNewRegistration: true
+        };
+        
+        // Create a temporary token with user data for the frontend to complete registration with phone verification
+        const authData = jwt.sign(
+          { 
+            id: existingUser ? existingUser.id : null,
+            email, 
+            name,
+            isNewUser: !existingUser
+          },
           process.env.JWT_SECRET,
-          { expiresIn: '30d' }
+          { expiresIn: '15m' }
         );
 
-        // Return user and token
+        // Return auth data for phone verification
         return done(null, { 
-          user, 
-          token 
+          user: userData, 
+          token: null, // No token yet - will be generated after phone verification
+          authData, // Temporary auth data for phone verification
+          requiresPhoneVerification: true
         });
       } catch (error) {
         console.error('Error in Google authentication:', error);

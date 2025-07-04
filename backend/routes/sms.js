@@ -6,6 +6,107 @@ const supabase = require('../config/supabase');
 
 /**
  * @swagger
+ * /sms/send-otp:
+ *   post:
+ *     summary: Send OTP verification code to a phone number
+ *     tags: [SMS]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phoneNumber
+ *             properties:
+ *               phoneNumber:
+ *                 type: string
+ *                 description: Phone number to verify with +88 prefix
+ *     responses:
+ *       200:
+ *         description: OTP sent successfully
+ *       400:
+ *         description: Invalid input or failed to send OTP
+ *       500:
+ *         description: Server error
+ */
+router.post('/send-otp', async (req, res) => {
+  try {
+    const { phoneNumber } = req.body;
+
+    if (!phoneNumber) {
+      return res.status(400).json({ message: 'Phone number is required' });
+    }
+
+    const result = await smsService.sendOTPSms(phoneNumber);
+
+    if (!result.success) {
+      return res.status(400).json({ message: result.message, error: result.error });
+    }
+
+    res.json({ message: 'OTP sent successfully', phoneNumber: result.phoneNumber });
+  } catch (error) {
+    console.error('Error sending OTP:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /sms/verify-otp:
+ *   post:
+ *     summary: Verify OTP code for a phone number
+ *     tags: [SMS]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - phoneNumber
+ *               - otpCode
+ *             properties:
+ *               phoneNumber:
+ *                 type: string
+ *                 description: Phone number to verify with +88 prefix
+ *               otpCode:
+ *                 type: string
+ *                 description: OTP code received via SMS
+ *     responses:
+ *       200:
+ *         description: Phone number verified successfully
+ *       400:
+ *         description: Invalid input or verification failed
+ *       500:
+ *         description: Server error
+ */
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const { phoneNumber, otpCode } = req.body;
+
+    if (!phoneNumber || !otpCode) {
+      return res.status(400).json({ message: 'Phone number and OTP code are required' });
+    }
+
+    const result = await smsService.verifyOTP(phoneNumber, otpCode);
+
+    if (!result.success) {
+      return res.status(400).json({ 
+        message: result.message, 
+        remainingAttempts: result.remainingAttempts 
+      });
+    }
+
+    res.json({ message: 'Phone number verified successfully' });
+  } catch (error) {
+    console.error('Error verifying OTP:', error);
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+/**
+ * @swagger
  * /sms/send:
  *   post:
  *     summary: Send an SMS message
