@@ -3,6 +3,10 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
+const passport = require('../config/passport');
+
+// Check if Google OAuth is configured
+const isGoogleAuthEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 /**
  * @swagger
@@ -209,5 +213,61 @@ router.post('/login', async (req, res) => {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
+
+// Google Authentication Routes - Only if Google OAuth is configured
+if (isGoogleAuthEnabled) {
+  /**
+   * @swagger
+   * /auth/google:
+   *   get:
+   *     summary: Initiate Google OAuth authentication
+   *     tags: [Authentication]
+   *     responses:
+   *       302:
+   *         description: Redirects to Google login
+   */
+  // Initiate Google OAuth login
+  router.get('/google', passport.authenticate('google', {
+    scope: ['profile', 'email']
+  }));
+
+  /**
+   * @swagger
+   * /auth/google/callback:
+   *   get:
+   *     summary: Handle Google OAuth callback
+   *     tags: [Authentication]
+   *     responses:
+   *       302:
+   *         description: Redirects to frontend with token
+   *       401:
+   *         description: Authentication failed
+   */
+  // Handle Google OAuth callback
+  router.get('/google/callback', 
+    passport.authenticate('google', { session: false, failureRedirect: '/auth?error=google_auth_failed' }),
+    (req, res) => {
+      try {
+        // req.user contains the authenticated user and token from the strategy
+        const { user, token } = req.user;
+        
+        // Redirect to frontend with token
+        const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/callback?token=${token}&id=${user.id}&email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}`;
+        
+        res.redirect(redirectUrl);
+      } catch (error) {
+        console.error('Error in Google callback handler:', error);
+        res.redirect('/auth?error=internal_server_error');
+      }
+    }
+  );
+} else {
+  // Fallback route for when Google OAuth is not configured
+  router.get('/google', (req, res) => {
+    res.status(501).json({ 
+      message: 'Google authentication is not configured. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your .env file.' 
+    });
+  });
+}
 
 module.exports = router; 

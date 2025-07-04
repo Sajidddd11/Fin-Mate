@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api";
 
-// Using your existing Supabase backend with Express routes
+// Using your existing backend with Express routes
 
 // Authentication Services
 export const authAPI = {
@@ -45,8 +45,46 @@ export const authAPI = {
     };
   },
 
+  googleLogin: async () => {
+    // Redirect to the backend's Google authentication endpoint
+    window.location.href = `${apiClient.baseURL}/auth/google`;
+    // This function doesn't return anything as it redirects the browser
+    return {};
+  },
+
+  handleAuthCallback: async (params) => {
+    try {
+      // Extract token and user info from URL params
+      const { token, id, email, name } = params;
+      
+      if (!token || !id || !email) {
+        throw new Error("Invalid authentication data");
+      }
+      
+      // Set the token in the API client
+      apiClient.setToken(token);
+      
+      // Create user object
+      const user = {
+        id,
+        email,
+        name: decodeURIComponent(name || ''),
+        firstName: decodeURIComponent(name || '').split(" ")[0] || "",
+        lastName: decodeURIComponent(name || '').split(" ").slice(1).join(" ") || "",
+      };
+      
+      // Store user in localStorage
+      localStorage.setItem("user", JSON.stringify(user));
+      
+      return { token, user };
+    } catch (error) {
+      console.error("Auth callback error:", error);
+      throw error;
+    }
+  },
+
   logout: async () => {
-    // The backend doesn't have a logout endpoint, so we just clear the token
+    // Clear token from local storage
     apiClient.setToken(null);
     return true;
   },

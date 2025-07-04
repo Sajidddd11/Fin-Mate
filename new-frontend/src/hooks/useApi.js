@@ -15,15 +15,37 @@ import {
   balanceTransactionsAPI
 } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 
 // Auth Hooks
 export const useAuth = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Get current location safely
+  let isAuthCallback = false;
+  let callbackParams = {};
+  try {
+    const location = useLocation();
+    isAuthCallback = location.pathname === "/auth/callback";
+    
+    // Extract query parameters if we're on the callback page
+    if (isAuthCallback) {
+      const searchParams = new URLSearchParams(location.search);
+      callbackParams = {
+        token: searchParams.get('token'),
+        id: searchParams.get('id'),
+        email: searchParams.get('email'),
+        name: searchParams.get('name')
+      };
+    }
+  } catch (error) {
+    // If useLocation fails, we're not in a router context
+    console.warn("Router context not available");
+  }
 
   const loginMutation = useMutation({
-    mutationFn: authAPI.login,
     mutationFn: authAPI.login,
     onSuccess: (data) => {
       queryClient.setQueryData(["currentUser"], data.user);
@@ -61,6 +83,47 @@ export const useAuth = () => {
     },
   });
 
+  const googleLoginMutation = useMutation({
+    mutationFn: authAPI.googleLogin,
+    // No onSuccess handler needed as the function redirects the browser
+    onError: (error) => {
+      toast({
+        title: "Google Login Failed",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAuthCallbackMutation = useMutation({
+    mutationFn: (params) => authAPI.handleAuthCallback(params),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["currentUser"], data.user);
+      toast({
+        title: "Welcome to Fin-Mate! 👋",
+        description: "You've been successfully logged in with Google.",
+      });
+      // Redirect to dashboard after successful login
+      window.location.href = "/dashboard";
+    },
+    onError: (error) => {
+      toast({
+        title: "Authentication Failed",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+      // Redirect to login page on error
+      window.location.href = "/auth";
+    },
+  });
+
+  // Handle OAuth callback automatically
+  useEffect(() => {
+    if (isAuthCallback && callbackParams.token) {
+      handleAuthCallbackMutation.mutate(callbackParams);
+    }
+  }, [isAuthCallback, callbackParams.token]);
+
   const logoutMutation = useMutation({
     mutationFn: authAPI.logout,
     onSuccess: () => {
@@ -94,11 +157,14 @@ export const useAuth = () => {
   return {
     login: loginMutation.mutate,
     register: registerMutation.mutate,
+    googleLogin: googleLoginMutation.mutate,
     logout: logoutMutation.mutate,
     user: currentUserQuery.data,
     isLoading:
       loginMutation.isPending ||
       registerMutation.isPending ||
+      googleLoginMutation.isPending ||
+      handleAuthCallbackMutation.isPending ||
       currentUserQuery.isLoading,
     isAuthenticated: !!currentUserQuery.data,
   };

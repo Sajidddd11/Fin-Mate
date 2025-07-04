@@ -28,7 +28,7 @@ class Graph:
         self.graph = StateGraph(AgentState)
         # Set API key
         os.environ["OPENAI_API_KEY"] = (
-            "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"
+            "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"
         )
         # Initialize LLM
         model = ChatOpenAI(model="gpt-4o", temperature=0, verbose=False)
