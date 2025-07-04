@@ -110,6 +110,11 @@ const Auth = () => {
                 {formik.touched.password && formik.errors.password && (
                   <p className="text-sm text-red-500 mt-1">{formik.errors.password}</p>
                 )}
+                <div className="flex justify-end mt-1">
+                  <Link to="/forgot-password" className="text-xs text-finmate-primary hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
               </div>
 
               <Button type="submit" className="w-full" disabled={isLoading}>

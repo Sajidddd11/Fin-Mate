@@ -19,6 +19,8 @@ import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 import FinmateAI from "./pages/FinmateAI";
 import Profile from "./pages/Profile";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 // Import bachelor house pages
 import Houses from "./pages/Houses";
@@ -76,6 +78,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/register" element={<Register />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Protected routes */}
             <Route path="/dashboard" element={
