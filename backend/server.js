@@ -16,6 +16,7 @@ const bankSyncRoutes = require('./routes/bankSync');
 const budgetRoutes = require('./routes/budgets');
 const goalRoutes = require('./routes/goals');
 const analyticsRoutes = require('./routes/analytics');
+const smsRoutes = require('./routes/sms');
 
 // Import bachelor house management routes
 const housesRoutes = require('./routes/houses');
@@ -50,6 +51,7 @@ app.use('/api/bank-sync', bankSyncRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/sms', smsRoutes);
 
 // Bachelor house management routes
 app.use('/api/houses', housesRoutes);

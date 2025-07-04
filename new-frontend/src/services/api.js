@@ -17,6 +17,7 @@ export const authAPI = {
         name: response.name,
         firstName: response.name?.split(" ")[0] || "",
         lastName: response.name?.split(" ").slice(1).join(" ") || "",
+        phoneNumber: response.phoneNumber,
       },
     };
   },
@@ -26,7 +27,8 @@ export const authAPI = {
     const backendUserData = {
       email: userData.email,
       password: userData.password,
-      name: `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
+      name: userData.name || `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
+      phoneNumber: userData.phoneNumber,
     };
     
     const response = await apiClient.post("/auth/register", backendUserData);
@@ -41,6 +43,7 @@ export const authAPI = {
         name: response.name,
         firstName: response.name?.split(" ")[0] || "",
         lastName: response.name?.split(" ").slice(1).join(" ") || "",
+        phoneNumber: response.phoneNumber,
       },
     };
   },

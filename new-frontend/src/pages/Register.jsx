@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { Link, useNavigate } from "react-router-dom";
-import { DollarSign } from "lucide-react";
+import { DollarSign, Phone } from "lucide-react";
 
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusModal } from "@/components/modals/StatusModal";
 import { useAuthContext } from "@/contexts/AuthContext";
+import { Label } from "@/components/ui/label";
 
 const Register = () => {
   const { register, isLoading } = useAuthContext();
@@ -28,6 +29,7 @@ const Register = () => {
       email: "",
       password: "",
       confirmPassword: "",
+      phoneNumber: "",
     },
     validationSchema: Yup.object({
       firstName: Yup.string().required("First name is required"),
@@ -37,14 +39,20 @@ const Register = () => {
       confirmPassword: Yup.string()
         .oneOf([Yup.ref("password")], "Passwords must match")
         .required("Please confirm your password"),
+      phoneNumber: Yup.string()
+        .matches(/^01[0-9]{9}$/, "Phone number must be 11 digits starting with '01'")
+        .required("Phone number is required"),
     }),
     onSubmit: async (values) => {
       try {
+        // Format phone number with Bangladesh country code
+        const formattedPhoneNumber = `+88${values.phoneNumber}`;
+        
         await register({
-          firstName: values.firstName,
-          lastName: values.lastName,
+          name: `${values.firstName} ${values.lastName}`,
           email: values.email,
           password: values.password,
+          phoneNumber: formattedPhoneNumber,
         });
         
         setModal({
@@ -126,6 +134,32 @@ const Register = () => {
                 {formik.touched.email && formik.errors.email && (
                   <p className="text-sm text-red-500 mt-1">{formik.errors.email}</p>
                 )}
+              </div>
+
+              <div>
+                <Label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">
+                  Phone Number
+                </Label>
+                <div className="flex">
+                  <div className="flex items-center bg-gray-100 border border-gray-300 rounded-l-md px-3">
+                    <Phone className="h-4 w-4 text-gray-500 mr-1" />
+                    <span className="text-sm text-gray-500">+88</span>
+                  </div>
+                  <Input
+                    id="phoneNumber"
+                    type="text"
+                    placeholder="01XXXXXXXXX"
+                    className="rounded-l-none"
+                    {...formik.getFieldProps("phoneNumber")}
+                    disabled={isLoading}
+                  />
+                </div>
+                {formik.touched.phoneNumber && formik.errors.phoneNumber && (
+                  <p className="text-sm text-red-500 mt-1">{formik.errors.phoneNumber}</p>
+                )}
+                <p className="text-xs text-gray-500 mt-1">
+                  Enter your 11-digit Bangladesh phone number starting with '01'
+                </p>
               </div>
 
               <div>

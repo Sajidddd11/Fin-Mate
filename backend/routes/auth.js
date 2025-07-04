@@ -6,6 +6,7 @@ const supabase = require('../config/supabase');
 const passport = require('../config/passport');
 const transporter = require('../config/nodemailer');
 const crypto = require('crypto');
+const smsService = require('../services/smsService');
 
 // Check if Google OAuth is configured
 const isGoogleAuthEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
@@ -36,6 +37,9 @@ const isGoogleAuthEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGL
  *                 minLength: 6
  *               name:
  *                 type: string
+ *               phoneNumber:
+ *                 type: string
+ *                 description: Phone number with +88 prefix (Bangladesh)
  *     responses:
  *       201:
  *         description: User registered successfully
@@ -52,6 +56,8 @@ const isGoogleAuthEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGL
  *                 email:
  *                   type: string
  *                   format: email
+ *                 phoneNumber:
+ *                   type: string
  *                 token:
  *                   type: string
  *       400:
@@ -62,10 +68,20 @@ const isGoogleAuthEnabled = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGL
 // Register a new user
 router.post('/register', async (req, res) => {
   try {
-    const { email, password, name } = req.body;
+    const { email, password, name, phoneNumber } = req.body;
 
     if (!email || !password || !name) {
-      return res.status(400).json({ message: 'All fields are required' });
+      return res.status(400).json({ message: 'Email, password, and name are required' });
+    }
+
+    // Validate phone number format if provided
+    if (phoneNumber) {
+      // Check if it's a valid Bangladesh number (+8801XXXXXXXXX)
+      if (phoneNumber.length !== 14 || !phoneNumber.startsWith('+8801')) {
+        return res.status(400).json({ 
+          message: 'Invalid phone number format. Must be a Bangladesh number with +88 prefix followed by 01 and 9 more digits (e.g., +8801788040850)' 
+        });
+      }
     }
 
     // Check if user already exists
@@ -87,7 +103,7 @@ router.post('/register', async (req, res) => {
     const { data: newUser, error } = await supabase
       .from('users')
       .insert([
-        { email, password: hashedPassword, name }
+        { email, password: hashedPassword, name, phone_number: phoneNumber || null }
       ])
       .select();
 
@@ -103,10 +119,22 @@ router.post('/register', async (req, res) => {
       { expiresIn: '30d' }
     );
 
+    // Send welcome SMS if phone number is provided
+    if (phoneNumber) {
+      try {
+        const smsResult = await smsService.sendWelcomeSms(phoneNumber, name, newUser[0].id);
+        console.log('Welcome SMS result:', smsResult);
+      } catch (smsError) {
+        console.error('Error sending welcome SMS:', smsError);
+        // Continue with registration even if SMS fails
+      }
+    }
+
     res.status(201).json({
       id: newUser[0].id,
       name: newUser[0].name,
       email: newUser[0].email,
+      phoneNumber: newUser[0].phone_number,
       token
     });
   } catch (error) {
