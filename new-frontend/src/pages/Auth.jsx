@@ -68,22 +68,22 @@ const Auth = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center p-6">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="h-12 w-12 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-xl flex items-center justify-center mx-auto mb-4">
               <DollarSign className="h-7 w-7 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Welcome to Fin‑Mate</h1>
-            <p className="text-gray-600 mt-2">Sign in to your account</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Welcome to Fin‑Mate</h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-2">Sign in to your account</p>
           </div>
 
           {/* Login Form */}
           <GlassCard variant="premium" className="py-8 px-6">
             <form onSubmit={formik.handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Email Address
                 </label>
                 <Input
@@ -93,12 +93,12 @@ const Auth = () => {
                   disabled={isLoading}
                 />
                 {formik.touched.email && formik.errors.email && (
-                  <p className="text-sm text-red-500 mt-1">{formik.errors.email}</p>
+                  <p className="text-sm text-red-500 dark:text-red-400 mt-1">{formik.errors.email}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Password
                 </label>
                 <Input
@@ -108,10 +108,10 @@ const Auth = () => {
                   disabled={isLoading}
                 />
                 {formik.touched.password && formik.errors.password && (
-                  <p className="text-sm text-red-500 mt-1">{formik.errors.password}</p>
+                  <p className="text-sm text-red-500 dark:text-red-400 mt-1">{formik.errors.password}</p>
                 )}
                 <div className="flex justify-end mt-1">
-                  <Link to="/forgot-password" className="text-xs text-finmate-primary hover:underline">
+                  <Link to="/forgot-password" className="text-xs text-finmate-primary hover:underline dark:text-finmate-primary/90">
                     Forgot password?
                   </Link>
                 </div>
@@ -127,7 +127,7 @@ const Auth = () => {
                 <Separator className="w-full" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-gray-500">Or continue with</span>
+                <span className="bg-white dark:bg-gray-800 px-2 text-gray-500 dark:text-gray-400">Or continue with</span>
               </div>
             </div>
 
@@ -161,9 +161,9 @@ const Auth = () => {
               </Button>
             </div>
 
-            <div className="mt-6 text-center text-sm text-gray-600">
+            <div className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
               Don't have an account?{" "}
-              <Link to="/register" className="text-finmate-primary hover:underline">
+              <Link to="/register" className="text-finmate-primary hover:underline dark:text-finmate-primary/90">
                 Sign up
               </Link>
             </div>

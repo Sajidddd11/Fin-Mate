@@ -188,17 +188,17 @@ const HouseBalance = () => {
 
   // Get transaction badge color
   const getTransactionBadgeClass = (type) => {
-    if (!type) return "bg-gray-100 text-gray-800 border-gray-200";
+    if (!type) return "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700";
     
     switch (type.toLowerCase()) {
       case "income":
-        return "bg-green-100 text-green-800 border-green-200";
+        return "bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-200 border-green-200 dark:border-green-800";
       case "expense":
-        return "bg-red-100 text-red-800 border-red-200";
+        return "bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800";
       case "transfer":
-        return "bg-blue-100 text-blue-800 border-blue-200";
+        return "bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800";
       default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+        return "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700";
     }
   };
 
@@ -217,7 +217,7 @@ const HouseBalance = () => {
 
   return (
     <ResponsiveLayout>
-      <div className="space-y-6 max-w-full">
+      <div className="space-y-6 max-w-full dark:text-gray-100">
         {/* Back Button */}
         <Button
           variant="ghost"
@@ -232,10 +232,10 @@ const HouseBalance = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="max-w-full overflow-hidden">
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 break-words">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 break-words">
               House Balance
             </h1>
-            <p className="text-gray-600 mt-1 break-words">
+            <p className="text-gray-600 dark:text-gray-400 mt-1 break-words">
               {house?.name || "Loading..."} - Manage member balances
             </p>
           </div>
@@ -276,10 +276,10 @@ const HouseBalance = () => {
 
         {/* Admin Only Warning */}
         {!isAdmin && (
-          <Alert variant="warning" className="bg-yellow-50 border-yellow-200">
-            <AlertCircle className="h-4 w-4 text-yellow-600" />
-            <AlertTitle>Admin Access Required</AlertTitle>
-            <AlertDescription>
+          <Alert variant="warning" className="bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800">
+            <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+            <AlertTitle className="text-yellow-800 dark:text-yellow-200">Admin Access Required</AlertTitle>
+            <AlertDescription className="text-yellow-700 dark:text-yellow-300">
               Only house administrators can manage member balances.
             </AlertDescription>
           </Alert>
@@ -291,13 +291,13 @@ const HouseBalance = () => {
           onValueChange={setActiveTab}
           className="space-y-4 w-full"
         >
-          <TabsList className="grid grid-cols-2 w-full">
-            <TabsTrigger value="balances" className="flex items-center justify-center">
+          <TabsList className="grid grid-cols-2 w-full dark:bg-gray-800">
+            <TabsTrigger value="balances" className="flex items-center justify-center dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
               <Users className="h-4 w-4 mr-2 hidden sm:block" />
               <span className="hidden sm:inline">Member Balances</span>
               <span className="sm:hidden">Balances</span>
             </TabsTrigger>
-            <TabsTrigger value="transactions" className="flex items-center justify-center">
+            <TabsTrigger value="transactions" className="flex items-center justify-center dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
               <ArrowDownUp className="h-4 w-4 mr-2 hidden sm:block" />
               <span className="hidden sm:inline">Transactions</span>
               <span className="sm:hidden">History</span>
@@ -308,25 +308,25 @@ const HouseBalance = () => {
           <TabsContent value="balances" className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <GlassCard className="p-6 w-full">
-                <h3 className="text-sm font-medium text-gray-500">Total Expenses</h3>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Expenses</h3>
                 <p className="text-2xl font-bold mt-1">
                   {isLoading
                     ? "Loading..."
                     : <FormatTaka amount={summary?.total_expenses || 0} />}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                  <Badge variant="outline" className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">
                     <Receipt className="h-3 w-3 mr-1" />
                     House Expenses
                   </Badge>
                   {summary?.total_meal_expenses > 0 && (
-                    <Badge variant="outline" className="bg-amber-50 text-amber-700">
+                    <Badge variant="outline" className="bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800">
                       <Coffee className="h-3 w-3 mr-1" />
                       Meal: <FormatTaka amount={summary?.total_meal_expenses || 0} />
                     </Badge>
                   )}
                   {summary?.total_fixed_expenses > 0 && (
-                    <Badge variant="outline" className="bg-purple-50 text-purple-700">
+                    <Badge variant="outline" className="bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800">
                       <Receipt className="h-3 w-3 mr-1" />
                       Fixed: <FormatTaka amount={summary?.total_fixed_expenses || 0} />
                     </Badge>
@@ -335,14 +335,14 @@ const HouseBalance = () => {
               </GlassCard>
 
               <GlassCard className="p-6 w-full">
-                <h3 className="text-sm font-medium text-gray-500">Total Contributions</h3>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Contributions</h3>
                 <p className="text-2xl font-bold mt-1">
                   {isLoading
                     ? "Loading..."
                     : <FormatTaka amount={summary?.total_contributions || 0} />}
                 </p>
                 <div className="flex items-center mt-2">
-                  <Badge variant="outline" className="bg-green-50 text-green-700">
+                  <Badge variant="outline" className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800">
                     <TrendingUp className="h-3 w-3 mr-1" />
                     Member Payments
                   </Badge>
@@ -350,14 +350,14 @@ const HouseBalance = () => {
               </GlassCard>
 
               <GlassCard className="p-6 w-full">
-                <h3 className="text-sm font-medium text-gray-500">Balance Status</h3>
+                <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Balance Status</h3>
                 <p className="text-2xl font-bold mt-1">
                   {isLoading ? (
                     "Loading..."
                   ) : summary?.total_contributions >= summary?.total_expenses ? (
-                    <span className="text-green-600">Fully Funded</span>
+                    <span className="text-green-600 dark:text-green-400">Fully Funded</span>
                   ) : (
-                    <span className="text-red-600">Underfunded</span>
+                    <span className="text-red-600 dark:text-red-400">Underfunded</span>
                   )}
                 </p>
                 <div className="flex items-center mt-2">
@@ -365,8 +365,8 @@ const HouseBalance = () => {
                     variant="outline"
                     className={
                       summary?.total_contributions >= summary?.total_expenses
-                        ? "bg-green-50 text-green-700"
-                        : "bg-red-50 text-red-700"
+                        ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+                        : "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800"
                     }
                   >
                     {summary?.total_contributions >= summary?.total_expenses ? (
@@ -386,18 +386,18 @@ const HouseBalance = () => {
 
             {/* Member Balances */}
             <GlassCard className="w-full">
-              <h3 className="text-lg font-semibold mb-4">Member Balances</h3>
+              <h3 className="text-lg font-semibold mb-4 dark:text-gray-100">Member Balances</h3>
               <div className="overflow-x-auto w-full">
                 <Table className="w-full">
                   <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-auto">Member</TableHead>
-                      <TableHead className="w-auto text-center hidden lg:table-cell">Fixed Expenses</TableHead>
-                      <TableHead className="w-auto text-center hidden lg:table-cell">Meal Expenses</TableHead>
-                      <TableHead className="w-auto text-center hidden md:table-cell">Total Expenses</TableHead>
-                      <TableHead className="w-auto text-center hidden md:table-cell">Contributions</TableHead>
-                      <TableHead className="w-auto text-right">Balance</TableHead>
-                      {isAdmin && <TableHead className="w-auto text-right">Actions</TableHead>}
+                    <TableRow className="dark:border-gray-800">
+                      <TableHead className="w-auto dark:text-gray-300">Member</TableHead>
+                      <TableHead className="w-auto text-center hidden lg:table-cell dark:text-gray-300">Fixed Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden lg:table-cell dark:text-gray-300">Meal Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden md:table-cell dark:text-gray-300">Total Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden md:table-cell dark:text-gray-300">Contributions</TableHead>
+                      <TableHead className="w-auto text-right dark:text-gray-300">Balance</TableHead>
+                      {isAdmin && <TableHead className="w-auto text-right dark:text-gray-300">Actions</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -410,18 +410,18 @@ const HouseBalance = () => {
                     ) : !summary?.member_balances || !Array.isArray(summary?.member_balances) || summary?.member_balances.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={isAdmin ? 7 : 6} className="text-center py-8">
-                          <Users className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-                          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                          <Users className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
                             No Member Balances
                           </h3>
-                          <p className="text-gray-500">
+                          <p className="text-gray-500 dark:text-gray-400">
                             Add members to see balances
                           </p>
                         </TableCell>
                       </TableRow>
                     ) : (
                       summary?.member_balances?.map((member) => (
-                        <TableRow key={member.user_id}>
+                        <TableRow key={member.user_id} className="dark:border-gray-800 dark:hover:bg-gray-800/50">
                           <TableCell>
                             <div className="flex items-center space-x-2">
                               <Avatar className="h-8 w-8">
@@ -432,11 +432,11 @@ const HouseBalance = () => {
                               <div className="max-w-[150px] sm:max-w-full overflow-hidden">
                                 <p className="font-medium truncate">{member.name}</p>
                                 <div className="md:hidden flex flex-wrap gap-2 mt-1">
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
                                     <TrendingDown className="h-3 w-3 mr-1" />
                                     <FormatTaka amount={member.expenses || 0} />
                                   </Badge>
-                                  <Badge variant="outline" className="text-xs">
+                                  <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
                                     <TrendingUp className="h-3 w-3 mr-1" />
                                     <FormatTaka amount={member.contributions || 0} />
                                   </Badge>
@@ -459,9 +459,9 @@ const HouseBalance = () => {
                           <TableCell
                             className={`text-right font-medium ${
                               parseFloat(member.balance) < 0
-                                ? "text-red-600"
+                                ? "text-red-600 dark:text-red-400"
                                 : parseFloat(member.balance) > 0
-                                ? "text-green-600"
+                                ? "text-green-600 dark:text-green-400"
                                 : ""
                             }`}
                           >
@@ -540,16 +540,16 @@ const HouseBalance = () => {
           {/* Transactions Tab */}
           <TabsContent value="transactions" className="space-y-6">
             <GlassCard className="w-full">
-              <h3 className="text-lg font-semibold mb-4">Transaction History</h3>
+              <h3 className="text-lg font-semibold mb-4 dark:text-gray-100">Transaction History</h3>
               <div className="overflow-x-auto w-full">
                 <Table className="w-full">
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Member</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead className="text-right">Date</TableHead>
+                    <TableRow className="dark:border-gray-800">
+                      <TableHead className="dark:text-gray-300">Type</TableHead>
+                      <TableHead className="dark:text-gray-300">Description</TableHead>
+                      <TableHead className="dark:text-gray-300">Member</TableHead>
+                      <TableHead className="text-right dark:text-gray-300">Amount</TableHead>
+                      <TableHead className="text-right dark:text-gray-300">Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -562,11 +562,11 @@ const HouseBalance = () => {
                     ) : !transactions || transactions.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-8">
-                          <ArrowDownUp className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-                          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                          <ArrowDownUp className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
                             No Transactions
                           </h3>
-                          <p className="text-gray-500">
+                          <p className="text-gray-500 dark:text-gray-400">
                             Add transactions to see history
                           </p>
                         </TableCell>
@@ -585,7 +585,7 @@ const HouseBalance = () => {
                         }
                         
                         return (
-                          <TableRow key={transaction.id}>
+                          <TableRow key={transaction.id} className="dark:border-gray-800 dark:hover:bg-gray-800/50">
                             <TableCell>
                               <Badge
                                 variant="outline"
@@ -595,14 +595,14 @@ const HouseBalance = () => {
                                 {transaction.type?.charAt(0).toUpperCase() + transaction.type?.slice(1)}
                               </Badge>
                             </TableCell>
-                            <TableCell className="max-w-[200px] truncate">
+                            <TableCell className="max-w-[200px] truncate dark:text-gray-200">
                               {transaction.description}
                             </TableCell>
-                            <TableCell>{memberName}</TableCell>
-                            <TableCell className="text-right font-medium">
+                            <TableCell className="dark:text-gray-200">{memberName}</TableCell>
+                            <TableCell className="text-right font-medium dark:text-gray-200">
                               <FormatTaka amount={transaction.amount} />
                             </TableCell>
-                            <TableCell className="text-right text-gray-500">
+                            <TableCell className="text-right text-gray-500 dark:text-gray-400">
                               {format(new Date(transaction.created_at), "MMM d, yyyy")}
                             </TableCell>
                           </TableRow>
@@ -639,16 +639,16 @@ const HouseBalance = () => {
                 onValueChange={setBalanceAction}
                 className="w-full"
               >
-                <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="add">
+                <TabsList className="grid grid-cols-3 w-full dark:bg-gray-800">
+                  <TabsTrigger value="add" className="dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
                     <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
                     Add
                   </TabsTrigger>
-                  <TabsTrigger value="reduce">
+                  <TabsTrigger value="reduce" className="dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
                     <TrendingDown className="h-4 w-4 mr-2 text-red-500" />
                     Reduce
                   </TabsTrigger>
-                  <TabsTrigger value="transfer">
+                  <TabsTrigger value="transfer" className="dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
                     <ArrowDownUp className="h-4 w-4 mr-2 text-blue-500" />
                     Transfer
                   </TabsTrigger>

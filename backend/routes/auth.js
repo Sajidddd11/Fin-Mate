@@ -267,6 +267,7 @@ router.post('/verify-and-register', async (req, res) => {
       name: newUser[0].name,
       email: newUser[0].email,
       phoneNumber: newUser[0].phone_number,
+      avatar_url: newUser[0].avatar_url, // Include avatar URL
       token
     });
   } catch (error) {
@@ -372,6 +373,7 @@ router.post('/login', async (req, res) => {
       id: user.id,
       name: user.name,
       email: user.email,
+      avatar_url: user.avatar_url, // Include avatar URL
       token
     });
   } catch (error) {
@@ -423,7 +425,8 @@ if (isGoogleAuthEnabled) {
           res.redirect(redirectUrl);
         } else {
           // Regular flow - redirect to frontend with token
-          const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/callback?token=${token}&id=${user.id}&email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}`;
+          const avatarParam = user.avatar_url ? `&avatar=${encodeURIComponent(user.avatar_url)}` : '';
+          const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/callback?token=${token}&id=${user.id}&email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}${avatarParam}`;
           res.redirect(redirectUrl);
         }
       } catch (error) {
@@ -786,6 +789,7 @@ router.post('/google/complete-registration', async (req, res) => {
           { 
             email: decodedData.email, 
             name: decodedData.name, 
+            avatar_url: decodedData.avatar_url, // Include Google profile picture
             password: '', // Empty password for OAuth users
             phone_number: phoneNumber 
           }
@@ -805,7 +809,10 @@ router.post('/google/complete-registration', async (req, res) => {
       // Update existing user
       const { data: updatedUser, error: updateError } = await supabase
         .from('users')
-        .update({ phone_number: phoneNumber })
+        .update({ 
+          phone_number: phoneNumber,
+          avatar_url: decodedData.avatar_url // Update with Google profile picture
+        })
         .eq('id', decodedData.id)
         .select();
 
@@ -833,6 +840,7 @@ router.post('/google/complete-registration', async (req, res) => {
       name: userData.name,
       email: userData.email,
       phoneNumber: userData.phone_number,
+      avatar_url: userData.avatar_url, // Include avatar URL in response
       token
     });
   } catch (error) {

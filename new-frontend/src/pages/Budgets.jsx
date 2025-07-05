@@ -111,10 +111,10 @@ const Budgets = () => {
       <div className="space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
               Budgets
             </h1>
-            <p className="text-gray-600 mt-1 text-sm sm:text-base">
+            <p className="text-gray-600 mt-1 text-sm sm:text-base dark:text-gray-400">
               Set and track your monthly spending budgets
             </p>
           </div>
@@ -147,7 +147,7 @@ const Budgets = () => {
           // Loading state
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <Card key={i} className="p-5 space-y-4">
+              <Card key={i} className="p-5 space-y-4 dark:border-gray-700 dark:bg-gray-800">
                 <div className="flex justify-between items-center">
                   <Skeleton className="h-6 w-1/2" />
                   <Skeleton className="h-6 w-1/4" />
@@ -171,10 +171,10 @@ const Budgets = () => {
               const hasBreakdown = budget.category === 'all' && budget.progress?.categoryBreakdown;
               
               return (
-                <Card key={budget.id} className="p-5 space-y-4">
+                <Card key={budget.id} className="p-5 space-y-4 dark:border-gray-700 dark:bg-gray-800">
                   <div className="flex justify-between items-center">
-                    <h3 className="font-semibold text-gray-900">{budget.name}</h3>
-                    <span className="text-sm font-medium">
+                    <h3 className="font-semibold text-gray-900 dark:text-gray-100">{budget.name}</h3>
+                    <span className="text-sm font-medium dark:text-gray-400">
                       {budget.period === 'monthly' ? 'Monthly' : 
                        budget.period === 'weekly' ? 'Weekly' : 
                        budget.period === 'quarterly' ? 'Quarterly' : 'Yearly'}
@@ -183,27 +183,25 @@ const Budgets = () => {
                   
                   <div className="space-y-1">
                     <div className="flex justify-between items-center text-sm">
-                      <span><FormatTaka amount={budget.spent} /> of <FormatTaka amount={budget.amount} /></span>
-                      <span className={`font-medium ${isOverBudget ? 'text-red-500' : isNearLimit ? 'text-amber-500' : 'text-green-500'}`}>
-                        {Math.min(100, percentSpent).toFixed(0)}%
-                      </span>
+                      <span className="dark:text-gray-300"><FormatTaka amount={budget.spent} /> of <FormatTaka amount={budget.amount} /></span>
+                      <span className={`font-medium ${isOverBudget ? 'text-red-500' : isNearLimit ? 'text-amber-500' : 'text-green-500'}`}>{Math.min(100, percentSpent).toFixed(0)}%</span>
                     </div>
                     <Progress 
                       value={Math.min(100, percentSpent)} 
-                      className={`h-2 ${isOverBudget ? 'bg-red-100' : isNearLimit ? 'bg-amber-100' : 'bg-green-100'}`}
+                      className={`h-2 ${isOverBudget ? 'bg-red-100 dark:bg-red-900/20' : isNearLimit ? 'bg-amber-100 dark:bg-amber-900/20' : 'bg-green-100 dark:bg-green-900/20'}`}
                       indicatorClassName={isOverBudget ? 'bg-red-500' : isNearLimit ? 'bg-amber-500' : 'bg-green-500'}
                     />
                   </div>
                   
                   {isOverBudget && (
-                    <div className="bg-red-50 p-2 rounded-md flex items-center space-x-2 text-xs text-red-700">
+                    <div className="bg-red-50 p-2 rounded-md flex items-center space-x-2 text-xs text-red-700 dark:bg-red-900/30 dark:text-red-300">
                       <AlertTriangle className="h-4 w-4 flex-shrink-0" />
                       <span>You've exceeded your budget by <FormatTaka amount={budget.spent - budget.amount} /></span>
                     </div>
                   )}
                   
                   {isNearLimit && !isOverBudget && (
-                    <div className="bg-amber-50 p-2 rounded-md flex items-center space-x-2 text-xs text-amber-700">
+                    <div className="bg-amber-50 p-2 rounded-md flex items-center space-x-2 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                       <AlertCircle className="h-4 w-4 flex-shrink-0" />
                       <span>You're approaching your budget limit</span>
                     </div>
@@ -217,16 +215,16 @@ const Budgets = () => {
                         {budget.progress.categoryBreakdown.slice(0, 4).map((item) => (
                           <div key={item.category} className="flex items-center justify-between text-xs">
                             <div className="flex items-center">
-                              <span className="text-gray-700">{categoryLabels[item.category] || item.category}</span>
+                              <span className="text-gray-700 dark:text-gray-200">{categoryLabels[item.category] || item.category}</span>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <span className="text-gray-500"><FormatTaka amount={item.amount} /></span>
-                              <span className="text-gray-700 font-medium">{item.percentage.toFixed(0)}%</span>
+                              <span className="text-gray-500 dark:text-gray-400"><FormatTaka amount={item.amount} /></span>
+                              <span className="text-gray-700 font-medium dark:text-gray-200">{item.percentage.toFixed(0)}%</span>
                             </div>
                           </div>
                         ))}
                         {budget.progress.categoryBreakdown.length > 4 && (
-                          <div className="text-xs text-gray-500 italic">
+                          <div className="text-xs text-gray-500 italic dark:text-gray-400">
                             + {budget.progress.categoryBreakdown.length - 4} more categories
                           </div>
                         )}
@@ -236,7 +234,7 @@ const Budgets = () => {
                   
                   <div className="flex justify-between pt-2">
                     <div className="flex items-center">
-                      <span className="text-sm text-gray-500">
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
                         {categoryLabels[budget.category] || budget.category}
                       </span>
                       {budget.category === 'all' && (
@@ -280,12 +278,12 @@ const Budgets = () => {
           </div>
         ) : (
           // Empty state
-          <GlassCard variant="premium" className="text-center py-12 sm:py-20">
+          <GlassCard variant="premium" className="text-center py-12 sm:py-20 dark:border-gray-700 dark:bg-gray-800">
             <Wallet className="h-12 w-12 sm:h-16 sm:w-16 text-finmate-secondary mx-auto mb-4 sm:mb-6" />
-            <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-3 sm:mb-4">
+            <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-3 sm:mb-4 dark:text-gray-100">
               Budget Management
             </h3>
-            <p className="text-gray-600 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
+            <p className="text-gray-600 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4 dark:text-gray-400">
               Create and monitor budgets with progress bars, alerts, and spending
               insights to stay on track with your financial goals.
             </p>

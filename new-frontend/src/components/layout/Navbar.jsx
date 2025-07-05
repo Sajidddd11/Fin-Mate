@@ -80,7 +80,7 @@ export const Navbar = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10">
-                  <AvatarImage src={user?.avatar || "/placeholder-avatar.jpg"} alt={user?.name} />
+                  <AvatarImage src={user?.avatar || user?.avatar_url || "/placeholder-avatar.jpg"} alt={user?.name} />
                   <AvatarFallback className="bg-finmate-primary text-white">
                     {user?.name?.[0]?.toUpperCase() || "U"}
                   </AvatarFallback>

@@ -20,6 +20,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         // Extract user information from Google profile
         const email = profile.emails && profile.emails[0] ? profile.emails[0].value : null;
         const name = profile.displayName || '';
+        const picture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
         
         if (!email) {
           return done(new Error('No email found in Google profile'));
@@ -39,6 +40,18 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 
         // If user exists and has phone number, proceed with normal login
         if (existingUser && existingUser.phone_number) {
+          // Update user's profile picture if available from Google
+          if (picture && picture !== existingUser.avatar_url) {
+            const { error: updateError } = await supabase
+              .from('users')
+              .update({ avatar_url: picture })
+              .eq('id', existingUser.id);
+            
+            if (!updateError) {
+              existingUser.avatar_url = picture;
+            }
+          }
+          
           // Generate JWT token
           const token = jwt.sign(
             { id: existingUser.id, email: existingUser.email },
@@ -58,6 +71,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         const userData = existingUser || {
           email,
           name,
+          avatar_url: picture, // Include Google profile picture
           password: '', // Empty password for OAuth users
           isNewRegistration: true
         };
@@ -68,6 +82,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
             id: existingUser ? existingUser.id : null,
             email, 
             name,
+            avatar_url: picture, // Include Google profile picture
             isNewUser: !existingUser
           },
           process.env.JWT_SECRET,

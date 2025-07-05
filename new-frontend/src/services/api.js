@@ -9,17 +9,18 @@ export const authAPI = {
     if (response.token) {
       apiClient.setToken(response.token);
     }
-    return {
-      token: response.token,
-      user: {
-        id: response.id,
-        email: response.email,
-        name: response.name,
-        firstName: response.name?.split(" ")[0] || "",
-        lastName: response.name?.split(" ").slice(1).join(" ") || "",
-        phoneNumber: response.phoneNumber,
-      },
-    };
+          return {
+        token: response.token,
+        user: {
+          id: response.id,
+          email: response.email,
+          name: response.name,
+          firstName: response.name?.split(" ")[0] || "",
+          lastName: response.name?.split(" ").slice(1).join(" ") || "",
+          phoneNumber: response.phoneNumber,
+          avatar_url: response.avatar_url, // Include avatar URL
+        },
+      };
   },
 
   register: async (userData) => {
@@ -92,6 +93,7 @@ export const authAPI = {
             firstName: response.name?.split(" ")[0] || "",
             lastName: response.name?.split(" ").slice(1).join(" ") || "",
             phoneNumber: response.phoneNumber,
+            avatar_url: response.avatar_url, // Include avatar URL
           },
         };
       } else {
@@ -130,7 +132,7 @@ export const authAPI = {
   handleAuthCallback: async (params) => {
     try {
       // Extract token and user info from URL params
-      const { token, id, email, name } = params;
+      const { token, id, email, name, avatar } = params;
       
       if (!token || !id || !email) {
         throw new Error("Invalid authentication data");
@@ -146,6 +148,7 @@ export const authAPI = {
         name: decodeURIComponent(name || ''),
         firstName: decodeURIComponent(name || '').split(" ")[0] || "",
         lastName: decodeURIComponent(name || '').split(" ").slice(1).join(" ") || "",
+        avatar: avatar ? decodeURIComponent(avatar) : null, // Include Google profile picture
       };
       
       // Store user in localStorage

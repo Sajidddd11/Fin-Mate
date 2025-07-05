@@ -139,8 +139,8 @@ const DailyMealCount = ({ houseId }) => {
   
   if (error) {
     return (
-      <GlassCard className="p-4">
-        <div className="text-center text-red-500">{error}</div>
+      <GlassCard className="p-4 dark:bg-zinc-900">
+        <div className="text-center text-red-500 dark:text-red-400">{error}</div>
       </GlassCard>
     );
   }
@@ -148,21 +148,21 @@ const DailyMealCount = ({ houseId }) => {
   const selectedDayCount = getSelectedDayCount();
   
   return (
-    <GlassCard className="p-4">
+    <GlassCard className="p-4 ">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
-          <Calendar className="h-5 w-5 text-gray-500 mr-2" />
-          <h3 className="text-lg font-semibold">Daily Meal Counts</h3>
+          <Calendar className="h-5 w-5 text-gray-500 dark:text-gray-400 mr-2" />
+          <h3 className="text-lg font-semibold dark:text-gray-100">Daily Meal Counts</h3>
         </div>
         
         <div className="flex items-center space-x-2">
-          <Button variant="ghost" size="sm" onClick={handlePreviousDay}>
+          <Button variant="ghost" size="sm" onClick={handlePreviousDay} className="dark:text-gray-200 dark:hover:bg-zinc-800">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="font-medium">
+          <span className="font-medium dark:text-gray-100">
             {format(selectedDate, "EEE, MMM d")}
           </span>
-          <Button variant="ghost" size="sm" onClick={handleNextDay}>
+          <Button variant="ghost" size="sm" onClick={handleNextDay} className="dark:text-gray-200 dark:hover:bg-zinc-800">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -170,36 +170,36 @@ const DailyMealCount = ({ houseId }) => {
       
       {isLoading ? (
         <div className="flex justify-center items-center py-8">
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full dark:bg-zinc-800" />
         </div>
       ) : !selectedDayCount ? (
-        <div className="text-center py-4 text-gray-500">
+        <div className="text-center py-4 text-gray-500 dark:text-gray-400">
           No meal attendance data available
         </div>
       ) : (
-        <div className="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
+        <div className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
           <div className="flex flex-col items-center">
-            <Badge variant="outline" className="flex items-center bg-amber-50 text-amber-700 border-amber-200 text-lg p-2">
+            <Badge variant="outline" className="flex items-center bg-amber-50 text-amber-700 border-amber-200 text-lg p-2 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700/60">
               <Coffee className="h-4 w-4 mr-2" />
               {selectedDayCount.breakfast}
             </Badge>
-            <span className="text-xs mt-1 text-gray-500">Breakfast</span>
+            <span className="text-xs mt-1 text-gray-500 dark:text-gray-400">Breakfast</span>
           </div>
           
           <div className="flex flex-col items-center">
-            <Badge variant="outline" className="flex items-center bg-blue-50 text-blue-700 border-blue-200 text-lg p-2">
+            <Badge variant="outline" className="flex items-center bg-blue-50 text-blue-700 border-blue-200 text-lg p-2 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700/60">
               <UtensilsCrossed className="h-4 w-4 mr-2" />
               {selectedDayCount.lunch}
             </Badge>
-            <span className="text-xs mt-1 text-gray-500">Lunch</span>
+            <span className="text-xs mt-1 text-gray-500 dark:text-gray-400">Lunch</span>
           </div>
           
           <div className="flex flex-col items-center">
-            <Badge variant="outline" className="flex items-center bg-red-50 text-red-700 border-red-200 text-lg p-2">
+            <Badge variant="outline" className="flex items-center bg-red-50 text-red-700 border-red-200 text-lg p-2 dark:bg-red-900/30 dark:text-red-300 dark:border-red-700/60">
               <Beef className="h-4 w-4 mr-2" />
               {selectedDayCount.dinner}
             </Badge>
-            <span className="text-xs mt-1 text-gray-500">Dinner</span>
+            <span className="text-xs mt-1 text-gray-500 dark:text-gray-400">Dinner</span>
           </div>
         </div>
       )}

@@ -261,7 +261,7 @@ const HouseExpenses = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
               House Expenses
             </h1>
             <p className="text-gray-600 mt-1">
@@ -298,8 +298,8 @@ const HouseExpenses = () => {
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <GlassCard className="p-6">
-            <h3 className="text-sm font-medium text-gray-500">Total Expenses</h3>
-            <p className="text-2xl font-bold mt-1">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Expenses</h3>
+            <p className="text-2xl font-bold mt-1 dark:text-gray-100">
               {isLoading
                 ? "Loading..."
                 : <FormatTaka amount={expenses.reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
@@ -307,8 +307,8 @@ const HouseExpenses = () => {
           </GlassCard>
 
           <GlassCard className="p-6">
-            <h3 className="text-sm font-medium text-gray-500">Meal Expenses</h3>
-            <p className="text-2xl font-bold mt-1">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Meal Expenses</h3>
+            <p className="text-2xl font-bold mt-1 dark:text-gray-100">
               {isLoading
                 ? "Loading..."
                 : <FormatTaka amount={expenses.filter((e) => e.is_meal).reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
@@ -316,10 +316,10 @@ const HouseExpenses = () => {
           </GlassCard>
 
           <GlassCard className="p-6">
-            <h3 className="text-sm font-medium text-gray-500">
+            <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">
               Non-Meal Expenses
             </h3>
-            <p className="text-2xl font-bold mt-1">
+            <p className="text-2xl font-bold mt-1 dark:text-gray-100">
               {isLoading
                 ? "Loading..."
                 : <FormatTaka amount={expenses.filter((e) => !e.is_meal).reduce((total, expense) => total + parseFloat(expense.amount || 0), 0)} />}
@@ -328,26 +328,26 @@ const HouseExpenses = () => {
         </div>
 
         {/* Search and Filter */}
-        <GlassCard variant="premium">
+        <GlassCard variant="premium" >
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
               <Input
                 placeholder="Search expenses by description or category..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="pl-10 dark:text-gray-100 dark:border-gray-700"
               />
             </div>
             <div className="w-full sm:w-64">
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger>
+                <SelectTrigger className="dark:text-gray-100 dark:border-gray-700">
                   <SelectValue placeholder="Filter by category" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="dark:text-gray-100 dark:border-gray-700">
                   <SelectItem value="all">All Categories</SelectItem>
                   {EXPENSE_CATEGORIES.map((category) => (
-                    <SelectItem key={category.value} value={category.value}>
+                    <SelectItem key={category.value} value={category.value} className="dark:hover:bg-zinc-800">
                       <div className="flex items-center">
                         {React.createElement(category.icon, {
                           className: "h-4 w-4 mr-2",
@@ -363,18 +363,18 @@ const HouseExpenses = () => {
         </GlassCard>
 
         {/* Expenses Table */}
-        <GlassCard className="w-full overflow-hidden">
+        <GlassCard className="w-full overflow-hidden dark:border-gray-800">
           {isLoading ? (
             <div className="flex items-center justify-center p-12">
-              <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+              <RefreshCw className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </div>
           ) : filteredExpenses.length === 0 ? (
-            <div className="text-center p-12">
+            <div className="text-center p-12 dark:text-gray-400">
               <ShoppingCart className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
+              <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-100 mb-2">
                 No Expenses Found
               </h3>
-              <p className="text-gray-500 mb-6">
+              <p className="text-gray-500 dark:text-gray-400 mb-6">
                 {searchTerm || categoryFilter
                   ? "Try adjusting your search or filters"
                   : "Add your first expense to get started"}
@@ -392,10 +392,10 @@ const HouseExpenses = () => {
             </div>
           ) : (
             <div className="w-full overflow-x-auto">
-              <Table className="w-full">
+              <Table className="w-full dark:text-gray-100">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="whitespace-nowrap w-auto">Date</TableHead>
+                    <TableHead className="whitespace-nowrap w-auto dark:text-gray-400">Date</TableHead>
                     <TableHead className="whitespace-nowrap w-auto">Description</TableHead>
                     <TableHead className="whitespace-nowrap hidden md:table-cell w-auto">Category</TableHead>
                     <TableHead className="whitespace-nowrap hidden md:table-cell w-auto">Type</TableHead>
@@ -407,7 +407,7 @@ const HouseExpenses = () => {
                 <TableBody>
                   {filteredExpenses.map((expense) => (
                     <TableRow key={expense.id}>
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="whitespace-nowrap dark:text-gray-300">
                         {format(parseISO(expense.expense_date), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>
@@ -469,7 +469,7 @@ const HouseExpenses = () => {
                       <TableCell className="hidden md:table-cell">
                         {getMemberName(expense.created_by)}
                       </TableCell>
-                      <TableCell className="text-right font-medium">
+                      <TableCell className="text-right font-medium dark:text-gray-100">
                         <FormatTaka amount={expense.amount} />
                       </TableCell>
                       <TableCell className="text-right">
@@ -506,7 +506,7 @@ const HouseExpenses = () => {
 
         {/* Member Balances */}
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">Member Balances</h2>
+          <h2 className="text-xl font-semibold dark:text-gray-100">Member Balances</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {isLoading
               ? Array(3)
@@ -514,10 +514,10 @@ const HouseExpenses = () => {
                   .map((_, i) => (
                     <GlassCard key={i} className="p-6">
                       <div className="animate-pulse flex space-x-4">
-                        <div className="rounded-full bg-gray-200 h-12 w-12"></div>
+                        <div className="rounded-full bg-gray-200 dark:bg-zinc-800 h-12 w-12"></div>
                         <div className="flex-1 space-y-2">
-                          <div className="h-4 bg-gray-200 rounded"></div>
-                          <div className="h-6 bg-gray-200 rounded w-3/4"></div>
+                          <div className="h-4 bg-gray-200 dark:bg-zinc-800 rounded"></div>
+                          <div className="h-6 bg-gray-200 dark:bg-zinc-800 rounded w-3/4"></div>
                         </div>
                       </div>
                     </GlassCard>
@@ -526,7 +526,7 @@ const HouseExpenses = () => {
                   <GlassCard key={member.user_id} className="p-6">
                     <div className="flex items-center space-x-4">
                       <Avatar>
-                        <AvatarFallback>
+                        <AvatarFallback className="dark:bg-zinc-800 dark:text-gray-300">
                           {member.name
                             .split(" ")
                             .map((n) => n[0])
@@ -535,7 +535,7 @@ const HouseExpenses = () => {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <h3 className="font-medium">{member.name}</h3>
+                        <h3 className="font-medium dark:text-gray-100">{member.name}</h3>
                         <div className="flex items-center mt-1">
                           <span
                             className={`text-lg font-semibold ${
@@ -546,7 +546,7 @@ const HouseExpenses = () => {
                           >
                             <FormatTaka amount={member.balance} />
                           </span>
-                          <span className="text-sm text-gray-500 ml-2">
+                          <span className="text-sm text-gray-500 dark:text-gray-400 ml-2">
                             {parseFloat(member.balance) < 0
                               ? "Owes"
                               : "To Receive"}

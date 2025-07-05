@@ -61,10 +61,10 @@ export const TransactionManager = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
             Transactions
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-gray-600 dark:text-gray-400 mt-1">
             Track and manage all your financial transactions
           </p>
         </div>
@@ -144,7 +144,7 @@ export const TransactionManager = () => {
 
       {/* Transaction Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-4 dark:bg-gray-900 dark:border-gray-700">
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="income">Income</TabsTrigger>
           <TabsTrigger value="expense">Expense</TabsTrigger>
@@ -155,28 +155,28 @@ export const TransactionManager = () => {
           <GlassCard variant="premium">
             {isLoading ? (
               <div className="flex items-center justify-center p-8">
-                <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
               </div>
             ) : filteredTransactions.length > 0 ? (
               <div className="space-y-4">
                 {filteredTransactions.map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="flex items-center justify-between p-4 border border-gray-100 rounded-lg hover:bg-gray-50"
+                    className="flex items-center justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                   >
                     <div className="flex items-center space-x-4">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        transaction.type === 'income' ? 'bg-green-100' : 
-                        transaction.type === 'expense' ? 'bg-red-100' : 'bg-blue-100'
+                        transaction.type === 'income' ? 'bg-green-100 dark:bg-green-900' : 
+                        transaction.type === 'expense' ? 'bg-red-100 dark:bg-red-900' : 'bg-blue-100 dark:bg-blue-900'
                       }`}>
                         {transaction.type === 'income' ? '💰' : 
                          transaction.type === 'expense' ? '💸' : '🔄'}
                       </div>
                       <div>
-                        <h3 className="font-medium text-gray-900">
+                        <h3 className="font-medium text-gray-900 dark:text-gray-100">
                           {transaction.description}
                         </h3>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
                           {transaction.category} • {new Date(transaction.date).toLocaleDateString()}
                         </p>
                       </div>
@@ -186,12 +186,12 @@ export const TransactionManager = () => {
                         className={`font-semibold text-lg ${
                           transaction.amount > 0
                             ? "text-finmate-secondary"
-                            : "text-gray-900"
+                            : "text-gray-900 dark:text-gray-100"
                         }`}
                       >
                         <FormatTaka amount={transaction.amount} />
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
                         {transaction.from_account?.name || transaction.to_account?.name || "Unknown account"}
                       </div>
                     </div>
@@ -200,7 +200,7 @@ export const TransactionManager = () => {
               </div>
             ) : (
               <div className="text-center py-8">
-                <p className="text-gray-500">No transactions found</p>
+                <p className="text-gray-500 dark:text-gray-400">No transactions found</p>
                 <Button 
                   onClick={() => setIsAddTransactionModalOpen(true)}
                   className="mt-4"

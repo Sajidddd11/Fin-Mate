@@ -187,7 +187,7 @@ const FinmateAI = () => {
   return (
     <ResponsiveLayout>
       <div className="flex flex-col w-full">
-        <div className="flex fixed top-14 p-5 md:-mx-6 flex-col w-full md:flex-row md:items-center md:justify-between mb-4 gap-4 bg-white/80 backdrop-blur-sm">
+        <div className="flex fixed top-14 p-5 md:-mx-6 flex-col w-full md:flex-row md:items-center md:justify-between mb-4 gap-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
           <div className=" flex flex-col md:flex-row w-9/12 items-center justify-between ">
             <div className="flex items-center">
               <div className="bg-primary p-3 rounded-full mr-4 shadow-md">
@@ -195,18 +195,18 @@ const FinmateAI = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold text-gray-900">
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
                     FinmateAI
                   </h1>
                   <Badge
                     variant="outline"
-                    className="bg-primary/10 text-primary border-primary/20 w-28"
+                    className="bg-primary/10 text-primary border-primary/20 w-28 dark:bg-primary/20 dark:text-primary-light dark:border-primary/30"
                   >
                     <Sparkles className="h-3 w-3 mr-1" />
                     AI Powered
                   </Badge>
                 </div>
-                <p className="text-gray-600">Your personal finance assistant</p>
+                <p className="text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
               </div>
             </div>
             <div className="flex-wrap gap-2 hidden md:flex">
@@ -215,7 +215,7 @@ const FinmateAI = () => {
                   key={index}
                   variant="outline"
                   size="sm"
-                  className="bg-white hover:bg-gray-50"
+                  className="bg-white hover:bg-gray-50 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
                   onClick={() => setInputValue(prompt)}
                 >
                   {prompt}
@@ -226,7 +226,7 @@ const FinmateAI = () => {
         </div>
         <div>
           {/* Chat messages */}
-          <div className="flex-1 p-4 pt-96 md:pt-48 md:pb-20 overflow-y-auto">
+          <div className="flex-1 p-4 pt-96 md:pt-48 md:pb-20 overflow-y-auto bg-transparent dark:from-gray-900/80 dark:to-gray-800/80">
             <div className="max-w-4xl mx-auto space-y-4">
               {messages.map((msg, index) => (
                 <div
@@ -242,7 +242,7 @@ const FinmateAI = () => {
                     className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}
                   >
                     {msg.isTransaction ? (
-                      <div className="bg-white rounded-lg p-4 shadow-sm border border-primary/20">
+                      <div className="bg-white dark:bg-gray-900/80 rounded-lg p-4 shadow-sm border border-primary/20 dark:border-primary/30">
                         <div className="flex items-center gap-2 mb-2">
                           <Badge
                             className={`${msg.content.type === "income" ? "bg-green-100 text-green-800 border-green-200" : "bg-primary/10 text-primary border-primary/20"}`}
@@ -261,7 +261,7 @@ const FinmateAI = () => {
                               Amount:
                             </span>
                             <span
-                              className={`font-bold ${msg.content.type === "income" ? "text-green-600" : "text-primary"}`}
+                              className={`font-bold ${msg.content.type === "income" ? "text-green-600 dark:text-green-400" : "text-primary dark:text-primary-light"}`}
                             >
                               ${msg.content.amount.toFixed(2)}
                             </span>
@@ -270,7 +270,7 @@ const FinmateAI = () => {
                             <span className="text-gray-700 font-medium">
                               Description:
                             </span>
-                            <span className="text-gray-900">
+                            <span className="text-gray-900 dark:text-gray-200">
                               {msg.content.description}
                             </span>
                           </div>
@@ -278,7 +278,7 @@ const FinmateAI = () => {
                             <span className="text-gray-700 font-medium">
                               Category:
                             </span>
-                            <span className="text-gray-900">
+                            <span className="text-gray-900 dark:text-gray-200">
                               {msg.content.category}
                             </span>
                           </div>
@@ -286,12 +286,12 @@ const FinmateAI = () => {
                             <span className="text-gray-700 font-medium">
                               Date:
                             </span>
-                            <span className="text-gray-900">
+                            <span className="text-gray-900 dark:text-gray-200">
                               {msg.content.date}
                             </span>
                           </div>
                           <div className="mt-2 pt-2 border-t border-gray-100">
-                            <p className="text-sm text-green-600 font-medium">
+                            <p className="text-sm text-green-600 dark:text-green-400 font-medium">
                               Transaction recorded successfully!
                             </p>
                           </div>
@@ -301,10 +301,10 @@ const FinmateAI = () => {
                       <div
                         className={`p-3 rounded-2xl shadow-sm ${
                           msg.sender === "user"
-                            ? "bg-primary text-white"
+                            ? "bg-primary text-white dark:bg-primary-dark"
                             : msg.isError
-                              ? "bg-red-50 text-red-800 border border-red-100"
-                              : "bg-white border border-gray-200"
+                              ? "bg-red-50 text-red-800 border border-red-100 dark:bg-red-900/20 dark:text-red-300 dark:border-red-900/40"
+                              : "bg-white border border-gray-200 dark:bg-gray-900/80 dark:text-gray-200 dark:border-gray-700"
                         }`}
                       >
                         <div className="mb-1 flex items-center gap-1">
@@ -322,13 +322,13 @@ const FinmateAI = () => {
                             </span>
                           )}
                           <span
-                            className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80" : "text-gray-400"}`}
+                            className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}
                           >
                             {formatTime(msg.timestamp)}
                           </span>
                         </div>
                         <p
-                          className={`${msg.sender === "user" ? "text-white" : "text-gray-800"}`}
+                          className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}
                         >
                           {msg.content}
                         </p>
@@ -347,7 +347,7 @@ const FinmateAI = () => {
                   <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
                     <Bot className="h-5 w-5 text-white" />
                   </div>
-                  <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 max-w-[80%]">
+                  <div className="bg-white dark:bg-gray-900/80 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 max-w-[80%]">
                     <div className="flex items-center gap-2 text-gray-500">
                       <div className="flex space-x-1">
                         <div
@@ -373,7 +373,7 @@ const FinmateAI = () => {
           </div>
         </div>
         {/* Input area */}
-        <div className="p-4 border-t bg-white bottom-0 mb-16 md:mb-0  right-0 w-full md:w-10/12 fixed">
+        <div className="p-4 border-t bg-white dark:bg-gray-900 bottom-0 mb-16 md:mb-0  right-0 w-full md:w-10/12 fixed">
           <div className="max-w-4xl mx-auto">
             <form onSubmit={handleSendMessage} className="flex gap-2 items-center relative">
               {/* Plus Icon Button */}
@@ -381,7 +381,7 @@ const FinmateAI = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  className="p-2 rounded-full"
+                  className="p-2 rounded-full dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
                   onClick={() => setShowOptions((prev) => !prev)}
                   tabIndex={-1}
                 >
@@ -389,10 +389,10 @@ const FinmateAI = () => {
                 </Button>
                 {/* Popup Menu */}
                 {showOptions && (
-                  <div className="absolute left-0 bottom-12 z-50 bg-white border rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
+                  <div className="absolute left-0 bottom-12 z-50 bg-white dark:bg-gray-900/90 border dark:border-gray-700 rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
                     <button
                       type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
                       onClick={() => {
                         setShowOptions(false);
                         // TODO: Add voice input logic
@@ -402,7 +402,7 @@ const FinmateAI = () => {
                     </button>
                     <button
                       type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
                       onClick={() => {
                         setShowOptions(false);
                         // TODO: Add image upload logic
@@ -412,7 +412,7 @@ const FinmateAI = () => {
                     </button>
                     <button
                       type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
                       onClick={() => {
                         setShowOptions(false);
                         // TODO: Add take image logic
@@ -429,13 +429,13 @@ const FinmateAI = () => {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 disabled={isLoading}
-                className="flex-1 border-gray-300 focus:border-primary/50 focus:ring focus:ring-primary/30"
+                className="flex-1 border-gray-300 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 focus:border-primary/50 focus:ring focus:ring-primary/30 dark:focus:border-primary/60 dark:focus:ring-primary/40"
               />
               {/* Send Button */}
               <Button
                 type="submit"
                 disabled={isLoading || !inputValue.trim()}
-                className="bg-primary hover:bg-primary/90 text-white"
+                className="bg-primary hover:bg-primary/90 text-white dark:bg-primary-dark dark:hover:bg-primary/80"
               >
                 {isLoading ? (
                   <>
@@ -450,7 +450,7 @@ const FinmateAI = () => {
                 )}
               </Button>
             </form>
-            <div className="mt-2 text-xs text-gray-500 flex items-center gap-1 justify-center">
+            <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 justify-center">
               <Info className="h-3 w-3" />
               <span>
                 FinmateAI can help with expenses, income tracking, and financial

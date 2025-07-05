@@ -317,10 +317,10 @@ const Accounts = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
               Account Management
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
               Manage your financial accounts and bank connections
             </p>
           </div>
@@ -385,9 +385,9 @@ const Accounts = () => {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-100">
+                <tr className="border-b border-gray-100 dark:border-gray-800">
                   <th
-                    className="text-left p-4 font-medium text-gray-600 cursor-pointer hover:text-gray-900 transition-colors"
+                    className="text-left p-4 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                     onClick={() => handleSort("name")}
                   >
                     <div className="flex items-center space-x-2">
@@ -396,7 +396,7 @@ const Accounts = () => {
                     </div>
                   </th>
                   <th
-                    className="text-left p-4 font-medium text-gray-600 cursor-pointer hover:text-gray-900 transition-colors"
+                    className="text-left p-4 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                     onClick={() => handleSort("type")}
                   >
                     <div className="flex items-center space-x-2">
@@ -405,7 +405,7 @@ const Accounts = () => {
                     </div>
                   </th>
                   <th
-                    className="text-right p-4 font-medium text-gray-600 cursor-pointer hover:text-gray-900 transition-colors"
+                    className="text-right p-4 font-medium text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                     onClick={() => handleSort("balance")}
                   >
                     <div className="flex items-center justify-end space-x-2">
@@ -413,10 +413,10 @@ const Accounts = () => {
                       {getSortIcon("balance")}
                     </div>
                   </th>
-                  <th className="text-center p-4 font-medium text-gray-600">
+                  <th className="text-center p-4 font-medium text-gray-600 dark:text-gray-400">
                     Status
                   </th>
-                  <th className="text-center p-4 font-medium text-gray-600">
+                  <th className="text-center p-4 font-medium text-gray-600 dark:text-gray-400">
                     Actions
                   </th>
                 </tr>
@@ -427,7 +427,7 @@ const Accounts = () => {
                   return (
                     <tr
                       key={account.id}
-                      className="border-b border-gray-50 hover:bg-gray-25 transition-colors"
+                      className="border-b border-gray-50 dark:border-gray-800 hover:bg-gray-25 dark:hover:bg-gray-800/50 transition-colors"
                     >
                       <td className="p-4">
                         <div className="flex items-center space-x-3">
@@ -435,11 +435,11 @@ const Accounts = () => {
                             <AccountIcon className="h-5 w-5 text-finmate-primary" />
                           </div>
                           <div>
-                            <div className="font-medium text-gray-900">
+                            <div className="font-medium text-gray-900 dark:text-gray-100">
                               {account.name}
                             </div>
                             {account.isBankAccount && account.bankName && (
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
                                 {account.bankName}
                               </div>
                             )}
@@ -448,7 +448,7 @@ const Accounts = () => {
                       </td>
                       <td className="p-4">
                         <div className="flex items-center space-x-2">
-                          <span className="text-sm text-gray-600 capitalize">
+                          <span className="text-sm text-gray-600 dark:text-gray-400 capitalize">
                             {account.type}
                           </span>
                           {account.isBankAccount && (
@@ -464,7 +464,7 @@ const Accounts = () => {
                             "font-semibold text-lg",
                             account.balance >= 0
                               ? "text-finmate-secondary"
-                              : "text-red-500",
+                              : "text-red-500 dark:text-red-400",
                           )}
                         >
                           <FormatTaka amount={account.balance} />
@@ -529,33 +529,33 @@ const Accounts = () => {
             {filteredAccounts.map((account) => {
               const AccountIcon = getAccountIcon(account.type);
               return (
-                <div
-                  key={account.id}
-                  className="border border-gray-100 rounded-lg p-4 space-y-3"
-                >
+                                  <div
+                    key={account.id}
+                    className="border border-gray-100 dark:border-gray-800 rounded-lg p-4 space-y-3"
+                  >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className="h-10 w-10 bg-finmate-primary/10 rounded-lg flex items-center justify-center">
                         <AccountIcon className="h-5 w-5 text-finmate-primary" />
                       </div>
                       <div>
-                        <div className="font-medium text-gray-900">
+                        <div className="font-medium text-gray-900 dark:text-gray-100">
                           {account.name}
                         </div>
-                        <div className="text-sm text-gray-500 capitalize">
+                        <div className="text-sm text-gray-500 dark:text-gray-400 capitalize">
                           {account.type}
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div
-                        className={cn(
-                          "font-semibold text-lg",
-                          account.balance >= 0
-                            ? "text-finmate-secondary"
-                            : "text-finmate-error",
-                        )}
-                      >
+                                              <div
+                          className={cn(
+                            "font-semibold text-lg",
+                            account.balance >= 0
+                              ? "text-finmate-secondary"
+                              : "text-red-500 dark:text-red-400",
+                          )}
+                        >
                         <FormatTaka amount={account.balance} />
                       </div>
                     </div>
@@ -618,11 +618,11 @@ const Accounts = () => {
 
           {filteredAccounts.length === 0 && (
             <div className="text-center py-12">
-              <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <Building2 className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
                 No accounts found
               </h3>
-              <p className="text-gray-600">
+              <p className="text-gray-600 dark:text-gray-400">
                 {searchTerm || filterType !== "all"
                   ? "Try adjusting your search or filter criteria"
                   : "Get started by adding your first account"}
@@ -665,7 +665,7 @@ const Accounts = () => {
                     className={errors.name ? "border-red-500" : ""}
                   />
                   {errors.name && (
-                    <p className="text-sm text-red-500">{errors.name}</p>
+                    <p className="text-sm text-red-500 dark:text-red-400">{errors.name}</p>
                   )}
                 </div>
 
@@ -694,7 +694,7 @@ const Accounts = () => {
                     </SelectContent>
                   </Select>
                   {errors.type && (
-                    <p className="text-sm text-red-500">{errors.type}</p>
+                    <p className="text-sm text-red-500 dark:text-red-400">{errors.type}</p>
                   )}
                 </div>
 
@@ -721,7 +721,7 @@ const Accounts = () => {
                       />
                     </div>
                     {errors.initialBalance && (
-                      <p className="text-sm text-red-500">
+                      <p className="text-sm text-red-500 dark:text-red-400">
                         {errors.initialBalance}
                       </p>
                     )}
@@ -761,7 +761,7 @@ const Accounts = () => {
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <Label htmlFor="isBankAccount">Bank Synchronization</Label>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       Enable automatic transaction syncing with your bank
                     </p>
                   </div>
@@ -775,7 +775,7 @@ const Accounts = () => {
                 </div>
 
                 {formData.isBankAccount && (
-                  <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+                  <div className="space-y-4 p-4 bg-gray-50 dark:bg-gray-900 border dark:border-gray-500 rounded-lg">
                     <div className="space-y-2">
                       <Label htmlFor="bankName">Bank Name *</Label>
                       <Select
@@ -796,7 +796,7 @@ const Accounts = () => {
                         </SelectContent>
                       </Select>
                       {errors.bankName && (
-                        <p className="text-sm text-red-500">
+                        <p className="text-sm text-red-500 dark:text-red-400">
                           {errors.bankName}
                         </p>
                       )}
@@ -820,7 +820,7 @@ const Accounts = () => {
                           }
                         />
                         {errors.accountNumber && (
-                          <p className="text-sm text-red-500">
+                          <p className="text-sm text-red-500 dark:text-red-400">
                             {errors.accountNumber}
                           </p>
                         )}
@@ -896,7 +896,7 @@ const Accounts = () => {
                           <RefreshCw className="h-4 w-4 mr-2" />
                           Sync Transactions
                         </Button>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                           Use this API key to connect your bank account to our SMS processing service.
                         </p>
                       </div>

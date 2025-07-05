@@ -130,10 +130,10 @@ const Houses = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
               Bachelor Houses
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
               Manage shared expenses with your roommates
             </p>
           </div>
@@ -180,15 +180,15 @@ const Houses = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full">
           {isLoading ? (
             <GlassCard className="col-span-full flex items-center justify-center p-12">
-              <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+              <RefreshCw className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </GlassCard>
           ) : filteredHouses.length === 0 ? (
             <GlassCard className="col-span-full p-12 text-center">
-              <Home className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-              <h3 className="text-xl font-semibold text-gray-700 mb-2">
+              <Home className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+              <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-100 mb-2">
                 No Houses Found
               </h3>
-              <p className="text-gray-500 mb-6">
+              <p className="text-gray-500 dark:text-gray-400 mb-6">
                 Create a new house to start managing expenses with your roommates
               </p>
               <Button
@@ -208,11 +208,14 @@ const Houses = () => {
               >
                 <div className="flex justify-between items-start">
                   <div className="max-w-[80%]">
-                    <h3 className="text-lg font-semibold text-gray-800 break-words">
-                      {house.name}
-                    </h3>
+                    <div className="flex items-center">
+                      <Home className="h-5 w-5 mr-2 text-gray-600 dark:text-gray-400" />
+                      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 break-words">
+                        {house.name}
+                      </h3>
+                    </div>
                     {house.address && (
-                      <p className="text-sm text-gray-500 mt-1 break-words">
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 break-words">
                         {house.address}
                       </p>
                     )}
@@ -224,22 +227,36 @@ const Houses = () => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation(); // Prevent triggering parent onClick
-                          setSelectedHouse(house);
-                          setIsEditDialogOpen(true);
-                        }}
-                      >
-                        <PencilIcon className="h-4 w-4 mr-2" />
-                        Edit House
-                      </DropdownMenuItem>
+                      {house.is_admin ? (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent triggering parent onClick
+                            setSelectedHouse(house);
+                            setIsEditDialogOpen(true);
+                          }}
+                        >
+                          <PencilIcon className="h-4 w-4 mr-2" />
+                          Edit House
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            // TODO: Implement leave house logic
+                            alert('Leave House clicked!');
+                          }}
+                          className="bg-red-500 text-white hover:bg-red-600 focus:bg-red-600 cursor-pointer"
+                        >
+                          <ArrowRight className="h-4 w-4 mr-2" />
+                          Leave House
+                        </DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
 
                 {/* Member count */}
-                <div className="flex items-center mt-4 text-sm text-gray-600">
+                <div className="flex items-center mt-4 text-sm text-gray-600 dark:text-gray-400">
                   <Users className="h-4 w-4 mr-2" />
                   <span>
                     {house.members?.length || 0} Member{house.members?.length !== 1 ? "s" : ""}
@@ -252,11 +269,11 @@ const Houses = () => {
                   <div className="space-x-2">
                     <Badge variant="outline">House</Badge>
                     {house.is_active ? (
-                      <Badge className="bg-green-100 text-green-800 border-green-200">
+                      <Badge className="bg-green-100 text-green-800 border-green-200 dark:bg-green-900 dark:text-green-200 dark:border-green-700">
                         Active
                       </Badge>
                     ) : (
-                      <Badge className="bg-gray-100 text-gray-800 border-gray-200">
+                      <Badge className="bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">
                         Inactive
                       </Badge>
                     )}
@@ -265,7 +282,7 @@ const Houses = () => {
                     size="sm"
                     variant="ghost"
                     onClick={() => handleViewHouse(house.id)}
-                    className="text-finmate-primary hover:text-finmate-secondary"
+                    className="text-finmate-primary hover:text-finmate-secondary dark:text-finmate-primary dark:hover:text-finmate-secondary"
                   >
                     Details
                     <ArrowRight className="h-4 w-4 ml-1" />
@@ -302,7 +319,7 @@ const Houses = () => {
                   className={errors.name ? "border-red-500" : ""}
                 />
                 {errors.name && (
-                  <p className="text-sm text-red-500">{errors.name}</p>
+                  <p className="text-sm text-red-500 dark:text-red-400">{errors.name}</p>
                 )}
               </div>
 
@@ -376,7 +393,7 @@ const Houses = () => {
                   className={errors.name ? "border-red-500" : ""}
                 />
                 {errors.name && (
-                  <p className="text-sm text-red-500">{errors.name}</p>
+                  <p className="text-sm text-red-500 dark:text-red-400">{errors.name}</p>
                 )}
               </div>
               <div className="space-y-2">

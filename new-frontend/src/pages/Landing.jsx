@@ -12,6 +12,10 @@ import {
   CreditCard,
   PieChart,
   Menu,
+  Code,
+  Brain,
+  Palette,
+  Smartphone as Mobile,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -52,6 +56,37 @@ const Landing = () => {
     "Export data for tax preparation",
     "Get personalized financial insights",
     "Secure cloud sync across devices",
+  ];
+
+  const teamMembers = [
+    {
+      name: "Sajid Shahriar Islam",
+      role: "Backend & AI",
+      description: "Full-stack developer specializing in AI integration and backend architecture",
+      icon: Brain,
+      color: "from-purple-500 to-pink-500"
+    },
+    {
+      name: "Arman Hossain",
+      role: "Frontend+QA",
+      description: "Backend developer focused on API development and database optimization",
+      icon: Code,
+      color: "from-blue-500 to-cyan-500"
+    },
+    {
+      name: "Md Saleh Sadiq Tanim",
+      role: "Backend+DevOps",
+      description: "Frontend developer creating beautiful and responsive user interfaces",
+      icon: Palette,
+      color: "from-green-500 to-emerald-500"
+    },
+    {
+      name: "Md. Omur Faruque Talukder",
+      role: "Frontend",
+      description: "Frontend developer specializing in mobile-first design and UX",
+      icon: Mobile,
+      color: "from-orange-500 to-red-500"
+    }
   ];
 
   return (
@@ -262,6 +297,37 @@ const Landing = () => {
               <ChevronRight className="ml-2 h-5 w-5" />
             </Link>
           </Button>
+        </div>
+      </section>
+
+      {/* Team Section */}
+      <section className="py-12 md:py-20 bg-white/50 dark:bg-gray-900/50">
+        <div className="max-w-7xl mx-auto px-4 md:px-6">
+          <div className="text-center mb-12 md:mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
+              Meet Our Team
+            </h2>
+            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300">
+              The talented developers behind Fin‑Mate
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {teamMembers.map((member, index) => (
+              <GlassCard
+                key={index}
+                variant="subtle"
+                className="text-center h-full group hover:scale-105 transition-transform duration-300"
+              >
+                <div className={`w-16 h-16 bg-gradient-to-br ${member.color} rounded-full flex items-center justify-center mx-auto mb-4 group-hover:shadow-lg transition-shadow duration-300`}>
+                  <member.icon className="h-8 w-8 text-white" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2 dark:text-gray-100">{member.name}</h3>
+                <p className="text-finmate-primary font-medium mb-3">{member.role}</p>
+                <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{member.description}</p>
+              </GlassCard>
+            ))}
+          </div>
         </div>
       </section>
 

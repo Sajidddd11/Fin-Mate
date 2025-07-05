@@ -44,12 +44,27 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useParams } from "react-router-dom";
-import { useHouseDetails } from "@/hooks/useApi";
+import { useHouseDetails, useHouseExpenses } from "@/hooks/useApi";
 import { useHouses } from "@/hooks/useApi";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { format } from "date-fns";
 import DailyMealCount from "@/components/dashboard/DailyMealCount";
+import FormatTaka from "@/components/ui/FormatTaka";
+import SummaryCard from "@/components/ui/SummaryCard";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const HouseDetail = () => {
   const { id } = useParams();
@@ -85,6 +100,9 @@ const HouseDetail = () => {
     updateSettings,
     refetch,
   } = useHouseDetails(id);
+
+  // Use the house expenses hook
+  const { expenses, isLoading: expensesLoading } = useHouseExpenses(id);
 
   useEffect(() => {
     if (house) {
@@ -128,7 +146,7 @@ const HouseDetail = () => {
           });
           refetch();
         },
-      }
+      },
     );
   };
 
@@ -152,6 +170,23 @@ const HouseDetail = () => {
   };
 
   const handleToggleAdmin = (memberId, isAdmin) => {
+    // Check if trying to revoke admin status
+    if (isAdmin) {
+      // Count number of admins
+      const adminCount =
+        house?.members?.filter((member) => member.is_admin).length || 0;
+
+      // Don't allow revoking if this is the last admin
+      if (adminCount <= 1) {
+        toast({
+          title: "Cannot Revoke Admin",
+          description: "There must be at least one admin in the house.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     updateMember(
       { memberId, data: { is_admin: !isAdmin } },
       {
@@ -164,7 +199,7 @@ const HouseDetail = () => {
           });
           refetch();
         },
-      }
+      },
     );
   };
 
@@ -194,7 +229,7 @@ const HouseDetail = () => {
 
   // Get initials from name
   const getInitials = (name) => {
-    if (!name || typeof name !== 'string') return "?";
+    if (!name || typeof name !== "string") return "?";
     return name
       .split(" ")
       .map((n) => n[0])
@@ -202,48 +237,65 @@ const HouseDetail = () => {
       .toUpperCase();
   };
 
+  // Determine if the current user is an admin in this house
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isCurrentUserAdmin = house?.members?.some(
+    (member) => member.user_id === currentUser.id && member.is_admin,
+  );
+
   return (
     <ResponsiveLayout>
       <div className="space-y-6 max-w-full">
         {/* Back Button and House Switcher */}
         <div className="flex justify-between items-center mb-4 gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate("/houses")}
-          >
+          <Button variant="ghost" size="sm" onClick={() => navigate("/houses")}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Houses
           </Button>
           {/* House Switcher Dropdown */}
 
-          <select
-            className="ml-2 border rounded px-4 py-1 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-finmate-primary cursor-pointer hover:border-gray-300 transition"
-            value={id}
-            onChange={e => navigate(`/houses/${e.target.value}`)}
-            disabled={housesLoading}
-          >
-            
-            {houses.map(house => (
-              <option key={house.id} value={house.id}>
-                
-                {house.name}
-              </option>
-            ))}
-          </select>
+          <div className="ml-2 min-w-[140px] flex items-center gap-2">
+            <Select
+              value={id}
+              onValueChange={(value) => navigate(`/houses/${value}`)}
+              disabled={housesLoading}
+            >
+              <SelectTrigger className="w-full bg-zinc-900/80 border border-zinc-700 rounded-xl px-4 py-3 text-sm font-semibold text-white flex items-center gap-2 shadow-md hover:bg-zinc-800/90 focus:ring-2 focus:ring-finmate-primary transition">
+                <Home className="h-5 w-5 text-finmate-primary mr-1" />
+                <span className="truncate">
+                  {houses.find((house) => house.id === id)?.name ||
+                    "Select House"}
+                </span>
+              </SelectTrigger>
+              <SelectContent className="bg-zinc-900/90 border-zinc-700 rounded-xl shadow-lg">
+                {houses.map((house) => (
+                  <SelectItem
+                    key={house.id}
+                    value={house.id}
+                    className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-zinc-800/80 focus:bg-zinc-800/80 rounded-lg transition"
+                  >
+                    <Home className="h-4 w-4 text-finmate-primary mr-1" />
+                    <span className="truncate">{house.name}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* House Header */}
-        <GlassCard className="w-full border border-transparent hover:border-gray-300 transition">
+        <GlassCard className="w-full border border-gray-800 dark:border-gray-800 hover:border-gray-700 dark:hover:border-gray-700 transition-colors">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="max-w-full overflow-hidden flex items-center">
               <Home className="inline-block h-6 w-6 text-finmate-primary mr-2" />
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 break-words">
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 break-words">
                 {isLoading ? "Loading..." : house?.name}
               </h1>
             </div>
             {house?.address && (
-              <p className="text-gray-600 mt-1 break-words">{house.address}</p>
+              <p className="text-gray-600 dark:text-gray-400 mt-1 break-words">
+                {house.address}
+              </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button
@@ -271,12 +323,68 @@ const HouseDetail = () => {
           </div>
         </GlassCard>
 
+        {/* Expense Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <SummaryCard
+            title="Total Expenses"
+            icon={Receipt}
+            iconColor="text-blue-400 bg-blue-900/60"
+            value={
+              <FormatTaka
+                amount={expenses.reduce(
+                  (total, expense) => total + parseFloat(expense.amount || 0),
+                  0,
+                )}
+              />
+            }
+            change={"+5.2%"}
+            changeText="from last month"
+            changeType="positive"
+          />
+          <SummaryCard
+            title="Meal Expenses"
+            icon={Utensils}
+            iconColor="text-green-400 bg-green-900/60"
+            value={
+              <FormatTaka
+                amount={expenses
+                  .filter((e) => e.is_meal)
+                  .reduce(
+                    (total, expense) => total + parseFloat(expense.amount || 0),
+                    0,
+                  )}
+              />
+            }
+            change={"+2.1%"}
+            changeText="from last month"
+            changeType="positive"
+          />
+          <SummaryCard
+            title="Non-Meal Expenses"
+            icon={CreditCard}
+            iconColor="text-red-400 bg-red-900/60"
+            value={
+              <FormatTaka
+                amount={expenses
+                  .filter((e) => !e.is_meal)
+                  .reduce(
+                    (total, expense) => total + parseFloat(expense.amount || 0),
+                    0,
+                  )}
+              />
+            }
+            change={"-1.3%"}
+            changeText="from last month"
+            changeType="negative"
+          />
+        </div>
+
         {/* Daily Meal Counts - Outside of tabs */}
         <DailyMealCount houseId={id} />
 
         {/* Navigation Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-3 dark:bg-gray-900 dark:border-gray-700">
             <TabsTrigger value="members" className="flex items-center">
               <Users className="h-4 w-4 mr-2" />
               <span className="hidden sm:inline">Members</span>
@@ -297,7 +405,9 @@ const HouseDetail = () => {
           {/* Members Tab */}
           <TabsContent value="members" className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold">House Members</h2>
+              <h2 className="text-xl font-semibold dark:text-gray-100">
+                House Members
+              </h2>
               <Button
                 onClick={() => setIsInviteDialogOpen(true)}
                 className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
@@ -312,12 +422,12 @@ const HouseDetail = () => {
                 <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
               </div>
             ) : house?.members?.length === 0 ? (
-              <GlassCard className="p-12 text-center border border-transparent hover:border-gray-300 transition">
-                <Users className="h-16 w-16 mx-auto text-gray-300 mb-4" />
-                <h3 className="text-xl font-semibold text-gray-700 mb-2">
+              <GlassCard className="p-12 text-center border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600">
+                <Users className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-100 mb-2">
                   No Members Yet
                 </h3>
-                <p className="text-gray-500 mb-6">
+                <p className="text-gray-500 dark:text-gray-400 mb-6">
                   Invite members to join your house
                 </p>
                 <Button
@@ -329,9 +439,12 @@ const HouseDetail = () => {
                 </Button>
               </GlassCard>
             ) : (
-              <div className="space-y-4 w-full">
+              <div className="space-y-4 w-full overflow-visible">
                 {house.members.map((member) => (
-                  <GlassCard key={member.id} className="w-full border border-transparent hover:border-gray-300 transition">
+                  <GlassCard
+                    key={member.id}
+                    className="w-full border border-gray-800 dark:border-gray-800 hover:scale-[1.00] transition-transform"
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center space-x-4">
                         <Avatar>
@@ -340,53 +453,104 @@ const HouseDetail = () => {
                           </AvatarFallback>
                         </Avatar>
                         <div className="max-w-full overflow-hidden">
-                          <h3 className="font-medium break-words">{member.name}</h3>
-                          <p className="text-sm text-gray-500 break-words">{member.email}</p>
+                          <h3 className="font-medium flex items-center gap-2 break-words dark:text-gray-100">
+                            {member.name}
+                            {member.is_admin && (
+                              <Badge className="bg-blue-100 text-xs text-blue-800 border-blue-200 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-700">
+                                <Shield className="h-3 w-3 mr-1" />
+                                Admin
+                              </Badge>
+                            )}
+                          </h3>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 break-words">
+                            {member.email}
+                          </p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0">
-                        {member.is_admin && (
-                          <Badge className="bg-blue-100 text-blue-800 border-blue-200">
-                            <Shield className="h-3 w-3 mr-1" />
-                            Admin
-                          </Badge>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2 mt-2 sm:mt-0 sm:flex-row flex-col-reverse sm:justify-end w-full sm:w-auto">
                         {member.joined_at && (
                           <Badge variant="outline" className="hidden sm:flex">
                             <Clock className="h-3 w-3 mr-1" />
-                            Joined {format(new Date(member.joined_at), "MMM d, yyyy")}
+                            Joined{" "}
+                            {format(new Date(member.joined_at), "MMM d, yyyy")}
                           </Badge>
                         )}
                         <div className="flex items-center space-x-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleToggleAdmin(member.id, member.is_admin)}
-                            className={member.is_admin ? "text-red-600" : "text-green-600"}
-                          >
-                            {member.is_admin ? (
-                              <>
-                                <ShieldOff className="h-4 w-4 mr-1" />
-                                <span className="hidden sm:inline">Revoke Admin</span>
-                                <span className="sm:hidden">Revoke</span>
-                              </>
-                            ) : (
-                              <>
-                                <Shield className="h-4 w-4 mr-1" />
-                                <span className="hidden sm:inline">Make Admin</span>
-                                <span className="sm:hidden">Admin</span>
-                              </>
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveMember(member.id)}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" />
-                            <span className="hidden sm:inline">Remove</span>
-                          </Button>
+                          {isCurrentUserAdmin && (
+                            <>
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className={`rounded-xl bg-zinc-900 border flex items-center gap-2 ${
+                                        member.is_admin
+                                          ? "border-red-500/40 hover:border-red-500/80 focus:border-red-500/80"
+                                          : "border-blue-500/40 hover:border-blue-500/80 focus:border-blue-500/80"
+                                      } sm:p-0 sm:w-12 sm:h-12 p-3 w-full h-auto justify-start sm:justify-center`}
+                                      onClick={() =>
+                                        handleToggleAdmin(
+                                          member.id,
+                                          member.is_admin,
+                                        )
+                                      }
+                                    >
+                                      {member.is_admin ? (
+                                        <ShieldOff className="h-6 w-6 text-red-400 flex-shrink-0" />
+                                      ) : (
+                                        <Shield className="h-6 w-6 text-blue-400 flex-shrink-0" />
+                                      )}
+                                      <span className="sm:hidden">
+                                        {member.is_admin
+                                          ? "Revoke Admin"
+                                          : "Make Admin"}
+                                      </span>
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent
+                                    side="down"
+                                    sideOffset={-48}
+                                    align="start"
+                                    alignOffset={-8}
+                                    className="text-[10px] z-[10] pointer-events-auto flex w-24 items-center justify-center text-center"
+                                  >
+                                    {member.is_admin ? (
+                                      <>Revoke Admin</>
+                                    ) : (
+                                      <>Make Admin</>
+                                    )}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                              <TooltipProvider className="overflow-visible">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className={`rounded-xl bg-zinc-900 border flex items-center gap-2 border-red-500/40 hover:border-red-500/80 focus:border-red-500/80 sm:p-0 sm:w-12 sm:h-12 p-3 w-full h-auto justify-start sm:justify-center`}
+                                      onClick={() =>
+                                        handleRemoveMember(member.id)
+                                      }
+                                    >
+                                      <Trash2 className="h-6 w-6 text-red-400" />
+                                      <div className="sm:hidden">Remove Member</div>
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent
+                                    side="down"
+                                    sideOffset={-48}
+                                    align="start"
+                                    alignOffset={-8}
+                                    className="text-[10px] z-[10] pointer-events-auto flex w-28 items-center justify-center text-center"
+                                  >
+                                    Remove Member
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -398,16 +562,20 @@ const HouseDetail = () => {
 
           {/* Features Tab */}
           <TabsContent value="features" className="space-y-6">
-            <h2 className="text-xl font-semibold">House Features</h2>
-            
+            <h2 className="text-xl font-semibold dark:text-gray-100">
+              House Features
+            </h2>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
+                className="hover:shadow-lg cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
                 onClick={() => navigate(`/houses/${id}/expenses`)}
               >
                 <Receipt className="h-8 w-8 text-finmate-primary mb-4" />
-                <h3 className="text-lg font-semibold">House Expenses</h3>
-                <p className="text-sm text-gray-500 mt-1">
+                <h3 className="text-lg font-semibold dark:text-gray-100">
+                  House Expenses
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   Track and manage shared expenses
                 </p>
                 <Button className="mt-4 w-full" variant="outline">
@@ -416,7 +584,7 @@ const HouseDetail = () => {
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
+                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
                 onClick={() => navigate(`/houses/${id}/meal-attendance`)}
               >
                 <Utensils className="h-8 w-8 text-finmate-primary mb-4" />
@@ -430,7 +598,7 @@ const HouseDetail = () => {
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition"
+                className="hover:shadow-lg  cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
                 onClick={() => navigate(`/houses/${id}/balance`)}
               >
                 <CreditCard className="h-8 w-8 text-finmate-primary mb-4" />
@@ -447,15 +615,19 @@ const HouseDetail = () => {
 
           {/* Settings Tab */}
           <TabsContent value="settings" className="space-y-6">
-            <h2 className="text-xl font-semibold">House Settings</h2>
-            
-            <GlassCard className="space-y-6 w-full border border-transparent hover:border-gray-300 transition">
+            <h2 className="text-xl font-semibold dark:text-gray-100">
+              House Settings
+            </h2>
+
+            <GlassCard className="space-y-6 w-full border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600">
               <div>
-                <h3 className="text-lg font-medium mb-4">Meal Factors</h3>
-                <p className="text-sm text-gray-500 mb-4">
+                <h3 className="text-lg font-medium mb-4 dark:text-gray-100">
+                  Meal Factors
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                   Set the relative cost factor for different meals
                 </p>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="breakfast_factor">Breakfast Factor</Label>
@@ -473,7 +645,7 @@ const HouseDetail = () => {
                       }
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="lunch_factor">Lunch Factor</Label>
                     <Input
@@ -490,7 +662,7 @@ const HouseDetail = () => {
                       }
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="dinner_factor">Dinner Factor</Label>
                     <Input
@@ -509,15 +681,17 @@ const HouseDetail = () => {
                   </div>
                 </div>
               </div>
-              
+
               <Separator />
-              
+
               <div>
-                <h3 className="text-lg font-medium mb-4">Meal Cutoff Times</h3>
-                <p className="text-sm text-gray-500 mb-4">
+                <h3 className="text-lg font-medium mb-4 dark:text-gray-100">
+                  Meal Cutoff Times
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                   Set cutoff times for marking meal attendance
                 </p>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="breakfast_cutoff">Breakfast Cutoff</Label>
@@ -533,7 +707,7 @@ const HouseDetail = () => {
                       }
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="lunch_cutoff">Lunch Cutoff</Label>
                     <Input
@@ -548,7 +722,7 @@ const HouseDetail = () => {
                       }
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="dinner_cutoff">Dinner Cutoff</Label>
                     <Input
@@ -565,7 +739,7 @@ const HouseDetail = () => {
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex justify-end">
                 <Button
                   onClick={handleUpdateSettings}
@@ -575,13 +749,15 @@ const HouseDetail = () => {
                 </Button>
               </div>
             </GlassCard>
-            
-            <GlassCard className="p-6 border-red-100 w-full border border-transparent hover:border-gray-300 transition">
-              <h3 className="text-lg font-medium text-red-600 mb-2">Danger Zone</h3>
-              <p className="text-sm text-gray-500 mb-4">
+
+            <GlassCard className="p-6 border-red-100 w-full border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600">
+              <h3 className="text-lg font-medium text-red-600 mb-2">
+                Danger Zone
+              </h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
                 These actions cannot be undone
               </p>
-              
+
               <Button
                 variant="destructive"
                 onClick={() => setIsDeleteDialogOpen(true)}
@@ -594,10 +770,7 @@ const HouseDetail = () => {
         </Tabs>
 
         {/* Invite Member Dialog */}
-        <Dialog
-          open={isInviteDialogOpen}
-          onOpenChange={setIsInviteDialogOpen}
-        >
+        <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Invite Member</DialogTitle>
@@ -641,10 +814,7 @@ const HouseDetail = () => {
         </Dialog>
 
         {/* Edit House Dialog */}
-        <Dialog
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-        >
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit House</DialogTitle>
@@ -742,4 +912,4 @@ const HouseDetail = () => {
   );
 };
 
-export default HouseDetail; 
+export default HouseDetail;
