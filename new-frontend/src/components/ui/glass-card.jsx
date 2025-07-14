@@ -8,7 +8,7 @@ const glassCardVariants = cva(
     variants: {
       variant: {
         default: "bg-white/90 dark:bg-gray-900/90 border border-white/20 dark:border-gray-800/30 shadow-glass",
-        subtle: "bg-white/60 dark:bg-gray-900/60 border border-white/10 dark:border-gray-800/20 shadow-card",
+        subtle: "bg-white/60 dark:bg-gray-900/60 border border-gray-450/20  ",
         premium: "bg-white/95 dark:bg-gray-900/95 border border-white/30 dark:border-gray-800/40 shadow-premium",
         solid: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-card",
       },
@@ -27,6 +27,15 @@ const glassCardVariants = cva(
 
 const GlassCard = React.forwardRef(
   ({ className, variant, size, blur = true, children, ...props }, ref) => {
+    
+    const [isDark, setIsDark] = React.useState(false);
+    React.useEffect(() => {
+      const match = window.matchMedia('(prefers-color-scheme: dark)');
+      setIsDark(match.matches);
+      const handler = (e) => setIsDark(e.matches);
+      match.addEventListener('change', handler);
+      return () => match.removeEventListener('change', handler);
+    }, []);
     return (
       <div
         ref={ref}
@@ -38,8 +47,10 @@ const GlassCard = React.forwardRef(
         )}
         {...props}
       >
-        {/* Glass effect overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-white/5 to-transparent dark:from-gray-800/10 dark:via-gray-800/5 dark:to-transparent pointer-events-none" />
+        {/* Only show overlay in light mode (not in dark mode) */}
+        {!isDark && (
+          <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-white/5 to-transparent pointer-events-none" />
+        )}
         <div className="relative z-10 w-full">{children}</div>
       </div>
     );

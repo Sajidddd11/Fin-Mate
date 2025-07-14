@@ -74,7 +74,7 @@ export const Sidebar = () => {
   }, [accounts, transactions]);
 
   return (
-    <div className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-r border-gray-200 dark:border-gray-800 overflow-y-auto hidden md:block">
+    <div className="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-r border-gray-200 dark:border-gray-800 overflow-y-auto scrollbar-hide hidden md:block">
       <div className="p-6">
         {/* Quick Add Button */}
         <Button 
