@@ -260,19 +260,19 @@ const HouseDetail = () => {
               onValueChange={(value) => navigate(`/houses/${value}`)}
               disabled={housesLoading}
             >
-              <SelectTrigger className="w-full bg-zinc-900/80 border border-zinc-700 rounded-xl px-4 py-3 text-sm font-semibold text-white flex items-center gap-2 shadow-md hover:bg-zinc-800/90 focus:ring-2 focus:ring-finmate-primary transition">
+              <SelectTrigger className="w-full bg-white dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2 shadow-md hover:bg-zinc-100 dark:hover:bg-zinc-800/90 focus:ring-2 focus:ring-finmate-primary transition">
                 <Home className="h-5 w-5 text-finmate-primary mr-1" />
                 <span className="truncate">
                   {houses.find((house) => house.id === id)?.name ||
                     "Select House"}
                 </span>
               </SelectTrigger>
-              <SelectContent className="bg-zinc-900/90 border-zinc-700 rounded-xl shadow-lg">
+              <SelectContent className="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-lg">
                 {houses.map((house) => (
                   <SelectItem
                     key={house.id}
                     value={house.id}
-                    className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-zinc-800/80 focus:bg-zinc-800/80 rounded-lg transition"
+                    className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800/80 focus:bg-zinc-100 dark:focus:bg-zinc-800/80 rounded-lg transition"
                   >
                     <Home className="h-4 w-4 text-finmate-primary mr-1" />
                     <span className="truncate">{house.name}</span>
@@ -303,6 +303,7 @@ const HouseDetail = () => {
                 size="sm"
                 onClick={() => refetch()}
                 disabled={isLoading}
+                className="border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
               >
                 {isLoading ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
@@ -315,6 +316,7 @@ const HouseDetail = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsEditDialogOpen(true)}
+                className="border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
               >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit House
@@ -328,7 +330,7 @@ const HouseDetail = () => {
           <SummaryCard
             title="Total Expenses"
             icon={Receipt}
-            iconColor="text-blue-400 bg-blue-900/60"
+            iconColor="text-blue-500 dark:text-blue-400 bg-blue-600 dark:bg-blue-900"
             value={
               <FormatTaka
                 amount={expenses.reduce(
@@ -344,7 +346,7 @@ const HouseDetail = () => {
           <SummaryCard
             title="Meal Expenses"
             icon={Utensils}
-            iconColor="text-green-400 bg-green-900/60"
+            iconColor="text-green-500 dark:text-green-400 bg-green-600 dark:bg-green-900"
             value={
               <FormatTaka
                 amount={expenses
@@ -362,7 +364,7 @@ const HouseDetail = () => {
           <SummaryCard
             title="Non-Meal Expenses"
             icon={CreditCard}
-            iconColor="text-red-400 bg-red-900/60"
+            iconColor="text-red-500 dark:text-red-400 bg-red-600 dark:bg-red-900"
             value={
               <FormatTaka
                 amount={expenses
@@ -484,7 +486,7 @@ const HouseDetail = () => {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className={`rounded-xl bg-zinc-900 border flex items-center gap-2 ${
+                                      className={`rounded-xl bg-gray-100 dark:bg-zinc-900 border flex items-center gap-2 ${
                                         member.is_admin
                                           ? "border-red-500/40 hover:border-red-500/80 focus:border-red-500/80"
                                           : "border-blue-500/40 hover:border-blue-500/80 focus:border-blue-500/80"
@@ -529,7 +531,7 @@ const HouseDetail = () => {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className={`rounded-xl bg-zinc-900 border flex items-center gap-2 border-red-500/40 hover:border-red-500/80 focus:border-red-500/80 sm:p-0 sm:w-12 sm:h-12 p-3 w-full h-auto justify-start sm:justify-center`}
+                                      className={`rounded-xl bg-gray-100 dark:bg-zinc-900 border flex items-center gap-2 border-red-500/40 hover:border-red-500/80 focus:border-red-500/80 sm:p-0 sm:w-12 sm:h-12 p-3 w-full h-auto justify-start sm:justify-center`}
                                       onClick={() =>
                                         handleRemoveMember(member.id)
                                       }
@@ -568,7 +570,7 @@ const HouseDetail = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
               <GlassCard
-                className="hover:shadow-lg cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
+                className="hover:shadow-lg cursor-pointer border border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition border-zinc-200 dark:border-gray-800"
                 onClick={() => navigate(`/houses/${id}/expenses`)}
               >
                 <Receipt className="h-8 w-8 text-finmate-primary mb-4" />
@@ -578,13 +580,16 @@ const HouseDetail = () => {
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   Track and manage shared expenses
                 </p>
-                <Button className="mt-4 w-full" variant="outline">
+                <Button
+                  className="mt-4 w-full border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
+                  variant="outline"
+                >
                   View Expenses
                 </Button>
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
+                className="hover:shadow-lg transition-shadow cursor-pointer border border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition border-zinc-200 dark:border-gray-800"
                 onClick={() => navigate(`/houses/${id}/meal-attendance`)}
               >
                 <Utensils className="h-8 w-8 text-finmate-primary mb-4" />
@@ -592,13 +597,16 @@ const HouseDetail = () => {
                 <p className="text-sm text-gray-500 mt-1">
                   Track meal attendance for cost sharing
                 </p>
-                <Button className="mt-4 w-full" variant="outline">
+                <Button
+                  className="mt-4 w-full border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
+                  variant="outline"
+                >
                   Manage Attendance
                 </Button>
               </GlassCard>
 
               <GlassCard
-                className="hover:shadow-lg  cursor-pointer border border-transparent hover:border-gray-300 transition dark:border-gray-800 dark:hover:border-gray-600"
+                className="hover:shadow-lg  cursor-pointer border border-transparent hover:border-gray-300 dark:hover:border-gray-600 transition border-zinc-200 dark:border-gray-800"
                 onClick={() => navigate(`/houses/${id}/balance`)}
               >
                 <CreditCard className="h-8 w-8 text-finmate-primary mb-4" />
@@ -606,7 +614,10 @@ const HouseDetail = () => {
                 <p className="text-sm text-gray-500 mt-1">
                   View balances and settle expenses
                 </p>
-                <Button className="mt-4 w-full" variant="outline">
+                <Button
+                  className="mt-4 w-full border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
+                  variant="outline"
+                >
                   View Balance
                 </Button>
               </GlassCard>
@@ -799,6 +810,7 @@ const HouseDetail = () => {
                   setIsInviteDialogOpen(false);
                   setInviteEmail("");
                 }}
+                className="border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
               >
                 Cancel
               </Button>
@@ -865,6 +877,7 @@ const HouseDetail = () => {
                     });
                   }
                 }}
+                className="border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
               >
                 Cancel
               </Button>
@@ -894,7 +907,11 @@ const HouseDetail = () => {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel
+                className="border-zinc-300 text-gray-900 dark:border-gray-600 dark:text-white"
+              >
+                Cancel
+              </AlertDialogCancel>
               <AlertDialogAction
                 className="bg-red-600 hover:bg-red-700"
                 onClick={() => {
