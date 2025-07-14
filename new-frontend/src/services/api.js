@@ -619,67 +619,88 @@ export const reportsAPI = {
 export const dashboardAPI = {
   getOverview: async () => {
     try {
-      // Get accounts to calculate total balance
+      const allTransactions = await apiClient.get("/transactions");
+
+      const now = new Date();
+      const firstDayOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lastDayOfThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+      const firstDayOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastDayOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+      const transactionsThisMonth = allTransactions.filter(tx => {
+        const txDate = new Date(tx.date);
+        return txDate >= firstDayOfThisMonth && txDate <= lastDayOfThisMonth;
+      });
+      const transactionsLastMonth = allTransactions.filter(tx => {
+        const txDate = new Date(tx.date);
+        return txDate >= firstDayOfLastMonth && txDate <= lastDayOfLastMonth;
+      });
+
+      // Calculate sums
+      const getSums = (transactions) => {
+        let income = 0, expenses = 0;
+        transactions.forEach(tx => {
+          if (tx.type === 'income') income += parseFloat(tx.amount || 0);
+          else if (tx.type === 'expense') expenses += parseFloat(tx.amount || 0);
+        });
+        return { income, expenses };
+      };
+
+      const thisMonth = getSums(transactionsThisMonth);
+      const lastMonth = getSums(transactionsLastMonth);
+
+      console.log("Income this month:", thisMonth.income);
+      console.log("Expenses this month:", thisMonth.expenses);
+      console.log("Income last month:", lastMonth.income);
+      console.log("Expenses last month:", lastMonth.expenses);
+
+      function percentChange(current, previous) {
+        if (previous === 0) return current === 0 ? "0%" : "+100%";
+        const change = ((current - previous) / Math.abs(previous)) * 100;
+        return (change >= 0 ? "+" : "") + change.toFixed(1) + "%";
+      }
+
+      const incomeChange = percentChange(thisMonth.income, lastMonth.income);
+      const expensesChange = percentChange(thisMonth.expenses, lastMonth.expenses);
+
+      // For balance, you may want to compare total balances at the end of each month
+      // For savings rate:
+      const savingsRateThisMonth = thisMonth.income > 0
+        ? ((thisMonth.income - thisMonth.expenses) / thisMonth.income) * 100
+        : 0;
+      const savingsRateLastMonth = lastMonth.income > 0
+        ? ((lastMonth.income - lastMonth.expenses) / lastMonth.income) * 100
+        : 0;
+      const savingsRateChange = percentChange(savingsRateThisMonth, savingsRateLastMonth);
+
       const accounts = await apiClient.get("/accounts");
       const totalBalance = accounts.reduce((sum, account) => sum + parseFloat(account.balance || 0), 0);
-      
-      // Get transactions for the current month to calculate income and expenses
-      const now = new Date();
-      const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-      const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
-      
-      const transactions = await apiClient.get("/transactions", {
-        startDate: firstDayOfMonth,
-        endDate: lastDayOfMonth
-      });
-      
-      // Calculate income and expenses
-      let monthlyIncome = 0;
-      let monthlyExpenses = 0;
-      
-      transactions.forEach(transaction => {
-        if (transaction.type === 'income') {
-          monthlyIncome += parseFloat(transaction.amount || 0);
-        } else if (transaction.type === 'expense') {
-          monthlyExpenses += parseFloat(transaction.amount || 0);
-        }
-      });
-      
-      // Calculate savings rate
-      const savingsRate = monthlyIncome > 0 
-        ? ((monthlyIncome - monthlyExpenses) / monthlyIncome * 100).toFixed(1) + '%'
-        : '0%';
-      
+
+      const balanceChange = "+0.0%"; // Placeholder, or implement real logic
+
       return {
         totalBalance,
-        balanceChange: "+5.2%", // Mock data
-        balanceChangeType: "positive",
-        monthlyIncome,
-        incomeChange: "+3.1%", // Mock data
-        incomeChangeType: "positive",
-        monthlyExpenses,
-        expensesChange: "+2.4%", // Mock data
-        expensesChangeType: "negative",
-        savingsRate,
-        savingsRateChange: "+1.2%", // Mock data
-        savingsRateChangeType: "positive"
+        balanceChange,
+        balanceChangeType: parseFloat(balanceChange) >= 0 ? "positive" : "negative",
+        monthlyIncome: thisMonth.income,
+        incomeChange,
+        incomeChangeType: parseFloat(incomeChange) >= 0 ? "positive" : "negative",
+        monthlyExpenses: thisMonth.expenses,
+        expensesChange,
+        expensesChangeType: parseFloat(expensesChange) >= 0 ? "positive" : "negative",
+        savingsRate: savingsRateThisMonth.toFixed(1) + "%",
+        savingsRateChange,
+        savingsRateChangeType: parseFloat(savingsRateChange) >= 0 ? "positive" : "negative"
       };
     } catch (error) {
       console.error("Error fetching dashboard overview:", error);
-      // Return mock data as fallback
+      // fallback
       return {
         totalBalance: 0,
-        balanceChange: "+0.0%",
-        balanceChangeType: "neutral",
         monthlyIncome: 0,
-        incomeChange: "+0.0%",
-        incomeChangeType: "neutral",
         monthlyExpenses: 0,
-        expensesChange: "+0.0%",
-        expensesChangeType: "neutral",
-        savingsRate: "0%",
-        savingsRateChange: "+0.0%",
-        savingsRateChangeType: "neutral"
+        // ...
       };
     }
   },

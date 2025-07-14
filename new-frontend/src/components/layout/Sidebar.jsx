@@ -107,7 +107,7 @@ export const Sidebar = () => {
         </nav>
 
         {/* Developer Tools */}
-        <div className="mb-8">
+        {/* <div className="mb-8">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">Developer</h3>
             <Badge variant="secondary" className="text-xs">
@@ -133,7 +133,7 @@ export const Sidebar = () => {
               </NavLink>
             ))}
           </nav>
-        </div>
+        </div> */}
 
         {/* Account Summary Card */}
         <GlassCard className="mb-6" variant="subtle" size="sm">
