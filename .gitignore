@@ -54,3 +54,10 @@ build/
 *.njsproj
 *.sln
 *.sw? 
+
+# Capacitor specific files
+.capacitor/
+replay_pid*.log
+# Keep android directory in version control
+# android/
+# ios/ 

@@ -1,7 +1,7 @@
 // API Configuration for Fin-Mate Backend Integration
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_BASE_URL || "https://fin-mate-57o8.onrender.com/api";
 
 // API Client Configuration
 class ApiClient {

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useTransactions, useAccounts } from "@/hooks/useApi";
 import { Camera, Receipt, Upload, X } from "lucide-react";
+import { isNative, takePicture, vibrate } from "@/services/capacitor-service";
 
 export const ScanReceiptButton = ({ onTransactionCreated }) => {
   const { toast } = useToast();
@@ -85,6 +86,39 @@ export const ScanReceiptButton = ({ onTransactionCreated }) => {
   
   // Camera functions
   const startCamera = async () => {
+    // If running on native platform, use Capacitor camera
+    if (isNative()) {
+      try {
+        setIsCapturing(true);
+        const imageDataUrl = await takePicture();
+        
+        if (imageDataUrl) {
+          // Compress image before setting
+          const compressedImage = await compressImage(imageDataUrl);
+          setCapturedImage(compressedImage);
+          
+          // Extract base64 data
+          const base64String = compressedImage.split(',')[1];
+          processImage(base64String);
+          
+          // Provide haptic feedback
+          vibrate('light');
+        }
+        
+        setIsCapturing(false);
+      } catch (error) {
+        console.error('Error using Capacitor camera:', error);
+        toast({
+          title: "Camera Error",
+          description: "Failed to access camera. Please check your permissions and try again.",
+          variant: "destructive",
+        });
+        setIsCapturing(false);
+      }
+      return;
+    }
+    
+    // Web implementation for camera
     try {
       setIsCapturing(true);
       
@@ -182,6 +216,9 @@ export const ScanReceiptButton = ({ onTransactionCreated }) => {
   
   // Update captureImage function
   const captureImage = async () => {
+    // If on native platform, this shouldn't be called
+    if (isNative()) return;
+    
     if (!videoRef.current) return;
     
     const canvas = document.createElement('canvas');
