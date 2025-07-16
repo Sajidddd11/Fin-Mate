@@ -223,10 +223,10 @@ class SmsListenerService {
     this.getLastCheckTimestamp().then(timestamp => {
       this.lastCheckTimestamp = timestamp || Date.now();
       
-      // Start polling every 30 seconds
+      // Start polling every 10 seconds (reduced for testing)
       this.checkInterval = setInterval(() => {
         this.checkForNewSms();
-      }, 30000);
+      }, 10000);
       
       // Also check immediately
       this.checkForNewSms();
@@ -257,6 +257,7 @@ class SmsListenerService {
       
       // Get all bank sender addresses
       const bankAddresses = this.bankSenders.map(sender => sender.sender_number);
+      console.log('Looking for SMS from these bank numbers:', bankAddresses);
       
       // Check for new messages
       const result = await this.smsPlugin.getSMSList({
@@ -270,15 +271,35 @@ class SmsListenerService {
       if (result && result.smsList && result.smsList.length > 0) {
         console.log(`Found ${result.smsList.length} new messages`);
         
+        // Log all messages for debugging
+        console.log('All SMS messages received:', JSON.stringify(result.smsList, null, 2));
+        
         // Process each SMS that matches our bank senders
         for (const sms of result.smsList) {
-          const matchingSender = this.bankSenders.find(
-            sender => sender.sender_number === sms.address
-          );
+          console.log(`SMS from: ${sms.address}, date: ${new Date(sms.date).toLocaleString()}`);
+          console.log(`Message content: ${sms.body}`);
+          
+          // Normalize the phone number by removing +, country code, and any special characters
+          const normalizedAddress = this.normalizePhoneNumber(sms.address);
+          
+          const matchingSender = this.bankSenders.find(sender => {
+            const normalizedSender = this.normalizePhoneNumber(sender.sender_number);
+            return normalizedAddress.includes(normalizedSender) || normalizedSender.includes(normalizedAddress);
+          });
           
           if (matchingSender) {
+            console.log(`✅ Found matching bank sender: ${matchingSender.bank_name}`);
             await this.processSms(sms, matchingSender);
+          } else {
+            console.log(`❌ No matching bank sender found for: ${sms.address}`);
           }
+        }
+      } else {
+        console.log('No new SMS messages found');
+        if (result && result.smsList) {
+          console.log('SMS list was empty');
+        } else {
+          console.log('SMS result was invalid:', result);
         }
       }
       
@@ -292,6 +313,29 @@ class SmsListenerService {
   }
 
   /**
+   * Normalize a phone number by removing country code, +, and special characters
+   * @param {string} phoneNumber - Phone number to normalize
+   * @returns {string} Normalized phone number
+   */
+  normalizePhoneNumber(phoneNumber) {
+    if (!phoneNumber) return '';
+    
+    // Remove +, spaces, dashes, and other special characters
+    let normalized = phoneNumber.replace(/[+\s\-()]/g, '');
+    
+    // If it starts with a country code (assuming Bangladesh 880 or similar), remove it
+    // This handles numbers like +8801729020181 -> 01729020181
+    if (normalized.length > 10) {
+      const countryCodeLength = normalized.length - 10;
+      if (countryCodeLength > 0 && countryCodeLength <= 3) {
+        normalized = normalized.substring(countryCodeLength);
+      }
+    }
+    
+    return normalized;
+  }
+
+  /**
    * Process an SMS message
    * @param {Object} sms - SMS object from the plugin
    * @param {Object} matchingSender - Matching bank sender
@@ -299,6 +343,7 @@ class SmsListenerService {
   async processSms(sms, matchingSender) {
     try {
       console.log(`Processing SMS from ${matchingSender.bank_name}`);
+      console.log(`SMS content: ${sms.body}`);
       
       // Process SMS with API key
       await bankSyncAPI.processSmsWithApiKey(matchingSender.api_key, sms.body);
@@ -310,12 +355,94 @@ class SmsListenerService {
       });
     } catch (error) {
       console.error('Error processing SMS:', error);
+      console.error('Error details:', error.message);
       
       // Show error notification
       await Toast.show({
         text: 'Failed to process bank SMS. Please try manually.',
         duration: 'short'
       });
+    }
+  }
+
+  /**
+   * Manually trigger a check for new SMS messages
+   * This can be called from UI components for testing
+   * @returns {Promise<Array>} Array of processed messages or empty array
+   */
+  async manualCheckForSms() {
+    try {
+      if (!this.isInitialized || !this.smsPlugin) {
+        console.log('SMS plugin not initialized');
+        return [];
+      }
+
+      if (!this.smsPermissionStatus) {
+        const hasPermission = await this.checkSmsPermission();
+        if (!hasPermission) {
+          console.log('No SMS permission');
+          return [];
+        }
+      }
+
+      console.log('Manual SMS check triggered');
+      
+      // For manual check, we'll look at messages from the last hour
+      const oneHourAgo = Date.now() - (60 * 60 * 1000);
+      
+      // Get all bank sender addresses
+      const bankAddresses = this.bankSenders.map(sender => sender.sender_number);
+      console.log('Looking for SMS from these bank numbers:', bankAddresses);
+      
+      // Check for messages
+      const result = await this.smsPlugin.getSMSList({
+        filter: {
+          type: 1, // INBOX
+          minDate: oneHourAgo,
+          maxCount: 50 // Get more messages for manual check
+        }
+      });
+      
+      const processedMessages = [];
+      
+      if (result && result.smsList && result.smsList.length > 0) {
+        console.log(`Manual check found ${result.smsList.length} messages from the last hour`);
+        console.log('All SMS messages received:', JSON.stringify(result.smsList, null, 2));
+        
+        // Process each SMS
+        for (const sms of result.smsList) {
+          console.log(`SMS from: ${sms.address}, date: ${new Date(sms.date).toLocaleString()}`);
+          console.log(`Message content: ${sms.body}`);
+          
+          processedMessages.push({
+            address: sms.address,
+            body: sms.body,
+            date: new Date(sms.date).toLocaleString()
+          });
+          
+          // Normalize the phone number by removing +, country code, and any special characters
+          const normalizedAddress = this.normalizePhoneNumber(sms.address);
+          
+          const matchingSender = this.bankSenders.find(sender => {
+            const normalizedSender = this.normalizePhoneNumber(sender.sender_number);
+            return normalizedAddress.includes(normalizedSender) || normalizedSender.includes(normalizedAddress);
+          });
+          
+          if (matchingSender) {
+            console.log(`✅ Found matching bank sender: ${matchingSender.bank_name}`);
+            await this.processSms(sms, matchingSender);
+          } else {
+            console.log(`❌ No matching bank sender found for: ${sms.address}`);
+          }
+        }
+      } else {
+        console.log('No SMS messages found in the last hour');
+      }
+      
+      return processedMessages;
+    } catch (error) {
+      console.error('Error in manual SMS check:', error);
+      return [];
     }
   }
 
