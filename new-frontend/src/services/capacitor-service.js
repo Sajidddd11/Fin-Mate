@@ -4,40 +4,39 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
+import smsListenerService from './sms-listener-service';
 
-// Helper to check if running on native platform
-export const isNative = () => Capacitor.isNativePlatform();
+/**
+ * Check if the app is running on a native platform (Android/iOS)
+ * @returns {boolean} True if running on native platform
+ */
+export const isNative = () => {
+  return Capacitor.isNativePlatform();
+};
 
-// Initialize app when running on native
+/**
+ * Initialize Capacitor plugins and services
+ */
 export const initializeApp = async () => {
-  if (!isNative()) return;
-  
   try {
-    // Hide splash screen with fade animation
-    await SplashScreen.hide({
-      fadeOutDuration: 500
-    });
+    // Hide splash screen
+    await SplashScreen.hide();
     
-    // Set status bar style based on theme
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    await StatusBar.setStyle({ style: prefersDark ? Style.Dark : Style.Light });
+    // Set status bar style
+    if (Capacitor.getPlatform() === 'android') {
+      StatusBar.setStyle({ style: Style.Dark });
+      StatusBar.setBackgroundColor({ color: '#121212' });
+    }
     
-    // Make status bar transparent
-    await StatusBar.setBackgroundColor({ color: '#00000000' });
+    // Initialize SMS listener service on Android
+    if (Capacitor.getPlatform() === 'android') {
+      await smsListenerService.initialize();
+      console.log('SMS Listener service initialized');
+    }
     
-    // Register back button handler
-    App.addListener('backButton', ({ canGoBack }) => {
-      if (canGoBack) {
-        window.history.back();
-      } else {
-        // Confirm exit app dialog
-        if (confirm('Are you sure you want to exit the app?')) {
-          App.exitApp();
-        }
-      }
-    });
+    console.log('Capacitor initialized successfully');
   } catch (error) {
-    console.error('Error initializing Capacitor app:', error);
+    console.error('Error initializing Capacitor:', error);
   }
 };
 

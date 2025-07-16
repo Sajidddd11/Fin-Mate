@@ -443,6 +443,9 @@ export const bankSyncAPI = {
   // Get all bank SMS senders
   getSenders: () => apiClient.get("/bank-sync/senders"),
   
+  // Get SMS sender numbers for the user's bank accounts
+  getUserBankSenders: () => apiClient.get("/bank-sync/user-bank-senders"),
+  
   // Process SMS for mobile
   processSms: (accountId, sms) => apiClient.post("/bank-sync/process-mobile", { account_id: accountId, sms }),
   

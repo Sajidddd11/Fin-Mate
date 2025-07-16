@@ -600,4 +600,97 @@ router.post('/process/:apiKey', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /bank-sync/user-bank-senders:
+ *   get:
+ *     summary: Get SMS sender numbers for the user's bank accounts
+ *     tags: [BankSync]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of bank SMS senders for user's bank accounts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 senders:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       sender_number:
+ *                         type: string
+ *                       bank_name:
+ *                         type: string
+ *                       account_id:
+ *                         type: string
+ *                       api_key:
+ *                         type: string
+ *                 last_updated:
+ *                   type: string
+ *                   format: date-time
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Server error
+ */
+// Get SMS sender numbers for the user's bank accounts
+router.get('/user-bank-senders', auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Get user's bank accounts
+    const { data: accounts, error: accountsError } = await supabase
+      .from('accounts')
+      .select('id, bank_name, api_key')
+      .eq('user_id', userId)
+      .eq('is_bank_account', true);
+      
+    if (accountsError) throw accountsError;
+    
+    if (!accounts || accounts.length === 0) {
+      return res.json({ 
+        senders: [],
+        last_updated: new Date().toISOString()
+      });
+    }
+    
+    // Get bank names from user's accounts
+    const bankNames = [...new Set(accounts.map(account => account.bank_name))];
+    
+    // Get SMS senders for these banks
+    const { data: senders, error: sendersError } = await supabase
+      .from('bank_sms_senders')
+      .select('sender_number, bank_name')
+      .in('bank_name', bankNames);
+      
+    if (sendersError) throw sendersError;
+    
+    // Map senders to accounts
+    const mappedSenders = senders.flatMap(sender => {
+      // Find all accounts with this bank name
+      const matchingAccounts = accounts.filter(account => account.bank_name === sender.bank_name);
+      
+      // Create a sender entry for each matching account
+      return matchingAccounts.map(account => ({
+        sender_number: sender.sender_number,
+        bank_name: sender.bank_name,
+        account_id: account.id,
+        api_key: account.api_key
+      }));
+    });
+    
+    res.json({
+      senders: mappedSenders,
+      last_updated: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error('Error fetching user bank senders:', err);
+    res.status(500).json({ message: 'Failed to fetch bank senders', error: err.message });
+  }
+});
+
 module.exports = router; 

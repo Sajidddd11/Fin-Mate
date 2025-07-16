@@ -3,6 +3,7 @@ import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Settings as SettingsIcon, User, Shield, Bell } from "lucide-react";
+import { BankSmsSettings } from "@/components/settings/BankSmsSettings";
 
 const Settings = () => {
   return (
@@ -41,6 +42,9 @@ const Settings = () => {
             </Button>
           </div>
         </GlassCard>
+
+        {/* Bank SMS Settings */}
+        <BankSmsSettings />
       </div>
     </ResponsiveLayout>
   );

@@ -19,14 +19,17 @@
     "build:android": "node build-android.js"
   },
   "dependencies": {
+    "capacitor-sms-inbox": "^1.0.0",
     "@capacitor/android": "^7.4.2",
     "@capacitor/app": "^7.0.1",
     "@capacitor/camera": "^7.0.1",
     "@capacitor/cli": "^7.4.2",
     "@capacitor/core": "^7.4.2",
     "@capacitor/haptics": "^7.0.1",
+    "@capacitor/preferences": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.1",
     "@capacitor/status-bar": "^7.0.1",
+    "@capacitor/toast": "^7.0.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@hookform/resolvers": "^3.9.0",
