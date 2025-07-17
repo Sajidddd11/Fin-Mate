@@ -838,39 +838,54 @@ router.delete('/:id', auth, async (req, res) => {
  *                 type: string
  *                 format: byte
  *                 description: Base64 encoded image of the receipt
+ *               autoCreate:
+ *                 type: boolean
+ *                 description: If true, automatically create a transaction with the extracted data
+ *                 default: false
  *     responses:
  *       200:
  *         description: Successfully extracted transaction data
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 transaction:
- *                   type: object
+ *               oneOf:
+ *                 - type: object
  *                   properties:
- *                     type:
+ *                     transaction:
+ *                       type: object
+ *                       properties:
+ *                         type:
+ *                           type: string
+ *                           enum: [expense, income, transfer]
+ *                         amount:
+ *                           type: number
+ *                         date:
+ *                           type: string
+ *                           format: date
+ *                         description:
+ *                           type: string
+ *                         category:
+ *                           type: string
+ *                         from_account_id:
+ *                           type: string
+ *                           format: uuid
+ *                         to_account_id:
+ *                           type: string
+ *                           format: uuid
+ *                     accounts:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/Account'
+ *                 - type: object
+ *                   properties:
+ *                     message:
  *                       type: string
- *                       enum: [expense, income, transfer]
- *                     amount:
- *                       type: number
- *                     date:
- *                       type: string
- *                       format: date
- *                     description:
- *                       type: string
- *                     category:
- *                       type: string
- *                     from_account_id:
- *                       type: string
- *                       format: uuid
- *                     to_account_id:
- *                       type: string
- *                       format: uuid
- *                 accounts:
- *                   type: array
- *                   items:
- *                     $ref: '#/components/schemas/Account'
+ *                       example: "Transaction created successfully"
+ *                     transaction:
+ *                       $ref: '#/components/schemas/Transaction'
+ *                     autoCreated:
+ *                       type: boolean
+ *                       example: true
  *       400:
  *         description: Invalid input or image processing error
  *       401:
@@ -882,7 +897,7 @@ router.delete('/:id', auth, async (req, res) => {
 router.post('/scan', auth, async (req, res) => {
   try {
     const userId = req.user.id;
-    const { imageBase64 } = req.body;
+    const { imageBase64, autoCreate = false } = req.body;
 
     if (!imageBase64) {
       return res.status(400).json({ message: 'Image data is required' });
@@ -1009,6 +1024,81 @@ router.post('/scan', auth, async (req, res) => {
       });
     }
 
+    // If autoCreate is true, create the transaction automatically
+    if (autoCreate) {
+      try {
+        // Validate the transaction data
+        if (!transactionData.type || !transactionData.amount || !transactionData.description) {
+          return res.status(400).json({ 
+            message: 'Incomplete transaction data extracted from receipt',
+            transaction: transactionData
+          });
+        }
+
+        // Create the transaction in the database
+        const { data: newTransaction, error: insertError } = await supabase
+          .from('transactions')
+          .insert({
+            user_id: userId,
+            type: transactionData.type,
+            amount: transactionData.amount,
+            date: transactionData.date || new Date().toISOString().split('T')[0],
+            description: transactionData.description,
+            category: transactionData.category,
+            from_account_id: transactionData.from_account_id,
+            to_account_id: transactionData.to_account_id,
+            notes: 'Created from shared receipt image'
+          })
+          .select()
+          .single();
+
+        if (insertError) {
+          console.error('Error creating transaction:', insertError);
+          return res.status(500).json({ 
+            message: 'Error creating transaction', 
+            error: insertError,
+            transaction: transactionData
+          });
+        }
+
+        // Update account balances
+        if (transactionData.from_account_id) {
+          // For expenses and transfers, deduct from source account
+          await supabase.rpc('decrease_account_balance', {
+            p_account_id: transactionData.from_account_id,
+            p_amount: transactionData.amount
+          });
+        }
+
+        if (transactionData.to_account_id) {
+          // For income and transfers, add to destination account
+          await supabase.rpc('increase_account_balance', {
+            p_account_id: transactionData.to_account_id,
+            p_amount: transactionData.amount
+          });
+        }
+
+        // If it's an expense with a category, update budget spent amounts
+        if (transactionData.type === 'expense' && transactionData.category) {
+          await updateBudgetSpentAmounts(userId, transactionData.category, transactionData.amount);
+        }
+
+        return res.json({
+          message: 'Transaction created successfully',
+          transaction: newTransaction,
+          autoCreated: true
+        });
+      } catch (error) {
+        console.error('Error auto-creating transaction:', error);
+        return res.status(500).json({ 
+          message: 'Error creating transaction automatically', 
+          error: error.message,
+          transaction: transactionData
+        });
+      }
+    }
+
+    // If not autoCreate, just return the extracted data (original behavior)
     res.json({ 
       transaction: transactionData,
       accounts: accounts
