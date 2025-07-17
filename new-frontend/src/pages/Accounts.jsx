@@ -68,6 +68,7 @@ const accountTypes = [
 
 export const bankOptions = [
   { value: 'brac', label: 'BRAC Bank' },
+  { value: 'bKash', label: 'Bkash' },
 ];
 
 const Accounts = () => {

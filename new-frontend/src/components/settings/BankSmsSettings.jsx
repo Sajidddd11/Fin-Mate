@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useBankSync } from "@/hooks/useApi";
 import { formatDistanceToNow } from "date-fns";
-import smsListenerService from "@/services/sms-listener-service";
+import smsBroadcastService from "@/services/sms-broadcast-service";
 
 export const BankSmsSettings = () => {
   const [isAndroid, setIsAndroid] = useState(false);
@@ -24,10 +24,10 @@ export const BankSmsSettings = () => {
     // Check if SMS listener is enabled
     const checkListenerStatus = async () => {
       if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
-        const enabled = await smsListenerService.isEnabled();
+        const enabled = await smsBroadcastService.isEnabled();
         setIsEnabled(enabled);
         
-        const lastUpdatedTime = await smsListenerService.getLastUpdated();
+        const lastUpdatedTime = await smsBroadcastService.getLastUpdated();
         if (lastUpdatedTime) {
           setLastUpdated(new Date(lastUpdatedTime));
         }
@@ -44,15 +44,15 @@ export const BankSmsSettings = () => {
     try {
       if (isEnabled) {
         // Stop listening
-        await smsListenerService.stopListening();
+        await smsBroadcastService.stopListening();
         setIsEnabled(false);
       } else {
         // Start listening
-        const started = await smsListenerService.startListening();
+        const started = await smsBroadcastService.startListening();
         setIsEnabled(started);
         
         // Update last updated time
-        const lastUpdatedTime = await smsListenerService.getLastUpdated();
+        const lastUpdatedTime = await smsBroadcastService.getLastUpdated();
         if (lastUpdatedTime) {
           setLastUpdated(new Date(lastUpdatedTime));
         }
@@ -72,12 +72,12 @@ export const BankSmsSettings = () => {
       // Refresh from API
       await refreshUserBankSenders();
       
-      // Refresh in SMS listener service
+      // Refresh in SMS broadcast service
       if (isAndroid) {
-        await smsListenerService.refreshBankSenders();
+        await smsBroadcastService.refreshBankSenders();
         
         // Update last updated time
-        const lastUpdatedTime = await smsListenerService.getLastUpdated();
+        const lastUpdatedTime = await smsBroadcastService.getLastUpdated();
         if (lastUpdatedTime) {
           setLastUpdated(new Date(lastUpdatedTime));
         }

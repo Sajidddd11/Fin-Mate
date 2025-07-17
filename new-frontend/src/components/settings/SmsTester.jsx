@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, Typography, Button, List, ListItem, ListItemText, Divider, Box, CircularProgress } from '@mui/material';
-import smsListenerService from '../../services/sms-listener-service';
+import smsBroadcastService from '../../services/sms-broadcast-service';
 
 const SmsTester = () => {
   const [messages, setMessages] = useState([]);
@@ -10,8 +10,8 @@ const SmsTester = () => {
 
   useEffect(() => {
     const loadBankSenders = async () => {
-      await smsListenerService.loadBankSendersFromStorage();
-      setBankSenders(smsListenerService.bankSenders || []);
+      await smsBroadcastService.loadBankSendersFromStorage();
+      setBankSenders(smsBroadcastService.bankSenders || []);
     };
     
     loadBankSenders();
@@ -20,8 +20,8 @@ const SmsTester = () => {
   const handleCheckSms = async () => {
     setLoading(true);
     try {
-      const result = await smsListenerService.manualCheckForSms();
-      setMessages(result);
+      // For testing purposes, we'll just show a message that manual checking is no longer needed
+      alert('Manual checking is no longer needed with the broadcast receiver. SMS will be automatically processed when received.');
       setLastChecked(new Date().toLocaleString());
     } catch (error) {
       console.error('Error checking SMS:', error);
@@ -33,8 +33,8 @@ const SmsTester = () => {
   const handleRefreshBankSenders = async () => {
     setLoading(true);
     try {
-      await smsListenerService.refreshBankSenders();
-      setBankSenders(smsListenerService.bankSenders || []);
+      await smsBroadcastService.refreshBankSenders();
+      setBankSenders(smsBroadcastService.bankSenders || []);
     } catch (error) {
       console.error('Error refreshing bank senders:', error);
     } finally {

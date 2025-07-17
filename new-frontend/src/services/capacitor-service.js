@@ -4,7 +4,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
-import smsListenerService from './sms-listener-service';
+import smsBroadcastService from './sms-broadcast-service';
 
 /**
  * Check if the app is running on a native platform (Android/iOS)
@@ -28,10 +28,10 @@ export const initializeApp = async () => {
       StatusBar.setBackgroundColor({ color: '#121212' });
     }
     
-    // Initialize SMS listener service on Android
+    // Initialize SMS broadcast service on Android
     if (Capacitor.getPlatform() === 'android') {
-      await smsListenerService.initialize();
-      console.log('SMS Listener service initialized');
+      await smsBroadcastService.initialize();
+      console.log('SMS Broadcast service initialized');
     }
     
     console.log('Capacitor initialized successfully');
