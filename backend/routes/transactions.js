@@ -955,7 +955,7 @@ router.post('/scan', auth, async (req, res) => {
               "from_account_id": "string", // ID of the source account
               "to_account_id": "string" // ID of the destination account
             }
-            
+            must ready the recipt wisely to judge its an income expense or transfer
             IMPORTANT: Return ONLY the JSON object without any additional text, markdown formatting, or code blocks.`
           },
           {
@@ -1014,6 +1014,10 @@ router.post('/scan', auth, async (req, res) => {
       
       console.log("Extracted JSON string:", jsonString);
       transactionData = JSON.parse(jsonString);
+      
+      // Log the transaction type for analysis
+      console.log(`Transaction type detected: ${transactionData.type}`);
+      console.log(`Transaction details: ${JSON.stringify(transactionData, null, 2)}`);
     } catch (error) {
       console.error('Error parsing OpenAI response:', error, content);
       return res.status(500).json({ 
@@ -1045,8 +1049,8 @@ router.post('/scan', auth, async (req, res) => {
             date: transactionData.date || new Date().toISOString().split('T')[0],
             description: transactionData.description,
             category: transactionData.category,
-            from_account_id: transactionData.from_account_id || null,
-            to_account_id: transactionData.to_account_id || null
+            from_account_id: transactionData.from_account_id === "" ? null : transactionData.from_account_id,
+            to_account_id: transactionData.to_account_id === "" ? null : transactionData.to_account_id
           })
           .select()
           .single();
