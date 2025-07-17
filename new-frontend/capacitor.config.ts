@@ -10,7 +10,20 @@ const config: CapacitorConfig = {
   plugins: {
     SmsReceiver: {
       pluginName: 'SmsReceiver'
+    },
+    StatusBar: {
+      backgroundColor: '#121212',
+      style: 'dark',
+      overlaysWebView: true
+    },
+    SplashScreen: {
+      backgroundColor: '#121212',
+      androidSplashResourceName: 'splash',
+      showSpinner: false
     }
+  },
+  android: {
+    backgroundColor: '#121212'
   }
 };
 

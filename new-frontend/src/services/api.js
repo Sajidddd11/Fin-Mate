@@ -123,8 +123,14 @@ export const authAPI = {
   },
 
   googleLogin: async () => {
+    // Check if running in Capacitor (mobile app)
+    const isMobileApp = window.Capacitor && window.Capacitor.isNativePlatform();
+    
     // Redirect to the backend's Google authentication endpoint
-    window.location.href = `${apiClient.baseURL}/auth/google`;
+    // Add platform parameter for mobile detection
+    const platformParam = isMobileApp ? '?platform=mobile' : '';
+    window.location.href = `${apiClient.baseURL}/auth/google${platformParam}`;
+    
     // This function doesn't return anything as it redirects the browser
     return {};
   },

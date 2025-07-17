@@ -7,6 +7,7 @@ import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useEffect } from "react";
 import { initializeApp, isNative } from "@/services/capacitor-service";
+import { App as CapacitorApp } from '@capacitor/app';
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -75,6 +76,48 @@ const App = () => {
   useEffect(() => {
     if (isNative()) {
       initializeApp();
+      
+      // Set up deep link handler for authentication
+      CapacitorApp.addListener('appUrlOpen', (data) => {
+        const url = new URL(data.url);
+        
+        // Handle auth callback deep links
+        if (url.host === 'auth') {
+          const path = url.pathname.split('/')[1]; // Get the path after /auth/
+          
+          if (path === 'callback') {
+            // Extract query parameters
+            const params = {};
+            url.searchParams.forEach((value, key) => {
+              params[key] = value;
+            });
+            
+            // Store auth data in localStorage for the auth context to handle
+            if (params.token && params.id && params.email) {
+              const user = {
+                id: params.id,
+                email: params.email,
+                name: decodeURIComponent(params.name || ''),
+                firstName: decodeURIComponent(params.name || '').split(" ")[0] || "",
+                lastName: decodeURIComponent(params.name || '').split(" ").slice(1).join(" ") || "",
+                avatar: params.avatar ? decodeURIComponent(params.avatar) : null,
+              };
+              
+              localStorage.setItem('fin_mate_token', params.token);
+              localStorage.setItem('user', JSON.stringify(user));
+              
+              // Navigate to dashboard
+              window.location.href = '/dashboard';
+            }
+          } else if (path === 'phone-verification') {
+            // Handle phone verification deep links
+            const authData = url.searchParams.get('authData');
+            if (authData) {
+              window.location.href = `/auth/phone-verification?authData=${authData}`;
+            }
+          }
+        }
+      });
     }
   }, []);
   
