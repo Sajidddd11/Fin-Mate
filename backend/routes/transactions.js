@@ -955,7 +955,8 @@ router.post('/scan', auth, async (req, res) => {
               "from_account_id": "string", // ID of the source account
               "to_account_id": "string" // ID of the destination account
             }
-            must ready the recipt wisely to judge its an income expense or transfer
+            must ready the recipt wisely to judge its an income expense or transfer. receipt can have multiple language. specially focus on english and bangla. 
+            when from or to account id is blank, keep it "" dont write "null"
             IMPORTANT: Return ONLY the JSON object without any additional text, markdown formatting, or code blocks.`
           },
           {
