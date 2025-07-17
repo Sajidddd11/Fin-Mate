@@ -1046,8 +1046,7 @@ router.post('/scan', auth, async (req, res) => {
             description: transactionData.description,
             category: transactionData.category,
             from_account_id: transactionData.from_account_id,
-            to_account_id: transactionData.to_account_id,
-            notes: 'Created from shared receipt image'
+            to_account_id: transactionData.to_account_id
           })
           .select()
           .single();
