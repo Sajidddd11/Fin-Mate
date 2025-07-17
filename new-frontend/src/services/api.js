@@ -424,9 +424,9 @@ export const transactionsAPI = {
     return Promise.resolve({ message: "Export functionality not available yet" });
   },
 
-  scanReceipt: async (imageBase64) => {
+  scanReceipt: async (imageBase64, autoCreate = false) => {
     try {
-      const response = await apiClient.post("/transactions/scan", { imageBase64 });
+      const response = await apiClient.post("/transactions/scan", { imageBase64, autoCreate });
       return response;
     } catch (error) {
       console.error("Error scanning receipt:", error);

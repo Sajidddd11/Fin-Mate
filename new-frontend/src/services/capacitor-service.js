@@ -5,6 +5,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import smsBroadcastService from './sms-broadcast-service';
+import receiptScannerService from './receipt-scanner-service';
 
 /**
  * Check if the app is running on a native platform (Android/iOS)
@@ -32,6 +33,9 @@ export const initializeApp = async () => {
     if (Capacitor.getPlatform() === 'android') {
       await smsBroadcastService.initialize();
       console.log('SMS Broadcast service initialized');
+      
+      // Initialize receipt scanner service
+      receiptScannerService.initialize();
     }
     
     console.log('Capacitor initialized successfully');
