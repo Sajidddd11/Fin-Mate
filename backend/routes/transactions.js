@@ -1045,8 +1045,8 @@ router.post('/scan', auth, async (req, res) => {
             date: transactionData.date || new Date().toISOString().split('T')[0],
             description: transactionData.description,
             category: transactionData.category,
-            from_account_id: transactionData.from_account_id,
-            to_account_id: transactionData.to_account_id
+            from_account_id: transactionData.from_account_id || null,
+            to_account_id: transactionData.to_account_id || null
           })
           .select()
           .single();
@@ -1061,7 +1061,7 @@ router.post('/scan', auth, async (req, res) => {
         }
 
         // Update account balances
-        if (transactionData.from_account_id) {
+        if (transactionData.from_account_id && transactionData.from_account_id !== '') {
           // For expenses and transfers, deduct from source account
           await supabase.rpc('decrease_account_balance', {
             p_account_id: transactionData.from_account_id,
@@ -1069,7 +1069,7 @@ router.post('/scan', auth, async (req, res) => {
           });
         }
 
-        if (transactionData.to_account_id) {
+        if (transactionData.to_account_id && transactionData.to_account_id !== '') {
           // For income and transfers, add to destination account
           await supabase.rpc('increase_account_balance', {
             p_account_id: transactionData.to_account_id,
