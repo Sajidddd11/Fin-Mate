@@ -419,14 +419,32 @@ if (isGoogleAuthEnabled) {
         // req.user contains the authenticated user and token from the strategy
         const { user, token, authData, requiresPhoneVerification } = req.user;
         
+        // Check if request is from mobile app
+        const userAgent = req.headers['user-agent'] || '';
+        const isMobileApp = userAgent.includes('Android') || userAgent.includes('iPhone') || req.query.platform === 'mobile';
+        
+        // Get the appropriate redirect URL
+        let baseRedirectUrl;
+        if (isMobileApp) {
+          // Use deep linking for mobile app
+          baseRedirectUrl = 'finmate://auth/callback';
+        } else {
+          // Use web URL for browser
+          baseRedirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/callback`;
+        }
+        
         if (requiresPhoneVerification) {
           // Redirect to phone verification page with auth data
-          const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/phone-verification?authData=${authData}`;
+          const redirectUrl = isMobileApp
+            ? `finmate://auth/phone-verification?authData=${authData}`
+            : `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/phone-verification?authData=${authData}`;
+          
           res.redirect(redirectUrl);
         } else {
           // Regular flow - redirect to frontend with token
           const avatarParam = user.avatar_url ? `&avatar=${encodeURIComponent(user.avatar_url)}` : '';
-          const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/callback?token=${token}&id=${user.id}&email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}${avatarParam}`;
+          const redirectUrl = `${baseRedirectUrl}?token=${token}&id=${user.id}&email=${encodeURIComponent(user.email)}&name=${encodeURIComponent(user.name)}${avatarParam}`;
+          
           res.redirect(redirectUrl);
         }
       } catch (error) {

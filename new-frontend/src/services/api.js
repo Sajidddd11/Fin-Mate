@@ -123,8 +123,14 @@ export const authAPI = {
   },
 
   googleLogin: async () => {
+    // Check if running in Capacitor (mobile app)
+    const isMobileApp = window.Capacitor && window.Capacitor.isNativePlatform();
+    
     // Redirect to the backend's Google authentication endpoint
-    window.location.href = `${apiClient.baseURL}/auth/google`;
+    // Add platform parameter for mobile detection
+    const platformParam = isMobileApp ? '?platform=mobile' : '';
+    window.location.href = `${apiClient.baseURL}/auth/google${platformParam}`;
+    
     // This function doesn't return anything as it redirects the browser
     return {};
   },
@@ -424,9 +430,9 @@ export const transactionsAPI = {
     return Promise.resolve({ message: "Export functionality not available yet" });
   },
 
-  scanReceipt: async (imageBase64) => {
+  scanReceipt: async (imageBase64, autoCreate = false) => {
     try {
-      const response = await apiClient.post("/transactions/scan", { imageBase64 });
+      const response = await apiClient.post("/transactions/scan", { imageBase64, autoCreate });
       return response;
     } catch (error) {
       console.error("Error scanning receipt:", error);
@@ -442,6 +448,9 @@ export const bankSyncAPI = {
   
   // Get all bank SMS senders
   getSenders: () => apiClient.get("/bank-sync/senders"),
+  
+  // Get SMS sender numbers for the user's bank accounts
+  getUserBankSenders: () => apiClient.get("/bank-sync/user-bank-senders"),
   
   // Process SMS for mobile
   processSms: (accountId, sms) => apiClient.post("/bank-sync/process-mobile", { account_id: accountId, sms }),

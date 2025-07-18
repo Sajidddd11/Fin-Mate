@@ -25,6 +25,10 @@ export default defineConfig({
       output: {
         manualChunks: undefined
       }
-    }
+    },
+    outDir: 'dist',
+    assetsDir: 'assets',
+    emptyOutDir: true,
+    sourcemap: true
   }
 });

@@ -435,12 +435,22 @@ export const useBankSync = (accountId) => {
     staleTime: 3600000, // 1 hour
   });
 
+  const userBankSendersQuery = useQuery({
+    queryKey: ["bankSync", "userBankSenders"],
+    queryFn: bankSyncAPI.getUserBankSenders,
+    staleTime: 3600000, // 1 hour
+  });
+
   const syncStatusQuery = useQuery({
     queryKey: ["bankSync", "status", accountId],
     queryFn: () => bankSyncAPI.getSyncStatus(accountId),
     staleTime: 60000, // 1 minute
     enabled: !!accountId,
   });
+
+  const refreshUserBankSenders = () => {
+    return queryClient.invalidateQueries(["bankSync", "userBankSenders"]);
+  };
 
   const processSmsWithApiKeyMutation = useMutation({
     mutationFn: ({ apiKey, sms }) => bankSyncAPI.processSmsWithApiKey(apiKey, sms),
@@ -520,12 +530,15 @@ export const useBankSync = (accountId) => {
   return {
     formats: formatsQuery.data || [],
     senders: sendersQuery.data || [],
+    userBankSenders: userBankSendersQuery.data?.senders || [],
+    userBankSendersLastUpdated: userBankSendersQuery.data?.last_updated,
     syncStatus: syncStatusQuery.data,
-    isLoading: formatsQuery.isLoading || syncStatusQuery.isLoading,
+    isLoading: formatsQuery.isLoading || syncStatusQuery.isLoading || userBankSendersQuery.isLoading,
     processSmsWithApiKey: processSmsWithApiKeyMutation.mutate,
     processSmsWithJwt: processSmsWithJwtMutation.mutate,
     syncTransactions: syncTransactionsMutation.mutate,
     regenerateApiKey: regenerateApiKeyMutation.mutate,
+    refreshUserBankSenders,
     isProcessing: processSmsWithApiKeyMutation.isPending || processSmsWithJwtMutation.isPending,
     isSyncing: syncTransactionsMutation.isPending,
     isRegenerating: regenerateApiKeyMutation.isPending,
