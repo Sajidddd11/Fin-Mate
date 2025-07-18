@@ -4,7 +4,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Settings as SettingsIcon, User, Shield, Bell } from "lucide-react";
 import { BankSmsSettings } from "@/components/settings/BankSmsSettings";
-import SmsTester from "@/components/settings/SmsTester";
+// import SmsTester from "@/components/settings/SmsTester"; // Removed
 
 const Settings = () => {
   return (
@@ -47,10 +47,10 @@ const Settings = () => {
         {/* Bank SMS Settings */}
         <BankSmsSettings />
 
-        {/* SMS Testing Tool */}
-        <GlassCard>
+        {/* SMS Testing Tool - Removed */}
+        {/* <GlassCard>
           <SmsTester />
-        </GlassCard>
+        </GlassCard> */}
       </div>
     </ResponsiveLayout>
   );

@@ -26,7 +26,10 @@
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:resizeableActivity="true"
-            android:fitsSystemWindows="true">
+            android:fitsSystemWindows="true"
+            android:screenOrientation="portrait"
+            android:immersive="true"
+            android:persistableMode="persistAcrossReboots">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

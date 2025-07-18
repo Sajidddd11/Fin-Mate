@@ -149,7 +149,7 @@ const handleSharedImage = async (data) => {
     
     // Finish the intent to prevent duplicate processing
     if (SendIntent && typeof SendIntent.finish === 'function') {
-      await SendIntent.finish();
+    await SendIntent.finish();
     }
   } catch (error) {
     console.error('Error processing shared image:', error);
@@ -165,7 +165,7 @@ const handleSharedImage = async (data) => {
     
     // Finish the intent to prevent duplicate processing
     if (SendIntent && typeof SendIntent.finish === 'function') {
-      await SendIntent.finish();
+    await SendIntent.finish();
     }
   }
 };

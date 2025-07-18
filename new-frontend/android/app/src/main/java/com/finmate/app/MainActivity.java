@@ -4,8 +4,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.graphics.Color;
-import android.os.Build;
 import android.content.res.Configuration;
+import android.os.Build;
 import com.finmate.smsreceiver.SmsReceiverPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.gustavosanjose.sendintentplugin.SendIntent;
@@ -19,13 +19,39 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SmsReceiverPlugin.class);
         registerPlugin(SendIntent.class);
         
+        // Apply fullscreen settings
+        applyFullscreenSettings();
+    }
+    
+    @Override
+    public void onResume() {
+        super.onResume();
+        
+        // Re-apply fullscreen settings when the app resumes
+        applyFullscreenSettings();
+    }
+    
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        
+        // Re-apply fullscreen settings when configuration changes (e.g., rotation)
+        applyFullscreenSettings();
+    }
+    
+    /**
+     * Apply fullscreen and transparent navigation bar settings
+     */
+    private void applyFullscreenSettings() {
         // Make app fullscreen with transparent navigation bar
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        );
+        int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_FULLSCREEN;
+                
+        getWindow().getDecorView().setSystemUiVisibility(flags);
         
         // Set navigation bar to semi-transparent
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
