@@ -143,7 +143,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
           </div>
 
           {/* Quick access note */}
-          <div className="mb-6 p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
+          {/* <div className="mb-6 p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
             <div className="flex items-start space-x-2">
               <div className="text-blue-500 dark:text-blue-400 mt-0.5">💡</div>
               <div>
@@ -164,7 +164,7 @@ export const MobileDrawer = ({ isOpen, onClose }) => {
                 </div>
               </div>
             </div>
-          </div>
+          </div> */}
 
           {/* Quick Add Button */}
           <Button

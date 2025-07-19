@@ -44,6 +44,13 @@ const queryClient = new QueryClient();
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuthContext();
   
+  // Debug logging
+  console.log('ProtectedRoute render:', { 
+    isAuthenticated, 
+    isLoading, 
+    pathname: window.location.pathname 
+  });
+  
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
@@ -56,9 +63,11 @@ const ProtectedRoute = ({ children }) => {
   }
   
   if (!isAuthenticated) {
+    console.log('ProtectedRoute: User not authenticated, redirecting to /auth');
     return <Navigate to="/auth" replace />;
   }
   
+  console.log('ProtectedRoute: User authenticated, rendering children');
   return children;
 };
 
@@ -80,8 +89,10 @@ const App = () => {
     if (isNative()) {
       initializeApp();
       
-      // Initialize status bar for Android
-      statusBarService.initialize();
+      // Initialize status bar for Android with a delay to ensure app is fully loaded
+      setTimeout(() => {
+        statusBarService.initialize();
+      }, 1000); // 1 second delay
       
       // Set up deep link handler for authentication
       CapacitorApp.addListener('appUrlOpen', (data) => {

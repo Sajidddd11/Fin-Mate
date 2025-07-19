@@ -203,9 +203,33 @@ const AntSwitch = styled(Switch)(({ theme }) => ({
 }));
 
 import { useTheme } from "@/contexts/ThemeContext";
+import statusBarService from "@/services/statusBarService";
 
 export const CustomThemeSwitch = () => {
   const { theme, toggleTheme } = useTheme();
+
+  const testStatusBar = async () => {
+    console.log('Testing status bar update...');
+    
+    // Try multiple approaches
+    try {
+      // First try the force refresh
+      await statusBarService.forceRefresh();
+      
+      // Then try setting the style again
+      setTimeout(async () => {
+        await statusBarService.setStatusBarStyle(theme);
+      }, 1000);
+      
+      // Then try again after another delay
+      setTimeout(async () => {
+        await statusBarService.forceRefresh();
+      }, 2000);
+      
+    } catch (error) {
+      console.error('Error testing status bar:', error);
+    }
+  };
 
   return (
     <div className="flex items-center justify-center p-4 bg-gray-100 dark:bg-gray-800 rounded-xl">
@@ -214,6 +238,8 @@ export const CustomThemeSwitch = () => {
         onChange={toggleTheme}
         sx={{ m: 0 }}
       />
+      {/* Debug button for testing status bar */}
+      
     </div>
   );
 };

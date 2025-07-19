@@ -1,37 +1,38 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '@/contexts/AuthContext';
 import appConfig from '@/config/appConfig';
 
 const AndroidSplashScreen = () => {
-  const { isAuthenticated, isLoading } = useAuthContext();
-  const navigate = useNavigate();
+  const { isLoading } = useAuthContext();
   const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    // Only show splash if configured
-    if (!appConfig.android.showSplashScreen) {
+    // Debug logging
+    console.log('AndroidSplashScreen effect:', {
+      isLoading,
+      showSplashScreen: appConfig.android.showSplashScreen,
+      isAndroid: window.Capacitor?.getPlatform?.() === 'android'
+    });
+
+    // Only show splash if configured and we're on Android
+    if (!appConfig.android.showSplashScreen || window.Capacitor?.getPlatform?.() !== 'android') {
+      console.log('AndroidSplashScreen: Not on Android or showSplashScreen disabled, hiding splash');
       setShowSplash(false);
       return;
     }
 
     // Wait for authentication to load
-    if (isLoading) return;
+    if (isLoading) {
+      console.log('AndroidSplashScreen: Still loading, showing splash');
+      return;
+    }
 
-    // Add a small delay for smooth transition
-    const timer = setTimeout(() => {
-      if (isAuthenticated) {
-        navigate('/dashboard', { replace: true });
-      } else {
-        navigate('/auth', { replace: true });
-      }
-      setShowSplash(false);
-    }, 500); // 500ms delay for smooth transition
+    // Hide splash after loading is complete
+    console.log('AndroidSplashScreen: Loading complete, hiding splash');
+    setShowSplash(false);
+  }, [isLoading]);
 
-    return () => clearTimeout(timer);
-  }, [isAuthenticated, isLoading, navigate]);
-
-  if (!showSplash || !appConfig.android.showSplashScreen) {
+  if (!showSplash || !appConfig.android.showSplashScreen || window.Capacitor?.getPlatform?.() !== 'android') {
     return null;
   }
 

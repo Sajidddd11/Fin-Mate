@@ -1,15 +1,19 @@
 import { isNative } from '@/services/capacitor-service';
 
+// Debug logging
+console.log('AppConfig: isNative() =', isNative());
+console.log('AppConfig: Capacitor.isNativePlatform() =', window.Capacitor?.isNativePlatform?.());
+
 const appConfig = {
   // Android-specific configurations
   android: {
     // Skip landing page on Android and go directly to auth/dashboard
-    skipLandingPage: isNative(),
+    skipLandingPage: isNative() && window.Capacitor?.getPlatform?.() === 'android',
     // Show splash screen on Android
-    showSplashScreen: isNative(),
+    showSplashScreen: isNative() && window.Capacitor?.getPlatform?.() === 'android',
     // Status bar configuration
     statusBar: {
-      show: isNative(),
+      show: isNative() && window.Capacitor?.getPlatform?.() === 'android',
       overlay: false,
       style: 'dark'
     }
@@ -32,5 +36,8 @@ const appConfig = {
     finmateAI: true
   }
 };
+
+// Debug logging
+console.log('AppConfig loaded:', appConfig);
 
 export default appConfig; 

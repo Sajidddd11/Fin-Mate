@@ -23,12 +23,8 @@ export const initializeApp = async () => {
     // Hide splash screen
     await SplashScreen.hide();
     
-    // Set status bar style for fullscreen
-    if (Capacitor.getPlatform() === 'android') {
-      StatusBar.setStyle({ style: Style.Dark });
-      StatusBar.setBackgroundColor({ color: '#00000000' }); // Transparent
-      StatusBar.setOverlaysWebView({ overlay: true });
-    }
+    // Note: Status bar is now handled by statusBarService to avoid conflicts
+    // and ensure proper theme-based status bar colors
     
     // Initialize SMS broadcast service on Android
     if (Capacitor.getPlatform() === 'android') {
