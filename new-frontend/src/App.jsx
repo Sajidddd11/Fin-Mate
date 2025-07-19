@@ -8,6 +8,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useEffect } from "react";
 import { initializeApp, isNative } from "@/services/capacitor-service";
 import { App as CapacitorApp } from '@capacitor/app';
+import statusBarService from "@/services/statusBarService";
+import AndroidRouteHandler from "@/components/AndroidRouteHandler";
+import AndroidSplashScreen from "@/components/AndroidSplashScreen";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -77,6 +80,9 @@ const App = () => {
     if (isNative()) {
       initializeApp();
       
+      // Initialize status bar for Android
+      statusBarService.initialize();
+      
       // Set up deep link handler for authentication
       CapacitorApp.addListener('appUrlOpen', (data) => {
         const url = new URL(data.url);
@@ -129,7 +135,9 @@ const App = () => {
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <Routes>
+              <AndroidSplashScreen />
+              <AndroidRouteHandler>
+                <Routes>
               {/* Public routes */}
               <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<Auth />} />
@@ -224,6 +232,7 @@ const App = () => {
               {/* Catch-all route for 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+              </AndroidRouteHandler>
           </TooltipProvider>
         </ThemeProvider>
       </AuthProvider>

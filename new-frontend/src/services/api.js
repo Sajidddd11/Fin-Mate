@@ -1,29 +1,32 @@
 import { apiClient } from "@/lib/api";
 
-// Using your existing backend with Express routes
-
 // Authentication Services
 export const authAPI = {
   login: async (credentials) => {
+    console.log("=== AUTH API LOGIN CALLED ===");
+    console.log("Credentials received:", credentials);
+    
+    console.log("Using real API authentication");
     const response = await apiClient.post("/auth/login", credentials);
     if (response.token) {
       apiClient.setToken(response.token);
     }
-          return {
-        token: response.token,
-        user: {
-          id: response.id,
-          email: response.email,
-          name: response.name,
-          firstName: response.name?.split(" ")[0] || "",
-          lastName: response.name?.split(" ").slice(1).join(" ") || "",
-          phoneNumber: response.phoneNumber,
-          avatar_url: response.avatar_url, // Include avatar URL
-        },
-      };
+    return {
+      token: response.token,
+      user: {
+        id: response.id,
+        email: response.email,
+        name: response.name,
+        firstName: response.name?.split(" ")[0] || "",
+        lastName: response.name?.split(" ").slice(1).join(" ") || "",
+        phoneNumber: response.phoneNumber,
+        avatar_url: response.avatar_url, // Include avatar URL
+      },
+    };
   },
 
   register: async (userData) => {
+    console.log("Using real API registration");
     // Ensure the userData has the format the backend expects
     const backendUserData = {
       email: userData.email,
@@ -43,6 +46,7 @@ export const authAPI = {
   },
 
   verifyOTP: async (verificationData) => {
+    console.log("Using real API OTP verification");
     try {
       let response;
       
@@ -168,6 +172,7 @@ export const authAPI = {
   },
 
   logout: async () => {
+    console.log("Using real API logout");
     // Clear token from local storage
     apiClient.setToken(null);
     return true;

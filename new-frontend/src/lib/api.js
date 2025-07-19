@@ -1,7 +1,22 @@
 // API Configuration for Fin-Mate Backend Integration
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "https://fin-mate-57o8.onrender.com/api";
+// Detect if running on Android
+const isAndroid = () => {
+  return window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.getPlatform() === 'android';
+};
+
+// Use different URLs for Android vs Web
+const getApiBaseUrl = () => {
+  // Check for environment variable first
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  
+  // Use localhost for development
+  return "http://localhost:5000/api";
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 // API Client Configuration
 class ApiClient {
@@ -89,6 +104,13 @@ class ApiClient {
     const url = `${this.baseURL}${endpoint}`;
     const token = this.getToken();
 
+    // Debug logging for Android
+    console.log('=== API REQUEST DEBUG ===');
+    console.log('Base URL:', this.baseURL);
+    console.log('Full URL:', url);
+    console.log('Platform:', window.Capacitor ? 'Android' : 'Web');
+    console.log('Token exists:', !!token);
+
     const config = {
       headers: {
         "Content-Type": "application/json",
@@ -104,6 +126,7 @@ class ApiClient {
 
     try {
       console.log(`Making ${options.method || 'GET'} request to: ${url}`);
+      console.log('Request config:', config);
       const response = await fetch(url, config);
 
       // Handle unauthorized requests
@@ -143,6 +166,22 @@ class ApiClient {
       return data;
     } catch (error) {
       console.error("API Request failed:", error);
+      console.error("Error details:", {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        platform: isAndroid() ? 'Android' : 'Web'
+      });
+      
+      // Android-specific error handling
+      if (isAndroid()) {
+        console.log('Android-specific error handling...');
+        if (error.message.includes('Network request failed') || 
+            error.message.includes('Failed to fetch') ||
+            error.message.includes('net::ERR_')) {
+          console.error('Android network error detected');
+        }
+      }
       
       // Retry on network errors
       if (error.name === 'TypeError' && error.message.includes('Failed to fetch') && retryCount < this.maxRetries) {
