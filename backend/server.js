@@ -30,12 +30,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middlewares
-app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:5173', 'https://fin-mate-57o8.onrender.com', 'capacitor://localhost', 'ionic://localhost'],
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
@@ -85,6 +80,19 @@ app.use((err, req, res, next) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  
+  // Log SMS processing method
+  const smsMethod = (process.env.SMS_PROCESSING_METHOD || 'regex').toLowerCase();
+  console.log(`SMS Processing Method: ${smsMethod.toUpperCase()}`);
+  
+  if (smsMethod === 'llm') {
+    const openaiModel = process.env.OPENAI_MODEL || 'gpt-4-turbo';
+    console.log(`Using OpenAI model: ${openaiModel}`);
+    
+    if (!process.env.OPENAI_API_KEY) {
+      console.warn('WARNING: OpenAI API key is not set. LLM-based SMS processing will fail.');
+    }
+  }
 });
 
 module.exports = app; 
