@@ -2,6 +2,13 @@ const express = require('express');
 const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
+const openaiSmsService = require('../services/openaiSmsService');
+const dotenv = require('dotenv');
+
+dotenv.config();
+
+// Get SMS processing method from environment variables and convert to lowercase for case-insensitive comparison
+const SMS_PROCESSING_METHOD = (process.env.SMS_PROCESSING_METHOD || 'regex').toLowerCase();
 
 /**
  * @swagger
@@ -76,6 +83,52 @@ const auth = require('../middleware/auth');
  *           type: object
  *           description: Data extracted from SMS
  */
+
+/**
+ * Process SMS using regex patterns from the database
+ * @param {string} sms - SMS content to process
+ * @param {Array} formats - Array of regex format objects
+ * @returns {Object} - Matched format and extracted data or null
+ */
+async function processWithRegex(sms, formats) {
+  // Try to match SMS with one of the formats
+  let matchedFormat = null;
+  let extractedData = null;
+  
+  for (const format of formats) {
+    try {
+      const regex = new RegExp(format.regex_pattern);
+      const match = regex.exec(sms);
+      
+      if (match && match.groups) {
+        matchedFormat = format;
+        extractedData = match.groups;
+        break;
+      }
+    } catch (err) {
+      console.error(`Error with regex pattern ${format.regex_pattern}:`, err);
+      // Continue to next format
+    }
+  }
+  
+  return { matchedFormat, extractedData };
+}
+
+/**
+ * Process SMS using OpenAI
+ * @param {string} sms - SMS content to process
+ * @param {string} bankName - Name of the bank
+ * @returns {Object} - Transaction data extracted by OpenAI
+ */
+async function processWithLLM(sms, bankName) {
+  const result = await openaiSmsService.processSms(sms, bankName);
+  
+  if (!result.success) {
+    throw new Error(`OpenAI processing failed: ${result.message}`);
+  }
+  
+  return result.data;
+}
 
 /**
  * @swagger
@@ -291,86 +344,100 @@ router.post('/process-mobile', auth, async (req, res) => {
       return res.status(404).json({ message: 'Account not found or not a bank account' });
     }
     
-    // Get bank SMS formats
-    const { data: formats, error: formatsError } = await supabase
-      .from('bank_sms_formats')
-      .select('*')
-      .eq('bank_name', account.bank_name);
-      
-    if (formatsError) throw formatsError;
-    
-    if (!formats || formats.length === 0) {
-      return res.status(404).json({ message: 'No SMS formats found for this bank' });
-    }
-    
-    // Try to match SMS with one of the formats
+    // Process SMS based on the configured method
+    let transactionData;
+    let extractedData;
     let matchedFormat = null;
-    let extractedData = null;
     
-    for (const format of formats) {
-      try {
-        const regex = new RegExp(format.regex_pattern);
-        const match = regex.exec(sms);
-        
-        if (match && match.groups) {
-          matchedFormat = format;
-          extractedData = match.groups;
-          break;
-        }
-      } catch (err) {
-        console.error(`Error with regex pattern ${format.regex_pattern}:`, err);
-        // Continue to next format
-      }
-    }
-    
-    if (!matchedFormat || !extractedData) {
-      return res.status(400).json({ message: 'SMS format not recognized' });
-    }
-    
-    console.log('Matched format:', matchedFormat);
-    console.log('Extracted data:', extractedData);
-    
-    // Process the transaction based on the matched format
-    let amount = 0;
-    
-    // Handle different amount formats ($ or TK)
-    if (extractedData.amount) {
-      // Remove currency symbols and commas
-      const cleanAmount = extractedData.amount.replace(/[$,TK\s]/g, '');
-      amount = parseFloat(cleanAmount);
-    }
-    
-    if (isNaN(amount) || amount <= 0) {
-      return res.status(400).json({ message: 'Invalid or zero amount in SMS' });
-    }
-    
-    // Create transaction description based on SMS type
-    let description = '';
-    if (extractedData.merchant) {
-      description = `Payment to ${extractedData.merchant}`;
-    } else if (sms.includes('credited')) {
-      description = 'Deposit to account';
-    } else if (sms.includes('transferred')) {
-      description = extractedData.recipient ? 
-        `Transfer to ${extractedData.recipient}` : 'Transfer from account';
-    } else if (sms.includes('failed')) {
-      description = `Refund from ${extractedData.merchant || 'transaction'}`;
+    if (SMS_PROCESSING_METHOD === 'llm') {
+      // Process with OpenAI
+      console.log('Processing SMS with OpenAI LLM');
+      
+      const llmResult = await processWithLLM(sms, account.bank_name);
+      
+      // Convert LLM result to transaction data
+      transactionData = {
+        type: llmResult.transaction_type,
+        // Use the BDT amount if available, otherwise use the original amount
+        amount: llmResult.amount_in_bdt || parseFloat(llmResult.amount),
+        description: llmResult.description || 'Bank transaction',
+        category: llmResult.category || (llmResult.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal'),
+        date: llmResult.date || new Date().toISOString(),
+        // Remove notes field since it doesn't exist in the database schema
+      };
+      
+      extractedData = llmResult;
     } else {
-      description = `Bank transaction: ${sms.substring(0, 50)}...`;
+      // Process with regex (default)
+      console.log('Processing SMS with regex patterns');
+      
+      // Get bank SMS formats
+      const { data: formats, error: formatsError } = await supabase
+        .from('bank_sms_formats')
+        .select('*')
+        .eq('bank_name', account.bank_name);
+        
+      if (formatsError) throw formatsError;
+      
+      if (!formats || formats.length === 0) {
+        return res.status(404).json({ message: 'No SMS formats found for this bank' });
+      }
+      
+      // Try to match SMS with regex patterns
+      const regexResult = await processWithRegex(sms, formats);
+      matchedFormat = regexResult.matchedFormat;
+      extractedData = regexResult.extractedData;
+      
+      if (!matchedFormat || !extractedData) {
+        return res.status(400).json({ message: 'SMS format not recognized' });
+      }
+      
+      console.log('Matched format:', matchedFormat);
+      console.log('Extracted data:', extractedData);
+      
+      // Process the transaction based on the matched format
+      let amount = 0;
+      
+      // Handle different amount formats ($ or TK)
+      if (extractedData.amount) {
+        // Remove currency symbols and commas
+        const cleanAmount = extractedData.amount.replace(/[$,TK\s]/g, '');
+        amount = parseFloat(cleanAmount);
+      }
+      
+      if (isNaN(amount) || amount <= 0) {
+        return res.status(400).json({ message: 'Invalid or zero amount in SMS' });
+      }
+      
+      // Create transaction description based on SMS type
+      let description = '';
+      if (extractedData.merchant) {
+        description = `Payment to ${extractedData.merchant}`;
+      } else if (sms.includes('credited')) {
+        description = 'Deposit to account';
+      } else if (sms.includes('transferred')) {
+        description = extractedData.recipient ? 
+          `Transfer to ${extractedData.recipient}` : 'Transfer from account';
+      } else if (sms.includes('failed')) {
+        description = `Refund from ${extractedData.merchant || 'transaction'}`;
+      } else {
+        description = `Bank transaction: ${sms.substring(0, 50)}...`;
+      }
+      
+      // Create transaction data
+      transactionData = {
+        type: matchedFormat.transaction_type,
+        amount,
+        description,
+        category: matchedFormat.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal',
+        date: new Date().toISOString(),
+      };
     }
     
-    // Create transaction
-    const transactionData = {
-      type: matchedFormat.transaction_type,
-      amount,
-      description,
-      category: matchedFormat.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal',
-      date: new Date().toISOString(),
-    };
-    
-    if (matchedFormat.transaction_type === 'income') {
+    // Set account IDs based on transaction type
+    if (transactionData.type === 'income') {
       transactionData.to_account_id = account.id;
-    } else if (matchedFormat.transaction_type === 'expense') {
+    } else if (transactionData.type === 'expense') {
       transactionData.from_account_id = account.id;
     }
     
@@ -384,9 +451,9 @@ router.post('/process-mobile', auth, async (req, res) => {
     if (transactionError) throw transactionError;
     
     // Update account balance
-    const newBalance = matchedFormat.transaction_type === 'income'
-      ? account.balance + amount
-      : account.balance - amount;
+    const newBalance = transactionData.type === 'income'
+      ? account.balance + transactionData.amount
+      : account.balance - transactionData.amount;
       
     const { error: updateError } = await supabase
       .from('accounts')
@@ -397,12 +464,27 @@ router.post('/process-mobile', auth, async (req, res) => {
     
     res.status(201).json({
       message: 'Transaction processed successfully',
-      transaction,
+      transaction: {
+        id: transaction.id,
+        type: transaction.type,
+        amount: transaction.amount,
+        description: transaction.description,
+        category: transaction.category,
+        date: transaction.date
+      },
       new_balance: newBalance,
-      transaction_type: matchedFormat.transaction_type,
-      amount: amount,
-      matched_format: matchedFormat.sms_format,
-      extracted_data: extractedData
+      transaction_type: transactionData.type,
+      amount: transactionData.amount,
+      // Include only necessary information about the processing
+      processing_method: SMS_PROCESSING_METHOD,
+      // Add currency information if available in a simplified format
+      ...(extractedData.original_currency && extractedData.original_currency !== 'BDT' && {
+        currency_info: {
+          original_currency: extractedData.original_currency,
+          original_amount: extractedData.amount,
+          converted_amount: extractedData.amount_in_bdt
+        }
+      })
     });
   } catch (err) {
     console.error('Error processing mobile bank SMS:', err);
@@ -483,86 +565,100 @@ router.post('/process/:apiKey', async (req, res) => {
       return res.status(404).json({ message: 'Account not found or not a bank account' });
     }
     
-    // Get bank SMS formats
-    const { data: formats, error: formatsError } = await supabase
-      .from('bank_sms_formats')
-      .select('*')
-      .eq('bank_name', account.bank_name);
-      
-    if (formatsError) throw formatsError;
-    
-    if (!formats || formats.length === 0) {
-      return res.status(404).json({ message: 'No SMS formats found for this bank' });
-    }
-    
-    // Try to match SMS with one of the formats
+    // Process SMS based on the configured method
+    let transactionData;
+    let extractedData;
     let matchedFormat = null;
-    let extractedData = null;
     
-    for (const format of formats) {
-      try {
-        const regex = new RegExp(format.regex_pattern);
-        const match = regex.exec(sms);
-        
-        if (match && match.groups) {
-          matchedFormat = format;
-          extractedData = match.groups;
-          break;
-        }
-      } catch (err) {
-        console.error(`Error with regex pattern ${format.regex_pattern}:`, err);
-        // Continue to next format
-      }
-    }
-    
-    if (!matchedFormat || !extractedData) {
-      return res.status(400).json({ message: 'SMS format not recognized' });
-    }
-    
-    console.log('Matched format:', matchedFormat);
-    console.log('Extracted data:', extractedData);
-    
-    // Process the transaction based on the matched format
-    let amount = 0;
-    
-    // Handle different amount formats ($ or TK)
-    if (extractedData.amount) {
-      // Remove currency symbols and commas
-      const cleanAmount = extractedData.amount.replace(/[$,TK\s]/g, '');
-      amount = parseFloat(cleanAmount);
-    }
-    
-    if (isNaN(amount) || amount <= 0) {
-      return res.status(400).json({ message: 'Invalid or zero amount in SMS' });
-    }
-    
-    // Create transaction description based on SMS type
-    let description = '';
-    if (extractedData.merchant) {
-      description = `Payment to ${extractedData.merchant}`;
-    } else if (sms.includes('credited')) {
-      description = 'Deposit to account';
-    } else if (sms.includes('transferred')) {
-      description = extractedData.recipient ? 
-        `Transfer to ${extractedData.recipient}` : 'Transfer from account';
-    } else if (sms.includes('failed')) {
-      description = `Refund from ${extractedData.merchant || 'transaction'}`;
+    if (SMS_PROCESSING_METHOD === 'llm') {
+      // Process with OpenAI
+      console.log('Processing SMS with OpenAI LLM');
+      
+      const llmResult = await processWithLLM(sms, account.bank_name);
+      
+      // Convert LLM result to transaction data
+      transactionData = {
+        type: llmResult.transaction_type,
+        // Use the BDT amount if available, otherwise use the original amount
+        amount: llmResult.amount_in_bdt || parseFloat(llmResult.amount),
+        description: llmResult.description || 'Bank transaction',
+        category: llmResult.category || (llmResult.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal'),
+        date: llmResult.date || new Date().toISOString(),
+        // Remove notes field since it doesn't exist in the database schema
+      };
+      
+      extractedData = llmResult;
     } else {
-      description = `Bank transaction: ${sms.substring(0, 50)}...`;
+      // Process with regex (default)
+      console.log('Processing SMS with regex patterns');
+      
+      // Get bank SMS formats
+      const { data: formats, error: formatsError } = await supabase
+        .from('bank_sms_formats')
+        .select('*')
+        .eq('bank_name', account.bank_name);
+        
+      if (formatsError) throw formatsError;
+      
+      if (!formats || formats.length === 0) {
+        return res.status(404).json({ message: 'No SMS formats found for this bank' });
+      }
+      
+      // Try to match SMS with regex patterns
+      const regexResult = await processWithRegex(sms, formats);
+      matchedFormat = regexResult.matchedFormat;
+      extractedData = regexResult.extractedData;
+      
+      if (!matchedFormat || !extractedData) {
+        return res.status(400).json({ message: 'SMS format not recognized' });
+      }
+      
+      console.log('Matched format:', matchedFormat);
+      console.log('Extracted data:', extractedData);
+      
+      // Process the transaction based on the matched format
+      let amount = 0;
+      
+      // Handle different amount formats ($ or TK)
+      if (extractedData.amount) {
+        // Remove currency symbols and commas
+        const cleanAmount = extractedData.amount.replace(/[$,TK\s]/g, '');
+        amount = parseFloat(cleanAmount);
+      }
+      
+      if (isNaN(amount) || amount <= 0) {
+        return res.status(400).json({ message: 'Invalid or zero amount in SMS' });
+      }
+      
+      // Create transaction description based on SMS type
+      let description = '';
+      if (extractedData.merchant) {
+        description = `Payment to ${extractedData.merchant}`;
+      } else if (sms.includes('credited')) {
+        description = 'Deposit to account';
+      } else if (sms.includes('transferred')) {
+        description = extractedData.recipient ? 
+          `Transfer to ${extractedData.recipient}` : 'Transfer from account';
+      } else if (sms.includes('failed')) {
+        description = `Refund from ${extractedData.merchant || 'transaction'}`;
+      } else {
+        description = `Bank transaction: ${sms.substring(0, 50)}...`;
+      }
+      
+      // Create transaction data
+      transactionData = {
+        type: matchedFormat.transaction_type,
+        amount,
+        description,
+        category: matchedFormat.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal',
+        date: new Date().toISOString(),
+      };
     }
     
-    // Create transaction
-    const transactionData = {
-      type: matchedFormat.transaction_type,
-      amount,
-      description,
-      category: matchedFormat.transaction_type === 'income' ? 'bank_deposit' : 'bank_withdrawal',
-      date: new Date().toISOString(),
-    };
-    
-    if (matchedFormat.transaction_type === 'income') {
+    // Set account IDs based on transaction type
+    if (transactionData.type === 'income') {
       transactionData.to_account_id = account.id;
-    } else if (matchedFormat.transaction_type === 'expense') {
+    } else if (transactionData.type === 'expense') {
       transactionData.from_account_id = account.id;
     }
     
@@ -576,9 +672,9 @@ router.post('/process/:apiKey', async (req, res) => {
     if (transactionError) throw transactionError;
     
     // Update account balance
-    const newBalance = matchedFormat.transaction_type === 'income'
-      ? account.balance + amount
-      : account.balance - amount;
+    const newBalance = transactionData.type === 'income'
+      ? account.balance + transactionData.amount
+      : account.balance - transactionData.amount;
       
     const { error: updateError } = await supabase
       .from('accounts')
@@ -589,10 +685,25 @@ router.post('/process/:apiKey', async (req, res) => {
     
     res.status(201).json({
       message: 'Transaction processed successfully',
-      transaction,
+      transaction: {
+        id: transaction.id,
+        type: transaction.type,
+        amount: transaction.amount,
+        description: transaction.description,
+        category: transaction.category,
+        date: transaction.date
+      },
       new_balance: newBalance,
-      matched_format: matchedFormat.sms_format,
-      extracted_data: extractedData
+      // Include only necessary information about the processing
+      processing_method: SMS_PROCESSING_METHOD,
+      // Add currency information if available in a simplified format
+      ...(extractedData.original_currency && extractedData.original_currency !== 'BDT' && {
+        currency_info: {
+          original_currency: extractedData.original_currency,
+          original_amount: extractedData.amount,
+          converted_amount: extractedData.amount_in_bdt
+        }
+      })
     });
   } catch (err) {
     console.error('Error processing bank SMS:', err);

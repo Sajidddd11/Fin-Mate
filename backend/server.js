@@ -80,6 +80,19 @@ app.use((err, req, res, next) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  
+  // Log SMS processing method
+  const smsMethod = (process.env.SMS_PROCESSING_METHOD || 'regex').toLowerCase();
+  console.log(`SMS Processing Method: ${smsMethod.toUpperCase()}`);
+  
+  if (smsMethod === 'llm') {
+    const openaiModel = process.env.OPENAI_MODEL || 'gpt-4-turbo';
+    console.log(`Using OpenAI model: ${openaiModel}`);
+    
+    if (!process.env.OPENAI_API_KEY) {
+      console.warn('WARNING: OpenAI API key is not set. LLM-based SMS processing will fail.');
+    }
+  }
 });
 
 module.exports = app; 
