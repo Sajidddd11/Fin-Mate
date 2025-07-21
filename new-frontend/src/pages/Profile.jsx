@@ -63,11 +63,11 @@ const Profile = () => {
 
   return (
     <ResponsiveLayout>
-      <div className="mx-auto py-0 px-2 space-y-8 text-gray-900 dark:text-white">
-        {/* Header (Dashboard style) */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+      <div className="mx-auto py-4 px-4 space-y-6 text-gray-900 dark:text-white">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
               Profile
             </h1>
             <p className="text-gray-600 dark:text-gray-300 mt-1">
@@ -76,25 +76,25 @@ const Profile = () => {
           </div>
         </div>
         {/* Profile Card */}
-        <GlassCard className="w-full p-6 md:p-10 rounded-2xl shadow-xl flex flex-col items-center relative dark:bg-gray-900 dark:border dark:border-gray-700 hover:scale-[1.00]">
+        <GlassCard className="w-full p-4 sm:p-6 md:p-8 rounded-xl shadow-lg flex flex-col items-center relative dark:bg-gray-900 dark:border dark:border-gray-700">
           {/* Edit Button */}
           {!editMode && (
             <Button
               variant="outline"
               size="sm"
-              className="absolute top-4 right-4 dark:border-gray-600 dark:text-white"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 dark:border-gray-600 dark:text-white"
               onClick={handleEdit}
             >
               Edit
             </Button>
           )}
           {/* Avatar */}
-          <div className="flex gap-4 items-center">
-            <div className="flex flex-col items-center mb-6">
+          <div className="flex flex-col sm:flex-row gap-4 items-center w-full">
+            <div className="flex flex-col items-center mb-4 sm:mb-6">
               <label
                 htmlFor="image-upload"
                 className={cn(
-                  "w-24 h-24 rounded-full bg-gradient-to-br from-finmate-primary/20 to-finmate-secondary/20 flex items-center justify-center border-2 border-finmate-primary/30 overflow-hidden shadow-md transition-all duration-200 dark:border-gray-700 dark:bg-gray-800",
+                  "w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-finmate-primary/20 to-finmate-secondary/20 flex items-center justify-center border-2 border-finmate-primary/30 overflow-hidden shadow-md transition-all duration-200 dark:border-gray-700 dark:bg-gray-800",
                   editMode ? "cursor-pointer hover:scale-105" : "",
                 )}
               >
@@ -136,33 +136,33 @@ const Profile = () => {
               </label>
             </div>
             {/* Name */}
-            <div className="mb-2">
+            <div className="mb-2 text-center sm:text-left w-full">
               {editMode ? (
                 <input
                   type="text"
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  className="text-xl md:text-3xl font-bold text-gray-900 dark:text-white focus:outline-none focus:border-finmate-primary bg-transparent dark:bg-gray-800 px-2 py-1 mb-1 border-b border-gray-300 dark:border-gray-600"
+                  className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white focus:outline-none focus:border-finmate-primary bg-transparent dark:bg-gray-800 px-2 py-1 mb-1 border-b border-gray-300 dark:border-gray-600 w-full text-center sm:text-left"
                 />
               ) : (
-                <div className="text-xl md:text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-1 text-center sm:text-left">
                   {profile.name}
                 </div>
               )}
             </div>
           </div>
           {/* Email (always read-only) */}
-          <div className="w-full flex flex-col md:flex-row md:items-center md:gap-2 mb-2">
-            <span className="font-medium text-gray-600 dark:text-gray-300 w-40 md:w-48">
+          <div className="w-full flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+            <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
               Email:
             </span>
             <span className="text-gray-800 dark:text-white break-all">{user?.email}</span>
           </div>
           {/* Details */}
-          <div className="w-full flex flex-col gap-3 mb-2">
-            <div className="flex flex-col md:flex-row md:items-center md:gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-40 md:w-48">
+          <div className="w-full flex flex-col gap-4 mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
                 Contact Number:
               </span>
               {editMode ? (
@@ -177,8 +177,8 @@ const Profile = () => {
                 <span className="text-gray-800 dark:text-white">{profile.contact}</span>
               )}
             </div>
-            <div className="flex flex-col md:flex-row md:items-center md:gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-40 md:w-48">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
                 bKash Number:
               </span>
               {editMode ? (
@@ -193,8 +193,8 @@ const Profile = () => {
                 <span className="text-gray-800 dark:text-white">{profile.bkash}</span>
               )}
             </div>
-            <div className="flex flex-col md:flex-row md:items-center md:gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-40 md:w-48">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
                 Account Details:
               </span>
               {editMode ? (
@@ -203,7 +203,7 @@ const Profile = () => {
                   value={form.account}
                   onChange={handleChange}
                   className="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-finmate-primary focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
-                  rows={2}
+                  rows={3}
                 />
               ) : (
                 <span className="text-gray-800 dark:text-white">{profile.account}</span>
@@ -212,13 +212,18 @@ const Profile = () => {
           </div>
           {/* Save/Cancel Buttons */}
           {editMode && (
-            <div className="flex gap-3 mt-4 w-full justify-end">
-              <Button type="button" variant="outline" className="dark:border-gray-600 dark:text-white" onClick={handleCancel}>
+            <div className="flex flex-col sm:flex-row gap-3 mt-6 w-full justify-center sm:justify-end">
+              <Button 
+                type="button" 
+                variant="outline" 
+                className="dark:border-gray-600 dark:text-white w-full sm:w-auto" 
+                onClick={handleCancel}
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white w-full sm:w-auto"
                 onClick={handleSave}
               >
                 Save

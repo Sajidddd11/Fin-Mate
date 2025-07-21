@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Bell, Search, User, Menu, DollarSign } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Capacitor } from '@capacitor/core';
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,15 +15,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NotificationBar } from "./NotificationBar";
-import { MobileDrawer } from "./MobileDrawer";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 import { useAuth } from "@/hooks/useApi"; // Adjust path if needed
 
-export const Navbar = () => {
+export const Navbar = ({ isMobileDrawerOpen, setIsMobileDrawerOpen }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth(); // Dynamic auth values
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  
+  // Check if running on Android
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  
+  // Debug logging
+  console.log('Navbar render:', { isAndroid, platform: Capacitor.getPlatform() });
 
   const handleLogout = () => {
     logout();           // Clears auth state (e.g., token, user)
@@ -36,17 +41,30 @@ export const Navbar = () => {
   if (!user) return null; // Hide navbar if not authenticated (optional)
 
   return (
-    <nav className="h-16 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50">
-      <div className="flex items-center justify-between h-full px-6">
+    <nav 
+      className="bg-white/90 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 sticky top-0 z-[9999]"
+      style={{ 
+        height: isAndroid ? '88px' : '64px',
+        position: 'sticky',
+        top: '0px',
+        paddingTop: isAndroid ? '24px' : '0px',
+        paddingBottom: isAndroid ? '16px' : '0px',
+        zIndex: 9999,
+        transform: 'translateZ(0)',
+        WebkitTransform: 'translateZ(0)',
+        WebkitSticky: 'top'
+      }}
+    >
+      <div className="flex items-center justify-between h-16 px-4 md:px-6">
         {/* Logo and Brand */}
         <div className="flex items-center space-x-4">
           <Button 
             variant="ghost" 
             size="default" 
-            className="lg:hidden p-3 hover:bg-gray-100 dark:hover:bg-gray-800"
+            className="lg:hidden p-3 hover:bg-gray-100 dark:hover:bg-gray-900 dark:text-white"
             onClick={toggleMobileDrawer}
           >
-            <Menu className="h-7 w-7" />
+            <Menu className="h-7 w-7 text-gray-900 dark:text-white" />
           </Button>
           <div className="flex items-center space-x-2">
             <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
@@ -70,10 +88,10 @@ export const Navbar = () => {
         {/* Right side */}
         <div className="flex items-center space-x-3">
           {/* Theme Toggle */}
-          <ThemeToggle />
+          <ThemeToggle className="hidden md:flex " />
           
           {/* Notifications */}
-          <NotificationBar />
+          {/* <NotificationBar /> */}
 
           {/* User Menu */}
           <DropdownMenu>
@@ -106,12 +124,6 @@ export const Navbar = () => {
           </DropdownMenu>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      <MobileDrawer 
-        isOpen={isMobileDrawerOpen} 
-        onClose={() => setIsMobileDrawerOpen(false)} 
-      />
     </nav>
   );
 };

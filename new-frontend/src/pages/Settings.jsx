@@ -29,15 +29,35 @@ const Settings = () => {
             notification settings, and data export options.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4 px-4">
-            <Button variant="outline" size="sm" className="w-full sm:w-auto">
-              <User className="h-4 w-4 mr-2" />
-              Profile
-            </Button>
-            <Button variant="outline" size="sm" className="w-full sm:w-auto">
+            {/* Profile button links to main profile page */}
+            <a href="/profile" className="w-full sm:w-auto">
+              <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                <User className="h-4 w-4 mr-2" />
+                Profile
+              </Button>
+            </a>
+            {/* Security and Notifications are disabled, show toast on click */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              disabled
+              onClick={() => window?.toast?.info?.("Security settings coming soon!")}
+              style={{ pointerEvents: "auto" }}
+              tabIndex={0}
+            >
               <Shield className="h-4 w-4 mr-2" />
               Security
             </Button>
-            <Button variant="outline" size="sm" className="w-full sm:w-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              disabled
+              onClick={() => window?.toast?.info?.("Notification settings coming soon!")}
+              style={{ pointerEvents: "auto" }}
+              tabIndex={0}
+            >
               <Bell className="h-4 w-4 mr-2" />
               Notifications
             </Button>

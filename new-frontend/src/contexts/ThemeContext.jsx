@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import statusBarService from "@/services/statusBarService";
 
 const ThemeContext = createContext();
 
@@ -23,6 +24,8 @@ export const ThemeProvider = ({ children }) => {
 
   // Apply theme class to HTML element immediately on mount and when theme changes
   useEffect(() => {
+    console.log('ThemeContext: Theme changed to:', theme);
+    
     const root = window.document.documentElement;
     
     // Remove both classes first to ensure clean state
@@ -33,6 +36,16 @@ export const ThemeProvider = ({ children }) => {
     
     // Save theme preference to localStorage
     localStorage.setItem("theme", theme);
+
+    // Update status bar for Android
+    console.log('ThemeContext: Updating status bar for theme:', theme);
+    statusBarService.setStatusBarStyle(theme);
+    
+    // Retry status bar update after a short delay to ensure it's applied
+    setTimeout(() => {
+      console.log('ThemeContext: Retry - Updating status bar for theme:', theme);
+      statusBarService.setStatusBarStyle(theme);
+    }, 1000);
   }, [theme]);
 
   // Listen for system preference changes

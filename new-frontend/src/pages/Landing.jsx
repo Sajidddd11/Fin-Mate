@@ -102,31 +102,51 @@ const Landing = () => {
               <span className="font-bold text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
             </div>
             {isAuthenticated ? (
-              <div className="hidden md:flex items-center space-x-4">
-                <span className="text-gray-700 dark:text-gray-300 font-semibold">Welcome Back{user?.name ? `, ${user.name}` : ""}!</span>
+              <>
+                <div className="hidden md:flex items-center space-x-4">
+                  <span className="text-gray-700 dark:text-gray-300 font-semibold">Welcome Back{user?.name ? `, ${user.name}` : ""}!</span>
+                  <Button
+                    asChild
+                    className="bg-finmate-primary hover:bg-finmate-primary/90"
+                  >
+                    <Link to="/dashboard">Go to Dashboard</Link>
+                  </Button>
+                </div>
                 <Button
                   asChild
-                  className="bg-finmate-primary hover:bg-finmate-primary/90"
+                  size="sm"
+                  className="md:hidden bg-finmate-primary hover:bg-finmate-primary/90"
                 >
-                  <Link to="/dashboard">Go to Dashboard</Link>
+                  <Link to="/dashboard">Dashboard</Link>
                 </Button>
-              </div>
+              </>
             ) : (
-              <div className="hidden md:flex items-center space-x-4">
-                <Button variant="ghost" asChild>
-                  <Link to="/auth">Sign In</Link>
-                </Button>
-                <Button
-                  asChild
-                  className="bg-finmate-primary hover:bg-finmate-primary/90"
-                >
-                  <Link to="/dashboard">Get Started</Link>
-                </Button>
-              </div>
+              <>
+                <div className="hidden md:flex items-center space-x-4">
+                  <Button variant="ghost" asChild>
+                    <Link to="/auth">Sign In</Link>
+                  </Button>
+                  <Button
+                    asChild
+                    className="bg-finmate-primary hover:bg-finmate-primary/90"
+                  >
+                    <Link to="/dashboard">Get Started</Link>
+                  </Button>
+                </div>
+                <div className="flex items-center space-x-2 md:hidden">
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/auth">Sign In</Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="sm"
+                    className="bg-finmate-primary hover:bg-finmate-primary/90"
+                  >
+                    <Link to="/dashboard">Get Started</Link>
+                  </Button>
+                </div>
+              </>
             )}
-            <Button variant="ghost" size="sm" className="md:hidden">
-              <Menu className="h-5 w-5" />
-            </Button>
           </div>
         </div>
       </header>

@@ -69,7 +69,7 @@ export const TransactionManager = () => {
           </p>
         </div>
         <div className="flex items-center space-x-2">
-          <Button
+          {/* <Button
             variant="outline"
             size="sm"
             className="hidden md:flex"
@@ -77,7 +77,7 @@ export const TransactionManager = () => {
           >
             <Upload className="h-4 w-4 mr-2" />
             Import
-          </Button>
+          </Button> */}
           <Button
             variant="outline"
             size="sm"
@@ -120,7 +120,7 @@ export const TransactionManager = () => {
 
           {/* Mobile Import/Export buttons */}
           <div className="flex md:hidden items-center space-x-2">
-            <Button
+            {/* <Button
               variant="outline"
               size="sm"
               className="flex-1"
@@ -128,7 +128,7 @@ export const TransactionManager = () => {
             >
               <Upload className="h-4 w-4 mr-2" />
               Import
-            </Button>
+            </Button> */}
             <Button
               variant="outline"
               size="sm"

@@ -9,6 +9,10 @@ import android.os.Build;
 import com.finmate.smsreceiver.SmsReceiverPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.gustavosanjose.sendintentplugin.SendIntent;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -18,38 +22,38 @@ public class MainActivity extends BridgeActivity {
         // Register our plugins
         registerPlugin(SmsReceiverPlugin.class);
         registerPlugin(SendIntent.class);
+        registerPlugin(StatusBarPlugin.class);
         
-        // Apply fullscreen settings
-        applyFullscreenSettings();
+        // Apply navigation bar settings only (let StatusBar plugin handle status bar)
+        applyNavigationBarSettings();
     }
     
     @Override
     public void onResume() {
         super.onResume();
         
-        // Re-apply fullscreen settings when the app resumes
-        applyFullscreenSettings();
+        // Re-apply navigation bar settings when the app resumes
+        applyNavigationBarSettings();
     }
     
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         
-        // Re-apply fullscreen settings when configuration changes (e.g., rotation)
-        applyFullscreenSettings();
+        // Re-apply navigation bar settings when configuration changes (e.g., rotation)
+        applyNavigationBarSettings();
     }
     
     /**
-     * Apply fullscreen and transparent navigation bar settings
+     * Apply transparent navigation bar settings only
+     * Let the Capacitor StatusBar plugin handle the status bar
      */
-    private void applyFullscreenSettings() {
-        // Make app fullscreen with transparent navigation bar
+    private void applyNavigationBarSettings() {
+        // Only hide navigation bar, not status bar
         int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_FULLSCREEN;
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
                 
         getWindow().getDecorView().setSystemUiVisibility(flags);
         
@@ -75,5 +79,36 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getWindow().setNavigationBarContrastEnforced(false);
         }
+    }
+    
+    /**
+     * Set status bar style based on theme
+     * This method can be called from JavaScript
+     */
+    public void setStatusBarStyle(boolean isDarkTheme) {
+        runOnUiThread(() -> {
+            try {
+                if (isDarkTheme) {
+                    // Dark theme - light status bar icons
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        getWindow().getDecorView().setSystemUiVisibility(
+                            getWindow().getDecorView().getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        );
+                    }
+                    getWindow().setStatusBarColor(Color.parseColor("#1f2937"));
+                } else {
+                    // Light theme - dark status bar icons
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        getWindow().getDecorView().setSystemUiVisibility(
+                            getWindow().getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        );
+                    }
+                    getWindow().setStatusBarColor(Color.parseColor("#ffffff"));
+                }
+                System.out.println("MainActivity: Status bar style set to " + (isDarkTheme ? "dark" : "light"));
+            } catch (Exception e) {
+                System.err.println("MainActivity: Error setting status bar style: " + e.getMessage());
+            }
+        });
     }
 }

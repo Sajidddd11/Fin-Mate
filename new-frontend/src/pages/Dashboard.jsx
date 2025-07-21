@@ -98,7 +98,7 @@ const Dashboard = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              {getGreeting()}, {user?.name?.split(" ")[0] || "Sajid"}! <span>👋</span>
+              {getGreeting()}, {user?.name?.split(" ")[0] || "User"}! <span>👋</span>
             </h1>
             <p className="text-gray-600 dark:text-gray-300">Here's your financial overview for today</p>
           </div>

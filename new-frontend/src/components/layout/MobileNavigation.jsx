@@ -27,6 +27,12 @@ export const MobileNavigation = () => {
   const location = useLocation();
   const [isAddTransactionModalOpen, setIsAddTransactionModalOpen] = useState(false);
 
+  // Debug logging
+  console.log('MobileNavigation render:', {
+    currentPath: location.pathname,
+    navigation: navigation.map(item => ({ name: item.name, href: item.href }))
+  });
+
   return (
     <>
       {/* Floating Add Button */}
@@ -51,6 +57,7 @@ export const MobileNavigation = () => {
               <NavLink
                 key={item.name}
                 to={item.href}
+                onClick={() => console.log(`MobileNavigation: Clicked on ${item.name} (${item.href})`)}
                 className={cn(
                   "flex flex-col items-center justify-center space-y-1 transition-all duration-200",
                   isActive

@@ -48,6 +48,8 @@ export const useAuth = () => {
   const loginMutation = useMutation({
     mutationFn: authAPI.login,
     onSuccess: (data) => {
+      console.log("=== LOGIN MUTATION SUCCESS ===");
+      console.log("Login success data:", data);
       queryClient.setQueryData(["currentUser"], data.user);
       localStorage.setItem("user", JSON.stringify(data.user)); // ⬅️ Save to localStorage
       toast({
@@ -56,6 +58,8 @@ export const useAuth = () => {
       });
     },
     onError: (error) => {
+      console.log("=== LOGIN MUTATION ERROR ===");
+      console.error("Login error:", error);
       toast({
         title: "Login Failed",
         description: error.message || "Please check your credentials.",

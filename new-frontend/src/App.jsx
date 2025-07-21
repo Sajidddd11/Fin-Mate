@@ -8,6 +8,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { useEffect } from "react";
 import { initializeApp, isNative } from "@/services/capacitor-service";
 import { App as CapacitorApp } from '@capacitor/app';
+import statusBarService from "@/services/statusBarService";
+import AndroidRouteHandler from "@/components/AndroidRouteHandler";
+import AndroidSplashScreen from "@/components/AndroidSplashScreen";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -41,6 +44,13 @@ const queryClient = new QueryClient();
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuthContext();
   
+  // Debug logging
+  console.log('ProtectedRoute render:', { 
+    isAuthenticated, 
+    isLoading, 
+    pathname: window.location.pathname 
+  });
+  
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
@@ -53,9 +63,11 @@ const ProtectedRoute = ({ children }) => {
   }
   
   if (!isAuthenticated) {
+    console.log('ProtectedRoute: User not authenticated, redirecting to /auth');
     return <Navigate to="/auth" replace />;
   }
   
+  console.log('ProtectedRoute: User authenticated, rendering children');
   return children;
 };
 
@@ -76,6 +88,11 @@ const App = () => {
   useEffect(() => {
     if (isNative()) {
       initializeApp();
+      
+      // Initialize status bar for Android with a delay to ensure app is fully loaded
+      setTimeout(() => {
+        statusBarService.initialize();
+      }, 1000); // 1 second delay
       
       // Set up deep link handler for authentication
       CapacitorApp.addListener('appUrlOpen', (data) => {
@@ -129,7 +146,9 @@ const App = () => {
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <Routes>
+              <AndroidSplashScreen />
+              <AndroidRouteHandler>
+                <Routes>
               {/* Public routes */}
               <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<Auth />} />
@@ -224,6 +243,7 @@ const App = () => {
               {/* Catch-all route for 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+              </AndroidRouteHandler>
           </TooltipProvider>
         </ThemeProvider>
       </AuthProvider>

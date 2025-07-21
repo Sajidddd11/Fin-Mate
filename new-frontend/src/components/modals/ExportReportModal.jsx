@@ -21,9 +21,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { Download, FileText, FileSpreadsheet } from "lucide-react";
 import { useTransactions } from "@/hooks/useApi";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 import { useAuthContext } from "@/contexts/AuthContext";
+import exportService from "@/services/exportService";
+import AndroidToast from "@/components/ui/android-toast";
 
 const reportTypes = [
   { value: "transactions", label: "Transaction History" },
@@ -44,64 +44,11 @@ const dateRanges = [
   { value: "custom", label: "Custom range" },
 ];
 
-function exportToCSV(data, filename = 'report.csv') {
-  if (!data || data.length === 0) return;
-  // Only export selected columns
-  const headers = ["Date", "Amount", "Description", "Type"];
-  const csvRows = [headers.join(",")];
-  data.forEach(row => {
-    csvRows.push([
-      row.date,
-      row.amount,
-      row.description,
-      row.type
-    ].map(val => `"${val}"`).join(","));
-  });
-  const csvString = csvRows.join('\n');
-  const blob = new Blob([csvString], { type: 'text/csv' });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.URL.revokeObjectURL(url);
-}
-
-function exportToPDF(data, filename = 'statement.pdf', user) {
-  if (!data || data.length === 0) return;
-  const doc = new jsPDF();
-  // Header
-  doc.setFontSize(22);
-  doc.text("Account Statement", 105, 20, { align: "center" });
-  doc.setFontSize(12);
-  doc.text(user?.name || "", 14, 35);
-  doc.text(user?.address || "", 14, 42);
-  doc.text(
-    [user?.phoneNumber || "", user?.email || ""].filter(Boolean).join(" "),
-    14,
-    49
-  );
-  doc.text(`DATE: ${new Date().toLocaleDateString()}`, 150, 35);
-  // Table
-  const headers = [["Date", "Amount", "Description", "Type"]];
-  const rows = data.map(row => [row.date, row.amount, row.description, row.type]);
-  doc.autoTable({
-    startY: 65,
-    head: headers,
-    body: rows,
-    theme: 'grid',
-    headStyles: { fillColor: [220, 220, 220] },
-    styles: { fontSize: 10 },
-  });
-  // Footer
-  doc.text("Thank you for your business!", 105, doc.internal.pageSize.getHeight() - 20, { align: "center" });
-  doc.save(filename);
-}
-
 export const ExportReportModal = ({ isOpen, onClose }) => {
   const { toast } = useToast();
+  const { transactions } = useTransactions();
+  const { user } = useAuthContext();
+  const [androidToast, setAndroidToast] = useState({ show: false, message: '', type: 'success' });
   const [formData, setFormData] = useState({
     reportType: "transactions",
     format: "csv",
@@ -110,8 +57,6 @@ export const ExportReportModal = ({ isOpen, onClose }) => {
     customEndDate: "",
   });
   const [isExporting, setIsExporting] = useState(false);
-  const { transactions } = useTransactions();
-  const { user } = useAuthContext();
 
   const filterTransactionsByDate = (txs) => {
     if (!txs || txs.length === 0) return [];
@@ -177,44 +122,81 @@ export const ExportReportModal = ({ isOpen, onClose }) => {
       });
       return;
     }
+
     setIsExporting(true);
-    const filtered = filterTransactionsByDate(transactions);
-    if (!filtered.length) {
-      toast({
-        title: "No Data",
-        description: "No transactions found for the selected range.",
-        variant: "destructive",
-      });
+    
+    try {
+      const filtered = filterTransactionsByDate(transactions);
+      if (!filtered.length) {
+        toast({
+          title: "No Data",
+          description: "No transactions found for the selected range.",
+          variant: "destructive",
+        });
+        setIsExporting(false);
+        return;
+      }
+
+      console.log('ExportReportModal: Starting export with', filtered.length, 'transactions');
+      
+      // Use the new export service
+      const filename = formData.format === 'csv' ? 'transactions.csv' : 'statement.pdf';
+      const result = await exportService.exportData(filtered, formData.format, filename, user);
+
+      console.log('ExportReportModal: Export completed, result:', result);
+      
+      if (result.success) {
+        if (exportService.isAndroid) {
+          // Show Android-specific toast at bottom
+          const message = formData.format === "csv" 
+            ? `CSV file saved to ${result.directory} folder`
+            : `PDF file saved to ${result.directory} folder`;
+          
+          setAndroidToast({
+            show: true,
+            message,
+            type: 'download'
+          });
+        } else {
+          // Show regular toast for web
+          if (formData.format === "csv") {
+            toast({
+              title: "Export Complete! 📊",
+              description: "Your transactions have been exported as CSV.",
+            });
+          } else if (formData.format === "pdf") {
+            toast({
+              title: "Export Complete! 📄",
+              description: "Your transactions have been exported as a PDF statement.",
+            });
+          }
+        }
+        setIsExporting(false);
+        onClose();
+      } else {
+        throw new Error('Export failed');
+      }
+    } catch (error) {
+      console.error('ExportReportModal: Export failed:', error);
+      const errorMessage = exportService.isAndroid 
+        ? "Failed to save file. Please check storage permissions."
+        : "Failed to export file. Please try again.";
+      
+      if (exportService.isAndroid) {
+        setAndroidToast({
+          show: true,
+          message: errorMessage,
+          type: 'error'
+        });
+      } else {
+        toast({
+          title: "Export Failed",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
       setIsExporting(false);
-      return;
     }
-    if (formData.format === "csv") {
-      exportToCSV(filtered, "transactions.csv");
-      toast({
-        title: "Export Complete! 📊",
-        description: "Your transactions have been downloaded as CSV.",
-      });
-      setIsExporting(false);
-      onClose();
-      return;
-    }
-    if (formData.format === "pdf") {
-      exportToPDF(filtered, "statement.pdf", user);
-      toast({
-        title: "Export Complete! 📄",
-        description: "Your transactions have been downloaded as a PDF statement.",
-      });
-      setIsExporting(false);
-      onClose();
-      return;
-    }
-    toast({
-      title: "Not Supported",
-      description: "Only CSV and PDF export for transactions is supported in this version.",
-      variant: "destructive",
-    });
-    setIsExporting(false);
-    onClose();
   };
 
   const handleChange = (field, value) => {
@@ -222,136 +204,135 @@ export const ExportReportModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center">
-            <Download className="h-5 w-5 mr-2" />
-            Export Financial Report
-          </DialogTitle>
-        </DialogHeader>
-        <DialogDescription>
-          Download your transactions as a CSV or PDF file for the selected date range. Only Transaction History is supported for now.
-        </DialogDescription>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="reportType">Report Type *</Label>
-            <Select
-              value={formData.reportType}
-              onValueChange={(value) => handleChange("reportType", value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select report type" />
-              </SelectTrigger>
-              <SelectContent>
-                {reportTypes.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
+    <>
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <Download className="h-5 w-5 mr-2" />
+              Export Financial Report
+            </DialogTitle>
+          </DialogHeader>
+          <DialogDescription>
+            Download your transactions as a CSV or PDF file for the selected date range. Only Transaction History is supported for now.
+          </DialogDescription>
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="format">Format</Label>
+              <Label htmlFor="reportType">Report Type *</Label>
               <Select
-                value={formData.format}
-                onValueChange={(value) => handleChange("format", value)}
+                value={formData.reportType}
+                onValueChange={(value) => handleChange("reportType", value)}
               >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Select report type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {formats.map((format) => (
-                    <SelectItem key={format.value} value={format.value}>
-                      {format.label}
+                  {reportTypes.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="dateRange">Date Range</Label>
-              <Select
-                value={formData.dateRange}
-                onValueChange={(value) => handleChange("dateRange", value)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {dateRanges.map((range) => (
-                    <SelectItem key={range.value} value={range.value}>
-                      {range.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          {formData.dateRange === "custom" && (
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="customStartDate">Start Date</Label>
-                <Input
-                  id="customStartDate"
-                  type="date"
-                  value={formData.customStartDate}
-                  onChange={(e) => handleChange("customStartDate", e.target.value)}
-                />
+                <Label htmlFor="format">Format</Label>
+                <Select
+                  value={formData.format}
+                  onValueChange={(value) => handleChange("format", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {formats.map((format) => (
+                      <SelectItem key={format.value} value={format.value}>
+                        {format.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="customEndDate">End Date</Label>
-                <Input
-                  id="customEndDate"
-                  type="date"
-                  value={formData.customEndDate}
-                  onChange={(e) => handleChange("customEndDate", e.target.value)}
-                  min={formData.customStartDate}
-                />
+                <Label htmlFor="dateRange">Date Range</Label>
+                <Select
+                  value={formData.dateRange}
+                  onValueChange={(value) => handleChange("dateRange", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dateRanges.map((range) => (
+                      <SelectItem key={range.value} value={range.value}>
+                        {range.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          )}
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isExporting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
-              disabled={isExporting}
-            >
-              {isExporting ? (
-                <>
-                  <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
-                  Exporting...
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            {formData.dateRange === "custom" && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="customStartDate">Start Date</Label>
+                  <Input
+                    id="customStartDate"
+                    type="date"
+                    value={formData.customStartDate}
+                    onChange={(e) => handleChange("customStartDate", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="customEndDate">End Date</Label>
+                  <Input
+                    id="customEndDate"
+                    type="date"
+                    value={formData.customEndDate}
+                    onChange={(e) => handleChange("customEndDate", e.target.value)}
+                    min={formData.customStartDate}
+                  />
+                </div>
+              </div>
+            )}
+            <DialogFooter className="flex flex-col sm:flex-row gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                disabled={isExporting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+                disabled={isExporting}
+              >
+                {isExporting ? (
+                  <>
+                    <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></div>
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AndroidToast
+        isVisible={androidToast.show}
+        message={androidToast.message}
+        type={androidToast.type}
+        onClose={() => setAndroidToast({ show: false, message: '', type: 'success' })}
+      />
+    </>
   );
 };
-
-export function testPDF() {
-  const doc = new jsPDF();
-  doc.text("Hello world!", 10, 10);
-  doc.autoTable({
-    head: [["Date", "Amount"]],
-    body: [["2024-07-14", "100"]],
-  });
-  doc.save("test.pdf");
-}

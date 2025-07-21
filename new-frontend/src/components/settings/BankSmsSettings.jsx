@@ -91,13 +91,17 @@ export const BankSmsSettings = () => {
   
   if (!isAndroid) {
     return (
-      <Alert variant="default" className="bg-amber-50 text-amber-800 border-amber-200">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Not Available</AlertTitle>
-        <AlertDescription>
-          Automatic SMS processing is only available on Android devices.
-        </AlertDescription>
-      </Alert>
+      <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-gray-900 text-amber-800 dark:text-amber-200 p-4 flex items-start space-x-3 shadow-sm">
+        <span className="mt-1">
+          <AlertCircle className="h-5 w-5 text-amber-500 dark:text-amber-300" />
+        </span>
+        <div>
+          <div className="font-semibold text-sm mb-1">Not Available</div>
+          <div className="text-sm text-amber-800 dark:text-amber-200">
+            Automatic SMS processing is only available on Android devices.
+          </div>
+        </div>
+      </div>
     );
   }
   
@@ -116,7 +120,7 @@ export const BankSmsSettings = () => {
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
-            <h4 className="text-sm font-medium">Enable SMS Listener</h4>
+            <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">Enable SMS Listener</h4>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               Process bank SMS messages automatically
             </p>
@@ -128,10 +132,10 @@ export const BankSmsSettings = () => {
           />
         </div>
         
-        <div className="rounded-lg border p-3 bg-gray-50 dark:bg-gray-900">
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800/50">
           <div className="flex justify-between items-center">
             <div>
-              <h4 className="text-sm font-medium">Monitored Bank Numbers</h4>
+              <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">Monitored Bank Numbers</h4>
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 {userBankSenders?.length || 0} bank numbers configured
               </p>
@@ -141,6 +145,7 @@ export const BankSmsSettings = () => {
               size="sm"
               onClick={handleRefreshSenders}
               disabled={isLoading}
+              className="border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               {isLoading ? (
                 <RefreshCw className="h-4 w-4 mr-1 animate-spin" />
@@ -155,9 +160,9 @@ export const BankSmsSettings = () => {
             <div className="mt-3 space-y-2">
               {[...new Set(userBankSenders.map(sender => sender.bank_name))].map((bankName) => (
                 <div key={bankName} className="flex items-center space-x-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">{bankName}</span>
-                  <Badge variant="outline" className="text-xs">
+                  <CheckCircle className="h-4 w-4 text-green-500 dark:text-green-400" />
+                  <span className="text-sm text-gray-900 dark:text-gray-100">{bankName}</span>
+                  <Badge variant="outline" className="text-xs border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300">
                     {userBankSenders.filter(sender => sender.bank_name === bankName).length} numbers
                   </Badge>
                 </div>
@@ -180,7 +185,7 @@ export const BankSmsSettings = () => {
         )}
       </CardContent>
       
-      <CardFooter className="bg-gray-50 dark:bg-gray-900 text-xs text-gray-500 dark:text-gray-400 border-t p-3">
+      <CardFooter className="bg-gray-50 dark:bg-gray-800/50 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700 p-3">
         <div className="space-y-2">
           <p>
             <AlertCircle className="h-3 w-3 inline mr-1" />
