@@ -2,15 +2,17 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { initializeApp, isNative } from "@/services/capacitor-service";
 import { App as CapacitorApp } from '@capacitor/app';
 import statusBarService from "@/services/statusBarService";
 import AndroidRouteHandler from "@/components/AndroidRouteHandler";
 import AndroidSplashScreen from "@/components/AndroidSplashScreen";
+import { AlertCircle } from "lucide-react";
+import { useAuth } from "@/hooks/useApi";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -73,6 +75,63 @@ const ProtectedRoute = ({ children }) => {
 
 // Auth callback component
 const AuthCallback = () => {
+  const navigate = useNavigate();
+  const { handleAuthCallbackMutation } = useAuth();
+  const [error, setError] = useState(null);
+  
+  useEffect(() => {
+    const handleCallback = async () => {
+      try {
+        // Extract query parameters from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const params = {
+          token: urlParams.get('token'),
+          id: urlParams.get('id'),
+          email: urlParams.get('email'),
+          name: urlParams.get('name'),
+          avatar: urlParams.get('avatar')
+        };
+        
+        // Validate required parameters
+        if (!params.token || !params.id || !params.email) {
+          throw new Error('Invalid authentication data received');
+        }
+        
+        // Process the auth callback using the mutation
+        await handleAuthCallbackMutation.mutateAsync(params);
+        
+        // Navigate to dashboard after successful authentication
+        navigate('/dashboard');
+      } catch (err) {
+        console.error('Authentication callback error:', err);
+        setError(err.message || 'Authentication failed');
+        
+        // Navigate to auth page after a delay
+        setTimeout(() => {
+          navigate('/auth', { 
+            state: { error: 'Authentication failed. Please try again.' } 
+          });
+        }, 3000);
+      }
+    };
+    
+    handleCallback();
+  }, [navigate, handleAuthCallbackMutation]);
+  
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
+        <div className="text-center">
+          <div className="text-red-500 mb-4">
+            <AlertCircle className="h-12 w-12 mx-auto" />
+          </div>
+          <p className="text-gray-600 dark:text-gray-300">{error}</p>
+          <p className="text-gray-500 dark:text-gray-400 mt-2">Redirecting to login page...</p>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       <div className="text-center">

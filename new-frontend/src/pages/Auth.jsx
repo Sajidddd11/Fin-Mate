@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { Link, useNavigate } from "react-router-dom";
-import { DollarSign, Lock, Mail, Eye } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { DollarSign, Lock, Mail, Eye, AlertCircle } from "lucide-react";
 
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { Input } from "@/components/ui/input";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { StatusModal } from "@/components/modals/StatusModal";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const Auth = () => {
   const { login, googleLogin, isLoading } = useAuthContext();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [modal, setModal] = useState({
     open: false,
@@ -21,6 +23,20 @@ const Auth = () => {
     title: "",
     description: "",
   });
+  
+  // Check for error message in location state (from callback redirect)
+  const [error, setError] = useState(location.state?.error || null);
+  
+  // Clear error when component unmounts or location changes
+  useEffect(() => {
+    if (location.state?.error) {
+      setError(location.state.error);
+      // Clear the location state to prevent showing the error again on refresh
+      window.history.replaceState({}, document.title);
+    }
+    
+    return () => setError(null);
+  }, [location]);
 
   const formik = useFormik({
     initialValues: {
@@ -78,6 +94,14 @@ const Auth = () => {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Welcome to Fin‑Mate</h1>
             <p className="text-gray-600 dark:text-gray-400 mt-2">Sign in to your account</p>
           </div>
+
+          {/* Error Alert */}
+          {error && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertCircle className="h-4 w-4 mr-2" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
           {/* Login Form */}
           <GlassCard variant="premium" className="py-8 px-6">

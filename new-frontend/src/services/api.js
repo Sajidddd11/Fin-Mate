@@ -131,9 +131,9 @@ export const authAPI = {
     const isMobileApp = window.Capacitor && window.Capacitor.isNativePlatform();
     
     // Redirect to the backend's Google authentication endpoint
-    // Add platform parameter for mobile detection
-    const platformParam = isMobileApp ? '?platform=mobile' : '';
-    window.location.href = `${apiClient.baseURL}/auth/google${platformParam}`;
+    // Add source parameter to clearly identify the origin
+    const sourceParam = isMobileApp ? '?source=app' : '?source=browser';
+    window.location.href = `${apiClient.baseURL}/auth/google${sourceParam}`;
     
     // This function doesn't return anything as it redirects the browser
     return {};
