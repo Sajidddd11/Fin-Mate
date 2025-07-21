@@ -2,6 +2,12 @@ export interface SmsReceiverPlugin {
   checkPermissions(): Promise<PermissionStatus>;
   requestPermissions(): Promise<PermissionStatus>;
   addListener(eventName: 'smsReceived', listenerFunc: (data: SmsData) => void): Promise<any>;
+  setApiConfig(options: {
+    apiBaseUrl: string;
+    token: string;
+    bankSenders: string;
+  }): Promise<void>;
+  processPendingSms(): Promise<void>;
   removeAllListeners(): Promise<void>;
 }
 

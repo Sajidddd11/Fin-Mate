@@ -17,6 +17,8 @@
     "cap:add:android": "npx cap add android",
     "cap:open:android": "npx cap open android",
     "build:android": "node build-android.js",
+    "rebuild:android": "node rebuild-android.js",
+    "test:sms": "node test-sms-background.js",
     "setup:plugin": "node setup-plugin.js"
   },
   "dependencies": {
