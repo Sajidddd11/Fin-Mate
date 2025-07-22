@@ -20,6 +20,315 @@ import {
 } from "lucide-react";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
+import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
+
+// Platform detection
+const isAndroidApp = Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.getPlatform && Capacitor.getPlatform() === 'android';
+
+// Android-specific chatbox component
+function AndroidChatBox() {
+  const [messages, setMessages] = useState([
+    {
+      content:
+        "Hello! I'm FinmateAI, your personal finance assistant. I can help you track expenses, check balances, and manage your finances. How can I help you today?",
+      sender: "bot",
+      timestamp: new Date().toISOString(),
+    },
+  ]);
+  const [inputValue, setInputValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef(null);
+  const { user, getToken } = useAuthContext();
+  const chatbotServerUrl =
+    import.meta.env.VITE_CHATBOT_SERVER_URL || "http://localhost:3002";
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [showOptions, setShowOptions] = useState(false);
+  const plusButtonRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Scroll to bottom of messages
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  // Scroll to bottom when keyboard opens
+  useEffect(() => {
+    if (window && window.Capacitor) {
+      const showHandler = (info) => setKeyboardHeight(info && info.keyboardHeight ? info.keyboardHeight : 0);
+      const hideHandler = () => setKeyboardHeight(0);
+      Keyboard.addListener('keyboardWillShow', showHandler);
+      Keyboard.addListener('keyboardWillHide', hideHandler);
+      return () => Keyboard.removeAllListeners();
+    }
+  }, []);
+
+  // Close popup when clicking outside
+  useEffect(() => {
+    if (!showOptions) return;
+    function handleClick(e) {
+      if (
+        plusButtonRef.current &&
+        !plusButtonRef.current.contains(e.target)
+      ) {
+        setShowOptions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showOptions]);
+
+  const handleSendMessage = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!inputValue.trim()) return;
+    const userMessage = inputValue.trim();
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
+    setTimeout(() => setInputValue(""), 50);
+    setMessages((prev) => [
+      ...prev,
+      {
+        content: userMessage,
+        sender: "user",
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+    setIsLoading(true);
+    try {
+      const token = await getToken();
+      const response = await fetch(`${chatbotServerUrl}/chatbot/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ message: userMessage }),
+      });
+      const data = await response.json();
+      setMessages((prev) => [
+        ...prev,
+        {
+          content: data.response || data.error || "Sorry, I couldn't process that request.",
+          sender: "bot",
+          isError: !!data.error,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          content: `Connection error: ${error.message}`,
+          sender: "bot",
+          isError: true,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const formatTime = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+  return (
+    <div className="flex flex-col min-h-screen bg-transparent">
+      {/* Header */}
+      {/* <div
+        className="flex items-center gap-3 px-4 pt-6 pb-2 bg-transparent fixed top-14 left-0 w-full z-20 backdrop-blur-sm"
+        style={{
+          // top-14 = 56px (navbar height), adjust if your navbar is different
+          boxShadow: "0 2px 8px 0 rgba(0,0,0,0.03)",
+        }}
+      >
+        <div className="bg-primary p-3 rounded-full shadow-md">
+          <Bot className="h-8 w-8 text-white" />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+              FinmateAI
+            </h1>
+            <Badge
+              variant="outline"
+              className="bg-primary/10 text-primary border-primary/20 w-28 dark:bg-primary/20 dark:text-primary-light dark:border-primary/30"
+            >
+              <Sparkles className="h-3 w-3 mr-1" />
+              AI Powered
+            </Badge>
+          </div>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
+        </div>
+      </div> */}
+      {/* Messages */}
+      <div className="flex-1 flex flex-col justify-end overflow-y-auto px-2" style={{ minHeight: 0, paddingBottom: keyboardHeight ? keyboardHeight + 20 : 84 }}>
+        <div className="space-y-4">
+          {messages.map((msg, index) => (
+            <div
+              key={index}
+              className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"} items-end gap-2`}
+            >
+              {msg.sender === "bot" && (
+                <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                  <Bot className="h-5 w-5 text-white" />
+                </div>
+              )}
+              <div className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}>
+                <div
+                  className={`p-3 rounded-2xl shadow-sm ${
+                    msg.sender === "user"
+                      ? "bg-primary text-white dark:bg-primary-dark"
+                      : msg.isError
+                        ? "bg-red-50 text-red-800 border border-red-100 dark:bg-red-900/20 dark:text-red-300 dark:border-red-900/40"
+                        : "bg-white border border-gray-200 dark:bg-gray-900/80 dark:text-gray-200 dark:border-gray-700"
+                  }`}
+                >
+                  <div className="mb-1 flex items-center gap-1">
+                    {msg.sender === "user" ? (
+                      <span className="text-xs text-primary-foreground/80">You</span>
+                    ) : msg.isError ? (
+                      <span className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" /> Error
+                      </span>
+                    ) : (
+                      <span className="text-xs text-primary flex items-center gap-1">
+                        <MessageSquare className="h-3 w-3" /> FinmateAI
+                      </span>
+                    )}
+                    <span className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}>
+                      {formatTime(msg.timestamp)}
+                    </span>
+                  </div>
+                  <p className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}>
+                    {msg.content}
+                  </p>
+                </div>
+              </div>
+              {msg.sender === "user" && (
+                <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                  <User className="h-5 w-5 text-white" />
+                </div>
+              )}
+            </div>
+          ))}
+          {isLoading && (
+            <div className="flex items-start gap-2">
+              <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                <Bot className="h-5 w-5 text-white" />
+              </div>
+              <div className="bg-white dark:bg-gray-900/80 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 max-w-[80%]">
+                <div className="flex items-center gap-2 text-gray-500">
+                  <div className="flex space-x-1">
+                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "600ms" }}></div>
+                  </div>
+                  <span className="text-sm">FinmateAI is thinking...</span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+      </div>
+      {/* Input area - fixed, moves up with keyboard */}
+      <div
+        className="flex gap-2 items-center p-2 border-t bg-white dark:bg-gray-900 w-full z-50"
+        style={{
+          position: 'fixed',
+          left: 0,
+          width: '100vw',
+          zIndex: 50,
+          bottom: keyboardHeight ? `${keyboardHeight}px` : '64px',
+        }}
+      >
+        {/* Plus Icon Button with Popup */}
+        <div className="relative" ref={plusButtonRef}>
+          <Button
+            type="button"
+            variant="outline"
+            className="p-2 rounded-full dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
+            onClick={() => setShowOptions((prev) => !prev)}
+            tabIndex={-1}
+          >
+            <Plus size={20} />
+          </Button>
+          {showOptions && (
+            <div className="absolute left-0 bottom-12 z-50 bg-white dark:bg-gray-900/90 border dark:border-gray-700 rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
+              <button
+                type="button"
+                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={() => {
+                  setShowOptions(false);
+                  // TODO: Add voice input logic
+                }}
+              >
+                <Mic size={16} /> Voice
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={() => {
+                  setShowOptions(false);
+                  // TODO: Add image upload logic
+                }}
+              >
+                <ImageIcon size={16} /> Add Image
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={() => {
+                  setShowOptions(false);
+                  // TODO: Add take image logic
+                }}
+              >
+                <Camera size={16} /> Take Image
+              </button>
+            </div>
+          )}
+        </div>
+        <Input
+          ref={inputRef}
+          placeholder="Ask FinmateAI about your finances..."
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          disabled={isLoading}
+          className="flex-1 border-gray-300 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 focus:border-primary/50 focus:ring focus:ring-primary/30 dark:focus:border-primary/60 dark:focus:ring-primary/40"
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSendMessage();
+            }
+          }}
+        />
+        <Button
+          type="button"
+          disabled={isLoading || !inputValue.trim()}
+          className="bg-primary hover:bg-primary/90 text-white dark:bg-primary-dark dark:hover:bg-primary/80"
+          onClick={handleSendMessage}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 size={18} className="animate-spin mr-2" />
+              <span className="block">Send</span>
+            </>
+          ) : (
+            <>
+              <Send size={18} className="mr-2" />
+              <span className="hidden md:block">Send</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 const FinmateAI = () => {
   const [messages, setMessages] = useState([]);
@@ -31,6 +340,8 @@ const FinmateAI = () => {
     import.meta.env.VITE_CHATBOT_SERVER_URL || "http://localhost:3002";
   const [showOptions, setShowOptions] = useState(false);
   const plusButtonRef = useRef(null);
+  // State to track if keyboard is open (for Android)
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   // Scroll to bottom of messages
   const scrollToBottom = () => {
@@ -67,6 +378,12 @@ const FinmateAI = () => {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [showOptions]);
+
+  useEffect(() => {
+    if (window && window.Capacitor) {
+      // Keyboard.setResizeMode({ mode: 'native' }); // Try 'body' mode for better Android keyboard handling
+    }
+  }, []);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -186,280 +503,290 @@ const FinmateAI = () => {
 
   return (
     <ResponsiveLayout>
-      <div className="flex flex-col w-full">
-        <div className="flex fixed top-14 p-5 md:-mx-6 flex-col w-full md:flex-row md:items-center md:justify-between mb-4 gap-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
-          <div className=" flex flex-col md:flex-row w-9/12 items-center justify-between ">
-            <div className="flex items-center">
-              <div className="bg-primary p-3 rounded-full mr-4 shadow-md">
-                <Bot className="h-8 w-8 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                    FinmateAI
-                  </h1>
-                  <Badge
-                    variant="outline"
-                    className="bg-primary/10 text-primary border-primary/20 w-28 dark:bg-primary/20 dark:text-primary-light dark:border-primary/30"
-                  >
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    AI Powered
-                  </Badge>
+      {isAndroidApp ? (
+        <AndroidChatBox />
+      ) : (
+        <div className="flex flex-col w-full min-h-screen pt-16 md:pt-[104px]">
+          <div className="flex fixed top-14 p-5 md:-mx-6 flex-col w-full md:flex-row md:items-center md:justify-between mb-4 gap-4 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
+            <div className=" flex flex-col md:flex-row w-9/12 items-center justify-between mt-1 -ml-1 md:mt-0 ">
+              <div className="flex items-center">
+                <div className="bg-primary p-3 rounded-full mr-4 shadow-md">
+                  <Bot className="h-8 w-8 text-white" />
                 </div>
-                <p className="text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                      FinmateAI
+                    </h1>
+                    <Badge
+                      variant="outline"
+                      className="bg-primary/10 text-primary border-primary/20 w-28 dark:bg-primary/20 dark:text-primary-light dark:border-primary/30"
+                    >
+                      <Sparkles className="h-3 w-3 mr-1" />
+                      AI Powered
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
+                </div>
               </div>
-            </div>
-            <div className="flex-wrap gap-2 hidden md:flex">
-              {quickPrompts.map((prompt, index) => (
-                <Button
-                  key={index}
-                  variant="outline"
-                  size="sm"
-                  className="bg-white hover:bg-gray-50 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
-                  onClick={() => setInputValue(prompt)}
-                >
-                  {prompt}
-                </Button>
-              ))}
+              <div className="flex-wrap gap-2 hidden md:flex">
+                {quickPrompts.map((prompt, index) => (
+                  <Button
+                    key={index}
+                    variant="outline"
+                    size="sm"
+                    className="bg-white hover:bg-gray-50 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
+                    onClick={() => setInputValue(prompt)}
+                  >
+                    {prompt}
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-        <div>
-          {/* Chat messages */}
-          <div className="flex-1 p-4 pt-96 md:pt-48 md:pb-20 overflow-y-auto bg-transparent dark:from-gray-900/80 dark:to-gray-800/80">
-            <div className="max-w-4xl mx-auto space-y-4">
-              {messages.map((msg, index) => (
-                <div
-                  key={index}
-                  className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"} items-end gap-2`}
-                >
-                  {msg.sender === "bot" && (
-                    <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                      <Bot className="h-5 w-5 text-white" />
-                    </div>
-                  )}
+          <div>
+            {/* Chat messages */}
+            <div
+              className="flex-1 flex flex-col justify-end p-4 pb-28 md:pb-20 overflow-y-auto bg-transparent dark:from-gray-900/80 dark:to-gray-800/80"
+              style={{
+                height: 'calc(100vh - 64px)',
+                minHeight: '0',
+              }}
+            >
+              <div className="max-w-4xl mx-auto space-y-4">
+                {messages.map((msg, index) => (
                   <div
-                    className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}
+                    key={index}
+                    className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"} items-end gap-2`}
                   >
-                    {msg.isTransaction ? (
-                      <div className="bg-white dark:bg-gray-900/80 rounded-lg p-4 shadow-sm border border-primary/20 dark:border-primary/30">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge
-                            className={`${msg.content.type === "income" ? "bg-green-100 text-green-800 border-green-200" : "bg-primary/10 text-primary border-primary/20"}`}
-                          >
-                            {msg.content.type === "income"
-                              ? "Income"
-                              : "Expense"}
-                          </Badge>
-                          <span className="text-xs text-gray-500">
-                            {formatTime(msg.timestamp)}
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex justify-between">
-                            <span className="text-gray-700 font-medium">
-                              Amount:
-                            </span>
-                            <span
-                              className={`font-bold ${msg.content.type === "income" ? "text-green-600 dark:text-green-400" : "text-primary dark:text-primary-light"}`}
-                            >
-                              ${msg.content.amount.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-700 font-medium">
-                              Description:
-                            </span>
-                            <span className="text-gray-900 dark:text-gray-200">
-                              {msg.content.description}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-700 font-medium">
-                              Category:
-                            </span>
-                            <span className="text-gray-900 dark:text-gray-200">
-                              {msg.content.category}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-700 font-medium">
-                              Date:
-                            </span>
-                            <span className="text-gray-900 dark:text-gray-200">
-                              {msg.content.date}
-                            </span>
-                          </div>
-                          <div className="mt-2 pt-2 border-t border-gray-100">
-                            <p className="text-sm text-green-600 dark:text-green-400 font-medium">
-                              Transaction recorded successfully!
-                            </p>
-                          </div>
-                        </div>
+                    {msg.sender === "bot" && (
+                      <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                        <Bot className="h-5 w-5 text-white" />
                       </div>
-                    ) : (
-                      <div
-                        className={`p-3 rounded-2xl shadow-sm ${
-                          msg.sender === "user"
-                            ? "bg-primary text-white dark:bg-primary-dark"
-                            : msg.isError
-                              ? "bg-red-50 text-red-800 border border-red-100 dark:bg-red-900/20 dark:text-red-300 dark:border-red-900/40"
-                              : "bg-white border border-gray-200 dark:bg-gray-900/80 dark:text-gray-200 dark:border-gray-700"
-                        }`}
-                      >
-                        <div className="mb-1 flex items-center gap-1">
-                          {msg.sender === "user" ? (
-                            <span className="text-xs text-primary-foreground/80">
-                              You
+                    )}
+                    <div
+                      className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}
+                    >
+                      {msg.isTransaction ? (
+                        <div className="bg-white dark:bg-gray-900/80 rounded-lg p-4 shadow-sm border border-primary/20 dark:border-primary/30">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Badge
+                              className={`${msg.content.type === "income" ? "bg-green-100 text-green-800 border-green-200" : "bg-primary/10 text-primary border-primary/20"}`}
+                            >
+                              {msg.content.type === "income"
+                                ? "Income"
+                                : "Expense"}
+                            </Badge>
+                            <span className="text-xs text-gray-500">
+                              {formatTime(msg.timestamp)}
                             </span>
-                          ) : msg.isError ? (
-                            <span className="text-xs text-red-500 flex items-center gap-1">
-                              <AlertCircle className="h-3 w-3" /> Error
-                            </span>
-                          ) : (
-                            <span className="text-xs text-primary flex items-center gap-1">
-                              <MessageSquare className="h-3 w-3" /> FinmateAI
-                            </span>
-                          )}
-                          <span
-                            className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}
-                          >
-                            {formatTime(msg.timestamp)}
-                          </span>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between">
+                              <span className="text-gray-700 font-medium">
+                                Amount:
+                              </span>
+                              <span
+                                className={`font-bold ${msg.content.type === "income" ? "text-green-600 dark:text-green-400" : "text-primary dark:text-primary-light"}`}
+                              >
+                                ${msg.content.amount.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-700 font-medium">
+                                Description:
+                              </span>
+                              <span className="text-gray-900 dark:text-gray-200">
+                                {msg.content.description}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-700 font-medium">
+                                Category:
+                              </span>
+                              <span className="text-gray-900 dark:text-gray-200">
+                                {msg.content.category}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-700 font-medium">
+                                Date:
+                              </span>
+                              <span className="text-gray-900 dark:text-gray-200">
+                                {msg.content.date}
+                              </span>
+                            </div>
+                            <div className="mt-2 pt-2 border-t border-gray-100">
+                              <p className="text-sm text-green-600 dark:text-green-400 font-medium">
+                                Transaction recorded successfully!
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                        <p
-                          className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}
+                      ) : (
+                        <div
+                          className={`p-3 rounded-2xl shadow-sm ${
+                            msg.sender === "user"
+                              ? "bg-primary text-white dark:bg-primary-dark"
+                              : msg.isError
+                                ? "bg-red-50 text-red-800 border border-red-100 dark:bg-red-900/20 dark:text-red-300 dark:border-red-900/40"
+                                : "bg-white border border-gray-200 dark:bg-gray-900/80 dark:text-gray-200 dark:border-gray-700"
+                          }`}
                         >
-                          {msg.content}
-                        </p>
+                          <div className="mb-1 flex items-center gap-1">
+                            {msg.sender === "user" ? (
+                              <span className="text-xs text-primary-foreground/80">
+                                You
+                              </span>
+                            ) : msg.isError ? (
+                              <span className="text-xs text-red-500 flex items-center gap-1">
+                                <AlertCircle className="h-3 w-3" /> Error
+                              </span>
+                            ) : (
+                              <span className="text-xs text-primary flex items-center gap-1">
+                                <MessageSquare className="h-3 w-3" /> FinmateAI
+                              </span>
+                            )}
+                            <span
+                              className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}
+                            >
+                              {formatTime(msg.timestamp)}
+                            </span>
+                          </div>
+                          <p
+                            className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}
+                          >
+                            {msg.content}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    {msg.sender === "user" && (
+                      <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                        <User className="h-5 w-5 text-white" />
                       </div>
                     )}
                   </div>
-                  {msg.sender === "user" && (
+                ))}
+                {isLoading && (
+                  <div className="flex items-start gap-2">
                     <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                      <User className="h-5 w-5 text-white" />
+                      <Bot className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="bg-white dark:bg-gray-900/80 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 max-w-[80%]">
+                      <div className="flex items-center gap-2 text-gray-500">
+                        <div className="flex space-x-1">
+                          <div
+                            className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                            style={{ animationDelay: "0ms" }}
+                          ></div>
+                          <div
+                            className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                            style={{ animationDelay: "300ms" }}
+                          ></div>
+                          <div
+                            className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                            style={{ animationDelay: "600ms" }}
+                          ></div>
+                        </div>
+                        <span className="text-sm">FinmateAI is thinking...</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+          </div>
+          {/* Input area */}
+          <div className="p-4 border-t bg-white dark:bg-gray-900 bottom-0 mb-16 md:mb-0  right-0 w-full md:w-10/12 fixed">
+            <div className="max-w-4xl mx-auto">
+              <form onSubmit={handleSendMessage} className="flex gap-2 items-center relative">
+                {/* Plus Icon Button */}
+                <div className="relative" ref={plusButtonRef}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="p-2 rounded-full dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
+                    onClick={() => setShowOptions((prev) => !prev)}
+                    tabIndex={-1}
+                  >
+                    <Plus size={20} />
+                  </Button>
+                  {/* Popup Menu */}
+                  {showOptions && (
+                    <div className="absolute left-0 bottom-12 z-50 bg-white dark:bg-gray-900/90 border dark:border-gray-700 rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        onClick={() => {
+                          setShowOptions(false);
+                          // TODO: Add voice input logic
+                        }}
+                      >
+                        <Mic size={16} /> Voice
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        onClick={() => {
+                          setShowOptions(false);
+                          // TODO: Add image upload logic
+                        }}
+                      >
+                        <ImageIcon size={16} /> Add Image
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        onClick={() => {
+                          setShowOptions(false);
+                          // TODO: Add take image logic
+                        }}
+                      >
+                        <Camera size={16} /> Take Image
+                      </button>
                     </div>
                   )}
                 </div>
-              ))}
-              {isLoading && (
-                <div className="flex items-start gap-2">
-                  <div className="flex-shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                    <Bot className="h-5 w-5 text-white" />
-                  </div>
-                  <div className="bg-white dark:bg-gray-900/80 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 max-w-[80%]">
-                    <div className="flex items-center gap-2 text-gray-500">
-                      <div className="flex space-x-1">
-                        <div
-                          className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
-                          style={{ animationDelay: "0ms" }}
-                        ></div>
-                        <div
-                          className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
-                          style={{ animationDelay: "300ms" }}
-                        ></div>
-                        <div
-                          className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
-                          style={{ animationDelay: "600ms" }}
-                        ></div>
-                      </div>
-                      <span className="text-sm">FinmateAI is thinking...</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-          </div>
-        </div>
-        {/* Input area */}
-        <div className="p-4 border-t bg-white dark:bg-gray-900 bottom-0 mb-16 md:mb-0  right-0 w-full md:w-10/12 fixed">
-          <div className="max-w-4xl mx-auto">
-            <form onSubmit={handleSendMessage} className="flex gap-2 items-center relative">
-              {/* Plus Icon Button */}
-              <div className="relative" ref={plusButtonRef}>
+                {/* Input Field */}
+                <Input
+                  placeholder="Ask FinmateAI about your finances..."
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  disabled={isLoading}
+                  className="flex-1 border-gray-300 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 focus:border-primary/50 focus:ring focus:ring-primary/30 dark:focus:border-primary/60 dark:focus:ring-primary/40"
+                />
+                {/* Send Button */}
                 <Button
-                  type="button"
-                  variant="outline"
-                  className="p-2 rounded-full dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
-                  onClick={() => setShowOptions((prev) => !prev)}
-                  tabIndex={-1}
+                  type="submit"
+                  disabled={isLoading || !inputValue.trim()}
+                  className="bg-primary hover:bg-primary/90 text-white dark:bg-primary-dark dark:hover:bg-primary/80"
                 >
-                  <Plus size={20} />
+                  {isLoading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin mr-2" />
+                      <span className="block">Send</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={18} className="mr-2" />
+                      <span className="hidden md:block">Send</span>
+                    </>
+                  )}
                 </Button>
-                {/* Popup Menu */}
-                {showOptions && (
-                  <div className="absolute left-0 bottom-12 z-50 bg-white dark:bg-gray-900/90 border dark:border-gray-700 rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                      onClick={() => {
-                        setShowOptions(false);
-                        // TODO: Add voice input logic
-                      }}
-                    >
-                      <Mic size={16} /> Voice
-                    </button>
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                      onClick={() => {
-                        setShowOptions(false);
-                        // TODO: Add image upload logic
-                      }}
-                    >
-                      <ImageIcon size={16} /> Add Image
-                    </button>
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                      onClick={() => {
-                        setShowOptions(false);
-                        // TODO: Add take image logic
-                      }}
-                    >
-                      <Camera size={16} /> Take Image
-                    </button>
-                  </div>
-                )}
+              </form>
+              <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 justify-center">
+                <Info className="h-3 w-3" />
+                <span>
+                  FinmateAI can help with expenses, income tracking, and financial
+                  queries
+                </span>
               </div>
-              {/* Input Field */}
-              <Input
-                placeholder="Ask FinmateAI about your finances..."
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                disabled={isLoading}
-                className="flex-1 border-gray-300 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 focus:border-primary/50 focus:ring focus:ring-primary/30 dark:focus:border-primary/60 dark:focus:ring-primary/40"
-              />
-              {/* Send Button */}
-              <Button
-                type="submit"
-                disabled={isLoading || !inputValue.trim()}
-                className="bg-primary hover:bg-primary/90 text-white dark:bg-primary-dark dark:hover:bg-primary/80"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 size={18} className="animate-spin mr-2" />
-                    <span className="block">Send</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={18} className="mr-2" />
-                    <span className="hidden md:block">Send</span>
-                  </>
-                )}
-              </Button>
-            </form>
-            <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 justify-center">
-              <Info className="h-3 w-3" />
-              <span>
-                FinmateAI can help with expenses, income tracking, and financial
-                queries
-              </span>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </ResponsiveLayout>
   );
 };
