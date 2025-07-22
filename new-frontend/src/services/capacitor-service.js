@@ -20,6 +20,8 @@ export const isNative = () => {
  */
 export const initializeApp = async () => {
   try {
+    console.log('Initializing Capacitor app');
+    
     // Hide splash screen
     await SplashScreen.hide();
     
@@ -28,11 +30,22 @@ export const initializeApp = async () => {
     
     // Initialize SMS broadcast service on Android
     if (Capacitor.getPlatform() === 'android') {
-      await smsBroadcastService.initialize();
-      console.log('SMS Broadcast service initialized');
+      console.log('Android platform detected, initializing SMS service');
+      const smsInitialized = await smsBroadcastService.initialize();
+      console.log('SMS Broadcast service initialized:', smsInitialized);
       
       // Initialize receipt scanner service
       receiptScannerService.initialize();
+      
+      // Set up app state change listener to reinitialize SMS service
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          console.log('App became active, ensuring SMS service is initialized');
+          smsBroadcastService.initialize().catch(err => {
+            console.error('Error reinitializing SMS service:', err);
+          });
+        }
+      });
     }
     
     console.log('Capacitor initialized successfully');

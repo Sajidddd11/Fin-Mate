@@ -395,9 +395,18 @@ if (isGoogleAuthEnabled) {
    *         description: Redirects to Google login
    */
   // Initiate Google OAuth login
-  router.get('/google', passport.authenticate('google', {
-    scope: ['profile', 'email']
-  }));
+  router.get('/google', (req, res, next) => {
+    // Store the source parameter (app or browser) to use after authentication
+    const source = req.query.source || 'browser';
+    
+    // Use state parameter to pass the source through Google OAuth flow
+    const state = Buffer.from(JSON.stringify({ source })).toString('base64');
+    
+    passport.authenticate('google', {
+      scope: ['profile', 'email'],
+      state: state
+    })(req, res, next);
+  });
 
   /**
    * @swagger
@@ -419,13 +428,23 @@ if (isGoogleAuthEnabled) {
         // req.user contains the authenticated user and token from the strategy
         const { user, token, authData, requiresPhoneVerification } = req.user;
         
-        // Check if request is from mobile app
-        const userAgent = req.headers['user-agent'] || '';
-        const isMobileApp = userAgent.includes('Android') || userAgent.includes('iPhone') || req.query.platform === 'mobile';
+        // Extract source from state parameter
+        let source = 'browser'; // Default to browser
+        try {
+          if (req.query.state) {
+            const stateData = JSON.parse(Buffer.from(req.query.state, 'base64').toString());
+            source = stateData.source || 'browser';
+          }
+        } catch (stateError) {
+          console.error('Error parsing state parameter:', stateError);
+        }
+        
+        // Determine if we should use app deep linking based on the source parameter
+        const useAppDeepLink = source === 'app';
         
         // Get the appropriate redirect URL
         let baseRedirectUrl;
-        if (isMobileApp) {
+        if (useAppDeepLink) {
           // Use deep linking for mobile app
           baseRedirectUrl = 'finmate://auth/callback';
         } else {
@@ -435,7 +454,7 @@ if (isGoogleAuthEnabled) {
         
         if (requiresPhoneVerification) {
           // Redirect to phone verification page with auth data
-          const redirectUrl = isMobileApp
+          const redirectUrl = useAppDeepLink
             ? `finmate://auth/phone-verification?authData=${authData}`
             : `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/phone-verification?authData=${authData}`;
           

@@ -1,11 +1,14 @@
 package com.finmate.app;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.graphics.Color;
 import android.content.res.Configuration;
 import android.os.Build;
+import android.util.Log;
 import com.finmate.smsreceiver.SmsReceiverPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.gustavosanjose.sendintentplugin.SendIntent;
@@ -13,19 +16,32 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.finmate.smsreceiver.SmsProcessingService;
 
 public class MainActivity extends BridgeActivity {
+    private static final String TAG = "MainActivity";
+    private static final String PREFS_NAME = "FinmateSmsPrefs";
+    
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         
-        // Register our plugins
+        // Register plugins
         registerPlugin(SmsReceiverPlugin.class);
         registerPlugin(SendIntent.class);
         registerPlugin(StatusBarPlugin.class);
         
         // Apply navigation bar settings only (let StatusBar plugin handle status bar)
         applyNavigationBarSettings();
+        
+        // Log that the app is starting
+        Log.d(TAG, "MainActivity onCreate - App is starting");
+        
+        // Check if we have stored API config
+        checkStoredApiConfig();
+        
+        // Process any pending SMS messages
+        processPendingSmsMessages();
     }
     
     @Override
@@ -110,5 +126,32 @@ public class MainActivity extends BridgeActivity {
                 System.err.println("MainActivity: Error setting status bar style: " + e.getMessage());
             }
         });
+    }
+    
+    private void checkStoredApiConfig() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String apiBaseUrl = prefs.getString("api_base_url", null);
+        String token = prefs.getString("auth_token", null);
+        String bankSenders = prefs.getString("bank_senders", null);
+        
+        if (apiBaseUrl != null && token != null && bankSenders != null) {
+            Log.d(TAG, "Found stored API config - API URL: " + apiBaseUrl);
+            Log.d(TAG, "Token exists: " + (token.length() > 0));
+            Log.d(TAG, "Bank senders exist: " + (bankSenders.length() > 0));
+        } else {
+            Log.d(TAG, "No stored API config found");
+        }
+    }
+    
+    private void processPendingSmsMessages() {
+        Log.d(TAG, "Checking for pending SMS messages to process");
+        
+        // Process any pending SMS messages
+        try {
+            SmsProcessingService.processPendingSmsMessages(this);
+            Log.d(TAG, "Started processing pending SMS messages");
+        } catch (Exception e) {
+            Log.e(TAG, "Error processing pending SMS messages", e);
+        }
     }
 }

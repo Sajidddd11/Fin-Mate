@@ -20,6 +20,7 @@ class SmsBroadcastService {
     this.isInitialized = false;
     this.isListening = false;
     this.listenerHandle = null;
+    this.apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
   }
 
   /**
@@ -33,11 +34,16 @@ class SmsBroadcastService {
     }
 
     try {
+      console.log('Initializing SMS broadcast service');
+      
       // Get the plugin
       this.smsPlugin = SmsReceiver;
       
       // Load saved bank senders from storage
       await this.loadBankSendersFromStorage();
+      
+      // Save API configuration immediately if we have a token
+      await this.saveApiConfig();
       
       this.isInitialized = true;
       
@@ -47,9 +53,44 @@ class SmsBroadcastService {
         await this.startListening();
       }
       
+      // Process any pending SMS messages
+      await this.processPendingSms();
+      
+      console.log('SMS broadcast service initialized successfully');
       return true;
     } catch (error) {
       console.error('Failed to initialize SMS broadcast service:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Save API configuration to the plugin
+   * @returns {Promise<boolean>} Whether the configuration was saved successfully
+   */
+  async saveApiConfig() {
+    if (!this.isNative || !this.smsPlugin) {
+      return false;
+    }
+
+    try {
+      const token = localStorage.getItem('fin_mate_token');
+      if (!token) {
+        console.log('No token available for API config');
+        return false;
+      }
+
+      console.log('Saving API config to native plugin');
+      await this.smsPlugin.setApiConfig({
+        apiBaseUrl: this.apiBaseUrl,
+        token: token,
+        bankSenders: JSON.stringify(this.bankSenders)
+      });
+      
+      console.log('API config saved to native plugin successfully');
+      return true;
+    } catch (error) {
+      console.error('Failed to save API config to native plugin:', error);
       return false;
     }
   }
@@ -101,6 +142,7 @@ class SmsBroadcastService {
       const { value: sendersJson } = await Preferences.get({ key: STORAGE_KEYS.SMS_SENDERS });
       if (sendersJson) {
         this.bankSenders = JSON.parse(sendersJson);
+        console.log(`Loaded ${this.bankSenders.length} bank senders from storage`);
       }
     } catch (error) {
       console.error('Error loading bank senders from storage:', error);
@@ -125,6 +167,11 @@ class SmsBroadcastService {
       });
       
       this.bankSenders = senders;
+      
+      console.log(`Saved ${senders.length} bank senders to storage`);
+      
+      // Also save to native plugin for background processing
+      await this.saveApiConfig();
     } catch (error) {
       console.error('Error saving bank senders to storage:', error);
     }
@@ -222,6 +269,9 @@ class SmsBroadcastService {
         key: STORAGE_KEYS.SMS_LISTENER_ENABLED,
         value: 'true'
       });
+      
+      // Save API config to native plugin for background processing
+      await this.saveApiConfig();
       
       this.isListening = true;
       return true;
@@ -352,6 +402,25 @@ class SmsBroadcastService {
       return value === 'true';
     } catch (error) {
       console.error('Error checking if SMS listener is enabled:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Process any pending SMS messages
+   * @returns {Promise<boolean>} Whether processing was successful
+   */
+  async processPendingSms() {
+    if (!this.isInitialized || !this.smsPlugin) {
+      return false;
+    }
+
+    try {
+      console.log('Processing pending SMS messages');
+      await this.smsPlugin.processPendingSms();
+      return true;
+    } catch (error) {
+      console.error('Error processing pending SMS messages:', error);
       return false;
     }
   }
