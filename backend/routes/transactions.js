@@ -158,7 +158,8 @@ router.get('/', auth, async (req, res) => {
         to_account:to_account_id(id, name, type)
       `)
       .in('from_account_id', accountIds)
-      .order('date', { ascending: false });
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching transactions:', error);
@@ -177,7 +178,8 @@ router.get('/', auth, async (req, res) => {
         `)
         .in('to_account_id', accountIds)
         .is('from_account_id', null)
-        .order('date', { ascending: false });
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false });
 
       if (receivedError) {
         console.error('Error fetching received transactions:', receivedError);
@@ -190,8 +192,15 @@ router.get('/', auth, async (req, res) => {
     // Combine both sets of transactions
     const allTransactions = [...transactions, ...receivedTransactions];
     
-    // Sort by date (newest first)
-    allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+    // Sort by date (newest first) and then by created_at (newest first)
+    allTransactions.sort((a, b) => {
+      const dateComparison = new Date(b.date) - new Date(a.date);
+      if (dateComparison === 0) {
+        // Secondary sort by created_at when dates are the same
+        return new Date(b.created_at) - new Date(a.created_at);
+      }
+      return dateComparison;
+    });
 
     res.json(allTransactions);
   } catch (error) {
