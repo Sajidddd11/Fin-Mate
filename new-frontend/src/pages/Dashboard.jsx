@@ -103,13 +103,13 @@ const Dashboard = () => {
             <p className="text-gray-600 dark:text-gray-300">Here's your financial overview for today</p>
           </div>
           <div className="flex space-x-2">
-            <Button
+            {/* <Button
               variant="outline"
               onClick={showTestNotification}
               className="hidden md:flex"
             >
               Test Notification
-            </Button>
+            </Button> */}
             <Button className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white hidden md:flex">
               <Calendar className="h-4 w-4 mr-2" />
               This Month
