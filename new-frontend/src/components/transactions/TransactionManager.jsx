@@ -40,6 +40,7 @@ export const TransactionManager = () => {
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
   const dateBtnRef = useRef(null);
   const [popoverStyle, setPopoverStyle] = useState({ top: 0, left: 0 });
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   useEffect(() => {
     if (datePopoverOpen && dateBtnRef.current) {
@@ -224,7 +225,7 @@ export const TransactionManager = () => {
             <Button
               variant="outline"
               size="sm"
-              className="hidden md:flex"
+              className="flex"
               onClick={() => setIsExportModalOpen(true)}
             >
               <Download className="h-4 w-4 mr-2" />
@@ -235,7 +236,7 @@ export const TransactionManager = () => {
               Refresh
             </Button>
             <Button
-              className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
+              className="hidden md:flex bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white"
               onClick={() => setIsAddTransactionModalOpen(true)}
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -257,7 +258,29 @@ export const TransactionManager = () => {
           </TabsList> */}
 
           <TabsContent value={activeTab} className="mt-6">
-            <div className="flex justify-between w-full gap-3 mb-6 bg-white dark:bg-gray-900/80 rounded-lg p-4 border border-gray-200 dark:border-gray-700 overflow-x-auto">
+            {/* MOBILE: Only show search bar and filter button */}
+            <div className="flex items-center gap-2 mb-4 md:hidden">
+              <div className="relative flex-1">
+                <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
+                <Input
+                  placeholder="Search..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700 h-8 text-sm rounded-md w-full"
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8 flex-shrink-0"
+                onClick={() => setIsMobileFilterOpen(true)}
+                aria-label="Open Filters"
+              >
+                <Filter className="h-4 w-4" />
+              </Button>
+            </div>
+            {/* DESKTOP: Show full filter bar */}
+            <div className="hidden md:flex justify-between w-full gap-3 mb-6 bg-white dark:bg-gray-900/80 rounded-lg p-4 border border-gray-200 dark:border-gray-700 overflow-x-auto">
               {/* Search Input */}
               <div className="flex flex-col gap-0.5 items-start">
                 <label className="text-sm mr-2 dark:text-gray-400">
@@ -473,89 +496,194 @@ export const TransactionManager = () => {
                 </div>
               )}
             </div>
-            <GlassCard variant="premium" className="hover:scale-[1.00]">
-              {isLoading ? (
-                <div className="flex items-center justify-center p-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
-                </div>
-              ) : filteredTransactions.length > 0 ? (
-                <div className="space-y-4">
-                  {filteredTransactions.map((transaction) => (
-                    <div
-                      key={transaction.id}
-                      className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      <div className="flex items-center space-x-4 w-full md:w-auto">
-                        <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                            transaction.type === "income"
-                              ? "bg-green-100 dark:bg-green-900"
-                              : transaction.type === "expense"
-                                ? "bg-red-100 dark:bg-red-900"
-                                : "bg-blue-100 dark:bg-blue-900"
-                          }`}
-                        >
-                          {transaction.type === "income"
-                            ? "💰"
-                            : transaction.type === "expense"
-                              ? "💸"
-                              : "🔄"}
-                        </div>
-                        <div>
-                          <h3 className="font-medium text-gray-900 dark:text-gray-100">
-                            {transaction.description}
-                          </h3>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {transaction.category} •{" "}
-                            {new Date(transaction.date).toLocaleDateString()}{" "}
-                            <span className="ml-2 text-xs text-gray-400">
-                              {new Date(transaction.date).toLocaleTimeString(
-                                [],
-                                {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                },
-                              )}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right mt-2 md:mt-0">
-                        <div
-                          className={`font-semibold text-lg ${
-                            transaction.amount > 0
-                              ? "text-finmate-secondary"
-                              : "text-gray-900 dark:text-gray-100"
-                          }`}
-                        >
-                          <FormatTaka amount={transaction.amount} />
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {transaction.from_account?.name ||
-                            transaction.to_account?.name ||
-                            "Unknown account"}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-gray-500 dark:text-gray-400">
-                    No transactions found
-                  </p>
-                  <Button
-                    onClick={() => setIsAddTransactionModalOpen(true)}
-                    className="mt-4"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Your First Transaction
-                  </Button>
-                </div>
-              )}
-            </GlassCard>
           </TabsContent>
         </Tabs>
+
+        <GlassCard variant="premium" className="hover:scale-[1.00]">
+          {isLoading ? (
+            <div className="flex items-center justify-center p-8">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
+            </div>
+          ) : filteredTransactions.length > 0 ? (
+            <div className="space-y-4">
+              {filteredTransactions.map((transaction) => (
+                <div
+                  key={transaction.id}
+                  className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                >
+                  <div className="flex items-center space-x-4 w-full md:w-auto">
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        transaction.type === "income"
+                          ? "bg-green-100 dark:bg-green-900"
+                          : transaction.type === "expense"
+                          ? "bg-red-100 dark:bg-red-900"
+                          : "bg-blue-100 dark:bg-blue-900"
+                      }`}
+                    >
+                      {transaction.type === "income"
+                        ? "💰"
+                        : transaction.type === "expense"
+                        ? "💸"
+                        : "🔄"}
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                        {transaction.description}
+                      </h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {transaction.category} •{" "}
+                        {new Date(transaction.date).toLocaleDateString()} {" "}
+                        <span className="ml-2 text-xs text-gray-400">
+                          {new Date(transaction.date).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right mt-2 md:mt-0">
+                    <div
+                      className={`font-semibold text-lg ${
+                        transaction.type === 'expense'
+                          ? 'text-red-500'
+                          : transaction.amount > 0
+                            ? 'text-finmate-secondary'
+                            : 'text-gray-900 dark:text-gray-100'
+                      }`}
+                    >
+                      {transaction.type === 'expense' ? '-' : ''}
+                      <FormatTaka amount={Math.abs(transaction.amount)} />
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {transaction.from_account?.name ||
+                        transaction.to_account?.name ||
+                        "Unknown account"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-gray-500 dark:text-gray-400">No transactions found</p>
+              <Button onClick={() => setIsAddTransactionModalOpen(true)} className="mt-4">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Your First Transaction
+              </Button>
+            </div>
+          )}
+        </GlassCard>
+
+        {/* MOBILE FILTER DRAWER (always mounted for transition) */}
+        {isMobileFilterOpen && (
+          <div
+            className="fixed inset-0 z-20 bg-black/40 transition-opacity duration-300 opacity-100"
+            onClick={() => setIsMobileFilterOpen(false)}
+          />
+        )}
+        <div
+          className={`fixed top-0 right-0 h-full w-9/12 max-w-xs bg-white dark:bg-gray-900 z-50 shadow-lg flex flex-col p-6 transition-transform duration-300 ease-in-out ${isMobileFilterOpen ? 'translate-x-0' : 'translate-x-full'} pointer-events-auto`}
+          style={{ willChange: 'transform' }}
+        >
+          <div className="flex items-center justify-between mb-4 pt-14">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Filters</h2>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsMobileFilterOpen(false)}
+              aria-label="Close Filters"
+            >
+              <span className="sr-only">Close</span>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </Button>
+          </div>
+          {/* Filter Elements as category/select buttons */}
+          <div className="flex flex-col gap-6 flex-1 overflow-y-auto">
+            {/* Category Filter */}
+            <div>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Category</label>
+              <div className="flex flex-wrap gap-2">
+                {["all", "income", "expense", "transfer"].map((cat) => (
+                  <button
+                    key={cat}
+                    className={`px-4 py-1.5 rounded-lg border text-sm font-medium transition-colors ${categoryFilter === cat ? "bg-finmate-primary text-white border-finmate-primary" : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"}`}
+                    onClick={() => setCategoryFilter(cat)}
+                    type="button"
+                  >
+                    {cat === "all" ? "All" : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Sort Filter */}
+            <div>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Sort</label>
+              <div className="flex gap-2">
+                <button
+                  className={`px-4 py-1.5 rounded-lg border text-sm font-medium transition-colors ${sortOrder === "recent" ? "bg-finmate-primary text-white border-finmate-primary" : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"}`}
+                  onClick={() => setSortOrder("recent")}
+                  type="button"
+                >
+                  Recent First
+                </button>
+                <button
+                  className={`px-4 py-1.5 rounded-lg border text-sm font-medium transition-colors ${sortOrder === "old" ? "bg-finmate-primary text-white border-finmate-primary" : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"}`}
+                  onClick={() => setSortOrder("old")}
+                  type="button"
+                >
+                  Old First
+                </button>
+              </div>
+            </div>
+            {/* Date Range Filter (From/To fields) */}
+            <div>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Select period</label>
+              <div>
+                <div className="flex flex-col gap-1 items-start ml-2">
+                  <label className="block text-xs font-medium dark:text-gray-400">From</label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="px-3 py-1.5 rounded-md border text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-finmate-primary/60 focus:border-finmate-primary/60"
+                  />
+                </div>
+                <span className="text-gray-400 ml-2">---</span>
+                <div className="flex flex-col gap-1 items-start ml-2">
+                  <label className="block text-xs font-medium dark:text-gray-400">To</label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="px-3 py-1.5 rounded-md border text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-finmate-primary/60 focus:border-finmate-primary/60"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Apply Button */}
+          <Button
+            className="mt-6 w-full bg-finmate-primary text-white hover:bg-finmate-secondary text-base py-2 rounded-lg"
+            onClick={() => setIsMobileFilterOpen(false)}
+          >
+            Apply
+          </Button>
+        </div>
 
         <AddTransactionModal
           isOpen={isAddTransactionModalOpen}

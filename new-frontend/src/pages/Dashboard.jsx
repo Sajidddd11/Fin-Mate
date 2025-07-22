@@ -282,7 +282,7 @@ const Dashboard = () => {
             </Button>
           </div>
 
-          <GlassCard variant="premium">
+          <GlassCard variant="premium" className="hover:scale-[1.00]">
             {isLoading ? (
               <div className="space-y-4">
                 {Array(5)
@@ -317,12 +317,14 @@ const Dashboard = () => {
                     <div
                       className={cn(
                         "text-lg font-semibold",
-                        transaction.type === "income"
-                          ? "text-finmate-secondary"
-                          : "text-red-500",
+                        transaction.type === 'expense'
+                          ? 'text-red-500'
+                          : transaction.amount > 0
+                            ? 'text-finmate-secondary'
+                            : 'text-gray-900 dark:text-gray-100'
                       )}
                     >
-                      {transaction.type === "income" ? "+" : "-"}
+                      {transaction.type === 'expense' ? '-' : ''}
                       <FormatTaka amount={Math.abs(transaction.amount)} />
                     </div>
                   </div>

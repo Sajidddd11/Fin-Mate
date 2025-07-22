@@ -42,7 +42,7 @@ const GlassCard = React.forwardRef(
         className={cn(
           glassCardVariants({ variant, size }),
           !blur && "backdrop-blur-none",
-          "hover:shadow-card-hover hover:scale-[1.02] w-full",
+          "hover:shadow-card-hover hover:scale-[1.01] w-full",
           className,
         )}
         {...props}
