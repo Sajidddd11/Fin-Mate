@@ -3,6 +3,43 @@ const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
 
+// Define official categories list - must match the frontend categories
+const officialCategories = [
+  // Income categories
+  'salary', 'freelance', 'investment', 'gift', 'other_income',
+  
+  // Expense categories
+  'food', 'shopping', 'housing', 'transportation', 'utilities', 
+  'entertainment', 'healthcare', 'education', 'personal', 'other_expense',
+  
+  // Special category for "all" (used in frontend filters)
+  'all'
+];
+
+// Function to map categories
+function mapCategory(category) {
+  if (!category) return 'Uncategorized';
+  
+  // Check if the category is in our official list (case-insensitive)
+  const normalizedCategory = category.toLowerCase().trim();
+  
+  // Special handling for "food & dining" which might be entered as just "food"
+  if (normalizedCategory === 'food & dining' || normalizedCategory === 'food') {
+    return 'food';
+  }
+  
+  const matchedCategory = officialCategories.find(
+    cat => cat.toLowerCase() === normalizedCategory
+  );
+  
+  if (matchedCategory) {
+    // Return the properly cased version from our official list
+    return matchedCategory;
+  }
+  
+  return 'Other';
+}
+
 /**
  * @swagger
  * /analytics/spending-breakdown:
@@ -98,14 +135,15 @@ router.get('/spending-breakdown', auth, async (req, res) => {
     let totalSpent = 0;
     
     data.forEach(transaction => {
-      const category = transaction.category || 'Uncategorized';
+      const rawCategory = transaction.category || 'Uncategorized';
+      const mappedCategory = mapCategory(rawCategory);
       const amount = parseFloat(transaction.amount || 0);
       
-      if (!categoryMap[category]) {
-        categoryMap[category] = 0;
+      if (!categoryMap[mappedCategory]) {
+        categoryMap[mappedCategory] = 0;
       }
       
-      categoryMap[category] += amount;
+      categoryMap[mappedCategory] += amount;
       totalSpent += amount;
     });
     
@@ -431,7 +469,8 @@ router.get('/trends', auth, async (req, res) => {
     data.forEach(transaction => {
       const date = new Date(transaction.date);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      const category = transaction.category || 'Uncategorized';
+      const rawCategory = transaction.category || 'Uncategorized';
+      const mappedCategory = mapCategory(rawCategory);
       const amount = parseFloat(transaction.amount || 0);
       
       if (!monthMap[monthKey]) {
@@ -442,11 +481,11 @@ router.get('/trends', auth, async (req, res) => {
         };
       }
       
-      if (!monthMap[monthKey].categories[category]) {
-        monthMap[monthKey].categories[category] = 0;
+      if (!monthMap[monthKey].categories[mappedCategory]) {
+        monthMap[monthKey].categories[mappedCategory] = 0;
       }
       
-      monthMap[monthKey].categories[category] += amount;
+      monthMap[monthKey].categories[mappedCategory] += amount;
       monthMap[monthKey].total += amount;
     });
     
@@ -470,6 +509,7 @@ router.get('/trends', auth, async (req, res) => {
     }
     
     // Find top categories across all months
+    // Note: Categories are already mapped to official categories or "Other" at this point
     const categoryTotals = {};
     months.forEach(month => {
       Object.entries(month.categories).forEach(([category, amount]) => {

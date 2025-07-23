@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScanReceiptButton } from "@/components/transactions/ScanReceiptButton";
 
 // Common transaction categories
+// Note: Categories not in this list will be grouped under "Other" in analytics reports
 const categories = [
   // Income categories
   { type: 'income', value: 'salary', label: 'Salary' },

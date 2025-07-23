@@ -661,7 +661,10 @@ router.post('/process/:apiKey', async (req, res) => {
     } else if (transactionData.type === 'expense') {
       transactionData.from_account_id = account.id;
     }
-    
+
+    // Ensure user_id is set from the account
+    transactionData.user_id = account.user_id;
+
     // Insert transaction
     const { data: transaction, error: transactionError } = await supabase
       .from('transactions')

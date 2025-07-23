@@ -129,7 +129,18 @@ const Analytics = () => {
               
               {spendingBreakdown?.categories?.length > 0 ? (
                 <div className="space-y-3">
-                  {spendingBreakdown.categories.slice(0, 7).map((category, index) => (
+                  {spendingBreakdown.categories
+                    .sort((a, b) => {
+                      // Special handling to ensure "Other" and "Uncategorized" appear at the end
+                      if (a.category === "Other") return 1;
+                      if (b.category === "Other") return -1;
+                      if (a.category === "Uncategorized") return 1;
+                      if (b.category === "Uncategorized") return -1;
+                      // Otherwise sort by amount (highest first)
+                      return b.amount - a.amount;
+                    })
+                    .slice(0, 7)
+                    .map((category, index) => (
                     <div key={category.category} className="space-y-1">
                       <div className="flex justify-between text-sm">
                         <span className="dark:text-gray-200">{category.category}</span>
