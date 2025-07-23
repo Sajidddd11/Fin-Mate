@@ -14,10 +14,10 @@ export const OverviewCard = ({
   return (
     <GlassCard
       className={cn(
-        "hover:shadow-premium transition-all duration-300",
+        "shadow-md hover:shadow-premium transition-all duration-300 border border-blue-200 dark:border-blue-400 bg-opacity-15",
         className,
       )}
-      variant="premium"
+      
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">

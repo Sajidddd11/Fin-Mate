@@ -21,7 +21,7 @@ export const ResponsiveLayout = ({
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-blue-50 to-blue-200 dark:bg-gradient-to-tl dark:from-blue-950 dark:via-gray-900 dark:to-gray-900">
       <Navbar 
         isMobileDrawerOpen={isMobileDrawerOpen}
         setIsMobileDrawerOpen={setIsMobileDrawerOpen}
@@ -35,7 +35,7 @@ export const ResponsiveLayout = ({
         <main
           className={cn(
             "flex-1 transition-all duration-300 w-full",
-            "pb-24 md:pb-6", // Increased bottom padding for mobile nav
+            "pb-24 md:pb-6 ", // Increased bottom padding for mobile nav
             showSidebar ? "md:ml-64" : "md:ml-0",
             className,
           )}
