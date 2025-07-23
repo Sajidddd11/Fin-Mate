@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Card } from "@/components/ui/card";
 
 const Houses = () => {
   const navigate = useNavigate();
@@ -125,7 +126,7 @@ const Houses = () => {
   };
 
   return (
-    <ResponsiveLayout>
+    <ResponsiveLayout >
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -162,7 +163,7 @@ const Houses = () => {
         </div>
 
         {/* Search Bar */}
-        <GlassCard variant="premium">
+        <GlassCard variant="premium" className="shadow-none hover:shadow-none hover:scale-[1.00] border border-gray-400 dark:border-gray-800 hover:border-blue-300 dark:hover:border-sky-800 transition-all">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -183,7 +184,7 @@ const Houses = () => {
               <RefreshCw className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </GlassCard>
           ) : filteredHouses.length === 0 ? (
-            <GlassCard className="col-span-full p-12 text-center">
+            <GlassCard className="col-span-full p-12 ">
               <Home className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
               <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-100 mb-2">
                 No Houses Found
@@ -201,9 +202,9 @@ const Houses = () => {
             </GlassCard>
           ) : (
             filteredHouses.map((house) => (
-              <GlassCard
+              <Card
                 key={house.id}
-                className="hover:shadow-lg transition-shadow max-w-full cursor-pointer"
+                className="p-5 space-y-4 dark:from-gray-900/80 dark:to-gray-800/80 border border-gray-100 dark:border-gray-700 hover:shadow-md dark:shadow-blue-900 shadow-none hover:scale-[1.00] max-w-full cursor-pointer bg-white/60 dark:bg-gray-900/10 backdrop-blur-md"
                 onClick={() => handleViewHouse(house.id)}
               >
                 <div className="flex justify-between items-start">
@@ -288,7 +289,7 @@ const Houses = () => {
                     <ArrowRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
-              </GlassCard>
+              </Card>
             ))
           )}
         </div>

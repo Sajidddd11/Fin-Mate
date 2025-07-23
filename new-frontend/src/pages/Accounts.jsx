@@ -350,7 +350,10 @@ const Accounts = () => {
         </div>
 
         {/* Search and Filter Bar */}
-        <GlassCard variant="premium">
+        <GlassCard
+          variant="premium"
+          className="shadow-none hover:shadow-none hover:scale-[1.00] border border-gray-400 dark:border-gray-800 hover:border-blue-300 dark:hover:border-sky-800 transition-all"
+        >
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -381,9 +384,10 @@ const Accounts = () => {
         </GlassCard>
 
         {/* Accounts Table/Cards */}
-        <GlassCard variant="premium">
+        <GlassCard variant="premium" className="shadow-none hover:shadow-none hover:scale-[1.00] border border-gray-400 dark:border-gray-800 hover:border-blue-300 dark:hover:border-sky-800 transition-all"
+        >
           {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto ">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800">
@@ -428,7 +432,7 @@ const Accounts = () => {
                   return (
                     <tr
                       key={account.id}
-                      className="border-b border-gray-50 dark:border-gray-800 hover:bg-gray-25 dark:hover:bg-gray-800/50 transition-colors"
+                      className="border-b border-gray-50 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
                     >
                       <td className="p-4">
                         <div className="flex items-center space-x-3">
@@ -468,7 +472,22 @@ const Accounts = () => {
                               : "text-red-500 dark:text-red-400",
                           )}
                         >
-                          <FormatTaka amount={account.balance} />
+                          {account.balance < 0 && (
+                            <span className="inline-block align-middle mr-1" title="Negative Balance">
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="h-4 w-4 text-red-500 dark:text-red-400"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth={2}
+                                style={{ display: "inline", verticalAlign: "middle" }}
+                              >
+                                <line x1="6" y1="12" x2="18" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                              </svg>
+                            </span>
+                          )}
+                          <FormatTaka amount={Math.abs(account.balance)} />
                         </span>
                       </td>
                       <td className="p-4 text-center">

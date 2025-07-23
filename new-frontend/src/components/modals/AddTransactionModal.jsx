@@ -25,7 +25,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScanReceiptButton } from "@/components/transactions/ScanReceiptButton";
 
 // Common transaction categories
-// Note: Categories not in this list will be grouped under "Other" in analytics reports
 const categories = [
   // Income categories
   { type: 'income', value: 'salary', label: 'Salary' },
@@ -63,6 +62,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
     from_account_id: "",
     to_account_id: "",
     date: new Date().toISOString().split("T")[0],
+    time: new Date().toTimeString().slice(0,5), // HH:MM
     notes: "",
   });
   
@@ -124,6 +124,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       date: formData.date,
       from_account_id: formData.from_account_id || null,
       to_account_id: formData.to_account_id || null,
+      created_at: new Date(`${formData.date}T${formData.time}:00`).toISOString(),
     };
 
     createTransaction(transactionData);
@@ -142,6 +143,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       from_account_id: "",
       to_account_id: "",
       date: new Date().toISOString().split("T")[0],
+      time: new Date().toTimeString().slice(0,5),
       notes: "",
     });
     setCapturedImage(null);
@@ -235,6 +237,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
             from_account_id: data.transaction.from_account_id || '',
             to_account_id: data.transaction.to_account_id || '',
             date: data.transaction.date || new Date().toISOString().split('T')[0],
+            time: data.transaction.time || new Date().toTimeString().slice(0,5),
             notes: '',
           });
           
@@ -316,12 +319,20 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
 
               <div className="space-y-2">
                 <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => handleChange("date", e.target.value)}
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="date"
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => handleChange("date", e.target.value)}
+                  />
+                  <Input
+                    id="time"
+                    type="time"
+                    value={formData.time}
+                    onChange={(e) => handleChange("time", e.target.value)}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -345,46 +356,25 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     </Select>
                   </div>
                 )}
-                
-                {(formData.type === "income" || formData.type === "transfer") && (
-                  <div className="space-y-2">
-                    <Label htmlFor="toAccount">To Account {formData.type === "income" ? "*" : ""}</Label>
-                    <Select
-                      value={formData.to_account_id}
-                      onValueChange={(value) => handleChange("to_account_id", value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select account" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {accounts && accounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.name} ({account.type})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) => handleChange("category", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredCategories.map((category) => (
-                      <SelectItem key={category.value} value={category.value}>
-                        {category.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {/* Move Category into the same row as From Account */}
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category</Label>
+                  <Select
+                    value={formData.category}
+                    onValueChange={(value) => handleChange("category", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredCategories.map((category) => (
+                        <SelectItem key={category.value} value={category.value}>
+                          {category.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div className="space-y-2">
