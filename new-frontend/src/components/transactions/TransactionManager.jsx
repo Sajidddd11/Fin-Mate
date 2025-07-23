@@ -8,6 +8,8 @@ import {
   Loader2,
   RefreshCw,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -126,11 +128,22 @@ export const TransactionManager = () => {
     })
     .sort((a, b) => {
       if (sortOrder === "recent") {
-        return new Date(b.date) - new Date(a.date);
+        // Sort by date and time, most recent first
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
       } else {
-        return new Date(a.date) - new Date(b.date);
+        // Oldest first
+        return new Date(a.date).getTime() - new Date(b.date).getTime();
       }
     });
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const transactionsPerPage = 10;
+  const totalPages = Math.ceil(filteredTransactions.length / transactionsPerPage);
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * transactionsPerPage,
+    currentPage * transactionsPerPage
+  );
 
   const handleImport = () => {
     // Create a file input element
@@ -149,6 +162,34 @@ export const TransactionManager = () => {
     };
     input.click();
   };
+
+  // Helper to get DatePicker input text color based on Tailwind dark mode
+  function getDatePickerTextColor() {
+    if (typeof document !== 'undefined' && document.body.classList.contains('dark')) {
+      return '#111111';
+    }
+    return '#111827';
+  }
+
+  // Helper to get DatePicker input sx based on dark mode
+  function getDatePickerInputSx() {
+    const isDark = typeof document !== 'undefined' && document.body.classList.contains('dark');
+    return {
+      color: isDark ? '#f3f4f6' : '#111827',
+      backgroundColor: isDark ? '#1f2937' : '#fff',
+      fontSize: '0.8rem',
+      borderRadius: '0.375rem',
+      height: 32,
+      '& .MuiInputBase-input': {
+        color: isDark ? '#f3f4f6' : '#111827',
+        backgroundColor: isDark ? '#1f2937' : '#fff',
+      },
+      '& .MuiSvgIcon-root': {
+        color: isDark ? '#e5e7eb' : '#6b7280',
+        fontSize: 18,
+      },
+    };
+  }
 
   // Global style for MUI DatePicker popup dark/light mode
   const pickerGlobalStyles = `
@@ -176,12 +217,12 @@ export const TransactionManager = () => {
     }
     body:not(.dark) .MuiPickersPopper-root .MuiPaper-root {
       background: #fff !important;
-      color: #222 !important;
+      color: #111 !important;
       border-radius: 0.5rem;
       border: 1px solid #e5e7eb;
     }
     body:not(.dark) .MuiPickersDay-root {
-      color: #222 !important;
+      color: #111 !important;
     }
     body:not(.dark) .MuiPickersDay-root.Mui-selected {
       background: #6366f1 !important;
@@ -191,16 +232,29 @@ export const TransactionManager = () => {
       color: #bdbdbd !important;
     }
     body:not(.dark) .MuiPickersCalendarHeader-label {
-      color: #222 !important;
+      color: #111 !important;
     }
     body:not(.dark) .MuiPickersArrowSwitcher-root button {
-      color: #222 !important;
+      color: #111 !important;
+    }
+    body:not(.dark) .MuiInputBase-root, body:not(.dark) .MuiInputBase-input {
+      background: #fff !important;
+      color: #111 !important;
+    }
+    body:not(.dark) .MuiOutlinedInput-notchedOutline {
+      border-color: #e5e7eb !important;
     }
   `;
 
   return (
     <>
       <style>{pickerGlobalStyles}</style>
+      {/* Custom style to force DatePicker input text white in dark mode */}
+      <style>{`
+        body.dark .MuiInputBase-input {
+          color: #fff !important;
+        }
+      `}</style>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -286,7 +340,7 @@ export const TransactionManager = () => {
                 <label className="text-sm mr-2 dark:text-gray-400">
                   Search :
                 </label>
-                <div className="relative w-[220px] min-w-0 h-8">
+                <div className="relative w-[320px] min-w-0 h-8">
                   <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
                   <Input
                     placeholder="Search..."
@@ -416,16 +470,18 @@ export const TransactionManager = () => {
                             textField: {
                               size: "small",
                               className:
-                                "w-full h-8 text-xs rounded-md dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700",
+                                "w-full h-8 text-xs rounded-md border border-gray-300 dark:border-gray-700 bg-white text-gray-400 dark:bg-gray-800",
+                              inputProps: {
+                                style: { color: getDatePickerTextColor() },
+                              },
                               InputProps: {
                                 sx: {
-                                  color: "white",
-                                  fontSize: "0.8rem",
-                                  borderRadius: "0.375rem",
+                                  fontSize: '0.8rem',
+                                  borderRadius: '0.375rem',
                                   height: 32,
-                                  "& .MuiSvgIcon-root": {
-                                    color: "#e5e7eb",
+                                  '& .MuiSvgIcon-root': {
                                     fontSize: 18,
+                                    color: '#6b7280',
                                   },
                                 },
                               },
@@ -451,16 +507,18 @@ export const TransactionManager = () => {
                             textField: {
                               size: "small",
                               className:
-                                "w-full h-8 text-xs rounded-md dark:bg-gray-800 dark:text-gray-100 dark:border-gray-700",
+                                "w-full h-8 text-xs rounded-md border border-gray-300 dark:border-gray-700 bg-white text-gray-900 dark:bg-gray-800",
+                              inputProps: {
+                                style: { color: getDatePickerTextColor() },
+                              },
                               InputProps: {
                                 sx: {
-                                  color: "white",
-                                  fontSize: "0.8rem",
-                                  borderRadius: "0.375rem",
+                                  fontSize: '0.8rem',
+                                  borderRadius: '0.375rem',
                                   height: 32,
-                                  "& .MuiSvgIcon-root": {
-                                    color: "#e5e7eb",
+                                  '& .MuiSvgIcon-root': {
                                     fontSize: 18,
+                                    color: '#6b7280',
                                   },
                                 },
                               },
@@ -505,66 +563,110 @@ export const TransactionManager = () => {
               <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </div>
           ) : filteredTransactions.length > 0 ? (
-            <div className="space-y-4">
-              {filteredTransactions.map((transaction) => (
-                <div
-                  key={transaction.id}
-                  className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                >
-                  <div className="flex items-center space-x-4 w-full md:w-auto">
+            <>
+              <div className="space-y-4">
+                {paginatedTransactions.map((transaction) => {
+                  console.log('Transaction:', transaction);
+                  return (
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        transaction.type === "income"
-                          ? "bg-green-100 dark:bg-green-900"
-                          : transaction.type === "expense"
-                          ? "bg-red-100 dark:bg-red-900"
-                          : "bg-blue-100 dark:bg-blue-900"
-                      }`}
+                      key={transaction.id}
+                      className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
-                      {transaction.type === "income"
-                        ? "💰"
-                        : transaction.type === "expense"
-                        ? "💸"
-                        : "🔄"}
+                      <div className="flex items-center space-x-4 w-full md:w-auto">
+                        <div
+                          className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                            transaction.type === "income"
+                              ? "bg-green-100 dark:bg-green-900"
+                              : transaction.type === "expense"
+                              ? "bg-red-100 dark:bg-red-900"
+                              : "bg-blue-100 dark:bg-blue-900"
+                          }`}
+                        >
+                          {transaction.type === "income"
+                            ? "💰"
+                            : transaction.type === "expense"
+                            ? "💸"
+                            : "🔄"}
+                        </div>
+                        <div>
+                          <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                            {transaction.description}
+                          </h3>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {transaction.category} •{" "}
+                            {new Date(transaction.date).toLocaleDateString()} {" "}
+                            <span className="ml-2 text-xs text-gray-400">
+                              {transaction.created_at ? new Date(transaction.created_at).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                second: "2-digit",
+                                hour12: false,
+                              }) : ''}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right mt-2 md:mt-0">
+                        <div
+                          className={`font-semibold text-lg ${
+                            transaction.type === 'expense'
+                              ? 'text-red-500'
+                              : transaction.amount > 0
+                                ? 'text-finmate-secondary'
+                                : 'text-gray-900 dark:text-gray-100'
+                          }`}
+                        >
+                          {transaction.type === 'expense' ? '-' : ''}
+                          <FormatTaka amount={Math.abs(transaction.amount)} />
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {transaction.from_account?.name ||
+                            transaction.to_account?.name ||
+                            "Unknown account"}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-medium text-gray-900 dark:text-gray-100">
-                        {transaction.description}
-                      </h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {transaction.category} •{" "}
-                        {new Date(transaction.date).toLocaleDateString()} {" "}
-                        <span className="ml-2 text-xs text-gray-400">
-                          {new Date(transaction.date).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right mt-2 md:mt-0">
-                    <div
-                      className={`font-semibold text-lg ${
-                        transaction.type === 'expense'
-                          ? 'text-red-500'
-                          : transaction.amount > 0
-                            ? 'text-finmate-secondary'
-                            : 'text-gray-900 dark:text-gray-100'
-                      }`}
+                  );
+                })}
+              </div>
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    aria-label="Previous Page"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <Button
+                      key={page}
+                      size="icon"
+                      variant={page === currentPage ? "default" : "outline"}
+                      className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""}`}
+                      onClick={() => setCurrentPage(page)}
+                      aria-label={`Page ${page}`}
                     >
-                      {transaction.type === 'expense' ? '-' : ''}
-                      <FormatTaka amount={Math.abs(transaction.amount)} />
-                    </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {transaction.from_account?.name ||
-                        transaction.to_account?.name ||
-                        "Unknown account"}
-                    </div>
-                  </div>
+                      {page}
+                    </Button>
+                  ))}
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    aria-label="Next Page"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           ) : (
             <div className="text-center py-8">
               <p className="text-gray-500 dark:text-gray-400">No transactions found</p>
