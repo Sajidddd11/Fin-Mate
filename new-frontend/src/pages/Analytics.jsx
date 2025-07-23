@@ -129,7 +129,7 @@ const Analytics = () => {
               
               {spendingBreakdown?.categories?.length > 0 ? (
                 <div className="space-y-3">
-                  {spendingBreakdown.categories
+                   {spendingBreakdown.categories
                     .sort((a, b) => {
                       // Special handling to ensure "Other" and "Uncategorized" appear at the end
                       if (a.category === "Other") return 1;
