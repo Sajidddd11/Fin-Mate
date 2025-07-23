@@ -175,7 +175,31 @@ const Landing = () => {
           </div>
           {/* Right: Phone mockup */}
           <div className="w-full md:w-1/2 flex items-center justify-center mb-10 md:mb-0">
-            <div className="relative w-[320px] h-[640px] bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border-4 border-gray-200 dark:border-gray-800 flex flex-col items-center justify-end overflow-hidden">
+            <div
+              className={`
+                relative w-[320px] h-[640px] bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border-4 border-gray-200 dark:border-gray-800
+                flex flex-col items-center justify-end overflow-hidden
+                transition-all duration-400
+                hover:shadow-lg hover:scale-100
+                hover:rotate-0
+                group
+                will-change-transform
+                cursor-pointer
+                hover:z-20
+              `}
+              style={{
+                transform: "perspective(1200px) rotateY(-18deg) rotateX(8deg) scale(1.04)",
+                transition: "transform 0.5s cubic-bezier(.4,2,.3,1), box-shadow 0.5s",
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.transform = "perspective(1200px) rotateY(0deg) rotateX(0deg) scale(1)";
+                e.currentTarget.style.boxShadow = "0 8px 32px 0 rgba(31, 38, 135, 0.25)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.transform = "perspective(1200px) rotateY(-18deg) rotateX(8deg) scale(1.04)";
+                e.currentTarget.style.boxShadow = "";
+              }}
+            >
               {/* Status Bar */}
               <div className="absolute top-0 left-0 w-full flex items-center justify-between px-4 h-7 z-20">
                 <span className="text-xs font-semibold text-gray-900 dark:text-white">9:41</span>
