@@ -21,7 +21,7 @@ export const ResponsiveLayout = ({
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-blue-50 to-blue-200 dark:bg-gradient-to-tl dark:from-blue-950 dark:via-gray-900 dark:to-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-white via-white to-blue-100 dark:bg-gradient-to-tl dark:from-blue-950 dark:via-gray-900 dark:to-gray-900">
       <Navbar 
         isMobileDrawerOpen={isMobileDrawerOpen}
         setIsMobileDrawerOpen={setIsMobileDrawerOpen}

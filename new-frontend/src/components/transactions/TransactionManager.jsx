@@ -139,10 +139,12 @@ export const TransactionManager = () => {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const transactionsPerPage = 10;
-  const totalPages = Math.ceil(filteredTransactions.length / transactionsPerPage);
+  const totalPages = Math.ceil(
+    filteredTransactions.length / transactionsPerPage,
+  );
   const paginatedTransactions = filteredTransactions.slice(
     (currentPage - 1) * transactionsPerPage,
-    currentPage * transactionsPerPage
+    currentPage * transactionsPerPage,
   );
 
   const handleImport = () => {
@@ -165,27 +167,32 @@ export const TransactionManager = () => {
 
   // Helper to get DatePicker input text color based on Tailwind dark mode
   function getDatePickerTextColor() {
-    if (typeof document !== 'undefined' && document.body.classList.contains('dark')) {
-      return '#111111';
+    if (
+      typeof document !== "undefined" &&
+      document.body.classList.contains("dark")
+    ) {
+      return "#111111";
     }
-    return '#111827';
+    return "#111827";
   }
 
   // Helper to get DatePicker input sx based on dark mode
   function getDatePickerInputSx() {
-    const isDark = typeof document !== 'undefined' && document.body.classList.contains('dark');
+    const isDark =
+      typeof document !== "undefined" &&
+      document.body.classList.contains("dark");
     return {
-      color: isDark ? '#f3f4f6' : '#111827',
-      backgroundColor: isDark ? '#1f2937' : '#fff',
-      fontSize: '0.8rem',
-      borderRadius: '0.375rem',
+      color: isDark ? "#f3f4f6" : "#111827",
+      backgroundColor: isDark ? "#1f2937" : "#fff",
+      fontSize: "0.8rem",
+      borderRadius: "0.375rem",
       height: 32,
-      '& .MuiInputBase-input': {
-        color: isDark ? '#f3f4f6' : '#111827',
-        backgroundColor: isDark ? '#1f2937' : '#fff',
+      "& .MuiInputBase-input": {
+        color: isDark ? "#f3f4f6" : "#111827",
+        backgroundColor: isDark ? "#1f2937" : "#fff",
       },
-      '& .MuiSvgIcon-root': {
-        color: isDark ? '#e5e7eb' : '#6b7280',
+      "& .MuiSvgIcon-root": {
+        color: isDark ? "#e5e7eb" : "#6b7280",
         fontSize: 18,
       },
     };
@@ -476,12 +483,12 @@ export const TransactionManager = () => {
                               },
                               InputProps: {
                                 sx: {
-                                  fontSize: '0.8rem',
-                                  borderRadius: '0.375rem',
+                                  fontSize: "0.8rem",
+                                  borderRadius: "0.375rem",
                                   height: 32,
-                                  '& .MuiSvgIcon-root': {
+                                  "& .MuiSvgIcon-root": {
                                     fontSize: 18,
-                                    color: '#6b7280',
+                                    color: "#6b7280",
                                   },
                                 },
                               },
@@ -513,12 +520,12 @@ export const TransactionManager = () => {
                               },
                               InputProps: {
                                 sx: {
-                                  fontSize: '0.8rem',
-                                  borderRadius: '0.375rem',
+                                  fontSize: "0.8rem",
+                                  borderRadius: "0.375rem",
                                   height: 32,
-                                  '& .MuiSvgIcon-root': {
+                                  "& .MuiSvgIcon-root": {
                                     fontSize: 18,
-                                    color: '#6b7280',
+                                    color: "#6b7280",
                                   },
                                 },
                               },
@@ -566,63 +573,78 @@ export const TransactionManager = () => {
             <>
               <div className="space-y-4">
                 {paginatedTransactions.map((transaction) => {
-                  console.log('Transaction:', transaction);
+                  console.log("Transaction:", transaction);
                   return (
                     <div
                       key={transaction.id}
-                      className="flex flex-col md:flex-row md:items-center md:justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      className="flex flex-col p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
-                      <div className="flex items-center space-x-4 w-full md:w-auto">
+                      <div className="flex items-center w-full">
+                        {/* Icon */}
                         <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                          className={`w-10 h-10 rounded-full flex items-center justify-center mr-4 ${
                             transaction.type === "income"
                               ? "bg-green-100 dark:bg-green-900"
                               : transaction.type === "expense"
-                              ? "bg-red-100 dark:bg-red-900"
-                              : "bg-blue-100 dark:bg-blue-900"
+                                ? "bg-red-100 dark:bg-red-900"
+                                : "bg-blue-100 dark:bg-blue-900"
                           }`}
                         >
                           {transaction.type === "income"
                             ? "💰"
                             : transaction.type === "expense"
-                            ? "💸"
-                            : "🔄"}
+                              ? "💸"
+                              : "🔄"}
                         </div>
-                        <div>
-                          <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                        {/* Details */}
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
                             {transaction.description}
                           </h3>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {transaction.category} •{" "}
-                            {new Date(transaction.date).toLocaleDateString()} {" "}
-                            <span className="ml-2 text-xs text-gray-400">
-                              {transaction.created_at ? new Date(transaction.created_at).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                second: "2-digit",
-                                hour12: false,
-                              }) : ''}
-                            </span>
-                          </p>
+                          <div className="flex flex-col items-start md:flex-row md:items-center md:gap-2">
+                            <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                              {transaction.category}
+                            </div>
+                            <span className="text-gray-500 dark:text-gray-100 hidden md:block"> • </span>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                              {new Date(transaction.date).toLocaleDateString()}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-right mt-2 md:mt-0">
-                        <div
-                          className={`font-semibold text-lg ${
-                            transaction.type === 'expense'
-                              ? 'text-red-500'
-                              : transaction.amount > 0
-                                ? 'text-finmate-secondary'
-                                : 'text-gray-900 dark:text-gray-100'
-                          }`}
-                        >
-                          {transaction.type === 'expense' ? '-' : ''}
-                          <FormatTaka amount={Math.abs(transaction.amount)} />
-                        </div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {transaction.from_account?.name ||
-                            transaction.to_account?.name ||
-                            "Unknown account"}
+                        {/* Amount */}
+                        <div className="ml-4 text-right flex-shrink-0">
+                          <div
+                            className={`font-semibold text-lg ${
+                              transaction.type === "expense"
+                                ? "text-red-500"
+                                : transaction.amount > 0
+                                  ? "text-finmate-secondary"
+                                  : "text-gray-900 dark:text-gray-100"
+                            }`}
+                          >
+                            {transaction.type === "expense" ? "-" : ""}
+                            <FormatTaka amount={Math.abs(transaction.amount)} />
+                          </div>
+                          {/* Account and time info below, always under the amount/details row */}
+                          <div className="flex flex-col items-end text-right mt-1">
+                            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                              {transaction.from_account?.name ||
+                                transaction.to_account?.name ||
+                                "Unknown account"}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-0.5">
+                              {transaction.created_at
+                                ? new Date(
+                                    transaction.created_at,
+                                  ).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    second: "2-digit",
+                                    hour12: false,
+                                  })
+                                : ""}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -642,24 +664,28 @@ export const TransactionManager = () => {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <Button
-                      key={page}
-                      size="icon"
-                      variant={page === currentPage ? "default" : "outline"}
-                      className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""}`}
-                      onClick={() => setCurrentPage(page)}
-                      aria-label={`Page ${page}`}
-                    >
-                      {page}
-                    </Button>
-                  ))}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (page) => (
+                      <Button
+                        key={page}
+                        size="icon"
+                        variant={page === currentPage ? "default" : "outline"}
+                        className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""}`}
+                        onClick={() => setCurrentPage(page)}
+                        aria-label={`Page ${page}`}
+                      >
+                        {page}
+                      </Button>
+                    ),
+                  )}
                   <Button
                     size="icon"
                     variant="outline"
                     className="h-8 w-8"
                     disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
                     aria-label="Next Page"
                   >
                     <ChevronRight className="h-4 w-4" />
@@ -669,8 +695,13 @@ export const TransactionManager = () => {
             </>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500 dark:text-gray-400">No transactions found</p>
-              <Button onClick={() => setIsAddTransactionModalOpen(true)} className="mt-4">
+              <p className="text-gray-500 dark:text-gray-400">
+                No transactions found
+              </p>
+              <Button
+                onClick={() => setIsAddTransactionModalOpen(true)}
+                className="mt-4"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Add Your First Transaction
               </Button>
@@ -686,11 +717,13 @@ export const TransactionManager = () => {
           />
         )}
         <div
-          className={`fixed top-0 right-0 h-full w-9/12 max-w-xs bg-white dark:bg-gray-900 z-50 shadow-lg flex flex-col p-6 transition-transform duration-300 ease-in-out ${isMobileFilterOpen ? 'translate-x-0' : 'translate-x-full'} pointer-events-auto`}
-          style={{ willChange: 'transform' }}
+          className={`fixed top-0 right-0 h-full w-9/12 max-w-xs bg-white dark:bg-gray-900 z-50 shadow-lg flex flex-col p-6 transition-transform duration-300 ease-in-out ${isMobileFilterOpen ? "translate-x-0" : "translate-x-full"} pointer-events-auto`}
+          style={{ willChange: "transform" }}
         >
           <div className="flex items-center justify-between mb-4 pt-14">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Filters</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              Filters
+            </h2>
             <Button
               variant="ghost"
               size="icon"
@@ -718,7 +751,9 @@ export const TransactionManager = () => {
           <div className="flex flex-col gap-6 flex-1 overflow-y-auto">
             {/* Category Filter */}
             <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Category</label>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">
+                Category
+              </label>
               <div className="flex flex-wrap gap-2">
                 {["all", "income", "expense", "transfer"].map((cat) => (
                   <button
@@ -727,14 +762,18 @@ export const TransactionManager = () => {
                     onClick={() => setCategoryFilter(cat)}
                     type="button"
                   >
-                    {cat === "all" ? "All" : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                    {cat === "all"
+                      ? "All"
+                      : cat.charAt(0).toUpperCase() + cat.slice(1)}
                   </button>
                 ))}
               </div>
             </div>
             {/* Sort Filter */}
             <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Sort</label>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">
+                Sort
+              </label>
               <div className="flex gap-2">
                 <button
                   className={`px-4 py-1.5 rounded-lg border text-sm font-medium transition-colors ${sortOrder === "recent" ? "bg-finmate-primary text-white border-finmate-primary" : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700"}`}
@@ -754,10 +793,14 @@ export const TransactionManager = () => {
             </div>
             {/* Date Range Filter (From/To fields) */}
             <div>
-              <label className="block text-sm font-medium mb-2 dark:text-gray-400">Select period</label>
+              <label className="block text-sm font-medium mb-2 dark:text-gray-400">
+                Select period
+              </label>
               <div>
                 <div className="flex flex-col gap-1 items-start ml-2">
-                  <label className="block text-xs font-medium dark:text-gray-400">From</label>
+                  <label className="block text-xs font-medium dark:text-gray-400">
+                    From
+                  </label>
                   <input
                     type="date"
                     value={startDate}
@@ -767,7 +810,9 @@ export const TransactionManager = () => {
                 </div>
                 <span className="text-gray-400 ml-2">---</span>
                 <div className="flex flex-col gap-1 items-start ml-2">
-                  <label className="block text-xs font-medium dark:text-gray-400">To</label>
+                  <label className="block text-xs font-medium dark:text-gray-400">
+                    To
+                  </label>
                   <input
                     type="date"
                     value={endDate}
