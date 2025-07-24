@@ -155,7 +155,7 @@ const Landing = () => {
 
       {/* Hero Section */}
       <section className="pt-4 md:pt-8 pb-16 md:pb-32 px-4 md:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col-reverse md:flex-row items-center justify-between gap-10 md:gap-0">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-10 md:gap-0">
           {/* Left: Headline, subheadline, buttons */}
           <div className="w-full md:w-1/2 flex flex-col items-start justify-center text-left">
             <h1 className="text-4xl md:text-6xl font-extrabold text-gray-900 dark:text-gray-100 mb-6 leading-tight">
