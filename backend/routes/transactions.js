@@ -944,15 +944,18 @@ router.post('/scan', auth, async (req, res) => {
             role: "system",
             content: `You are a financial assistant that analyzes receipts and extracts transaction data. 
             Extract the following information from the receipt image:
-            - Type of transaction (expense, income, or transfer)
+            - Type of transaction (expense or income) (check very carefully every text of the image and decide its an income or expense)
             - Amount
-            - Date (in YYYY-MM-DD format, use today if not visible)
+            - Date (in YYYY-MM-DD format, use ${new Date().toISOString().split('T')[0]} if not visible)
             - Description (store/merchant name)
-            - Category (from these options: food, shopping, housing, transportation, utilities, entertainment, healthcare, education, personal, other_expense)
+            - Category for expense (must choose from these options: food, shopping, housing, transportation, utilities, entertainment, healthcare, education, personal, other_expense)
+            - Category for income (must choose from these options: salary, freelance, investment, gift, other_income)
+
             
             The user has the following accounts: ${JSON.stringify(accounts)}
             
             Select the most appropriate account for this transaction based on the receipt context and account types.
+            The date on the images may be also in dd/mm/yyyy or dd/mm/yy format. you should judge it correctly.. most of the cases the format will be dd/mm/yy or dd/mm/yyyy. but you have to output in YYYY-MM-DD format.
             
             Format your response as a valid JSON object with these fields:
             {
@@ -964,7 +967,7 @@ router.post('/scan', auth, async (req, res) => {
               "from_account_id": "string", // ID of the source account
               "to_account_id": "string" // ID of the destination account
             }
-            must ready the recipt wisely to judge its an income expense or transfer. receipt can have multiple language. specially focus on english and bangla. 
+            must ready the recipt wisely to judge its an income or expense. receipt can have multiple language. specially focus on english and bangla. 
             when from or to account id is blank, keep it "" dont write "null"
             IMPORTANT: Return ONLY the JSON object without any additional text, markdown formatting, or code blocks.`
           },

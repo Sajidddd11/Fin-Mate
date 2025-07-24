@@ -248,7 +248,7 @@ router.get('/ai-suggestions', auth, async (req, res) => {
     
     // Create the prompt for OpenAI
     const prompt = `
-You are a financial advisor helping a user to achive their savings goals based on their financial data.
+You are a financial advisor helping a user to achive their savings goals based on their financial data. Currency Should be in BDT.
 
 Today's date is ${new Date().toISOString().split('T')[0]}.
 

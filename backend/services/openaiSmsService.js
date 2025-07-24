@@ -238,7 +238,7 @@ Extract the following information and return it as a JSON object with ONLY these
 - original_currency: the currency of the transaction (e.g., "USD", "BDT", etc.)
 - amount_in_bdt: if the amount is in USD or any other foreign currency, convert it to BDT using the provided conversion rate. If already in BDT, use the same value as amount.
 - description: a brief description of the transaction (keep it short and simple)
-- category: MUST be one of these categories ONLY:
+- category: MUST be one of these categories ONLY. if you are not sure about the category, keep it "other_expense" or "other_income" but never go outside the list:
   * For income: "salary", "freelance", "investment", "gift", "other_income"
   * For expenses: "food", "shopping", "housing", "transportation", "utilities", "entertainment", "healthcare", "education", "personal", "other_expense"
 - date: IMPORTANT - Extract the transaction date from the SMS if available. If the SMS mentions a specific date for the transaction, use that date. Otherwise, use today's date provided above. Format must be YYYY-MM-DD.

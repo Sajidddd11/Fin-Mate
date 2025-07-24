@@ -101,6 +101,15 @@ export const TransactionManager = () => {
   // Use the useTransactions hook to fetch transactions
   const { transactions, isLoading, refetch } = useTransactions();
 
+  // Add a handler for the refresh button
+  const handleRefresh = () => {
+    refetch();
+    toast({
+      title: "Refreshing transactions",
+      description: "Your transaction list is being updated.",
+    });
+  };
+
   // Add at the top of the component
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("recent");
@@ -292,8 +301,13 @@ export const TransactionManager = () => {
               <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              <RefreshCw className="h-4 w-4 mr-2" />
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleRefresh}
+              disabled={isLoading}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
             <Button

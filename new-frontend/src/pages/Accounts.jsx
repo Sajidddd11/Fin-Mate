@@ -244,10 +244,11 @@ const Accounts = () => {
   };
 
   const handleCopyApiKey = (apiKey) => {
-    navigator.clipboard.writeText(apiKey);
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+    navigator.clipboard.writeText(`${apiBaseUrl}/bank-sync/process/${apiKey}`);
     toast({
-      title: "API Key Copied! 🔑",
-      description: "The API key has been copied to your clipboard.",
+      title: "API Endpoint Copied! 🔑",
+      description: "The complete API endpoint has been copied to your clipboard.",
     });
   };
 
@@ -521,20 +522,6 @@ const Accounts = () => {
                           >
                             <Trash2 className="h-4 w-4 text-red-500" />
                           </Button>
-                          {account.isBankAccount && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="mt-2"
-                              onClick={() => {
-                                setSelectedAccount(account);
-                                setIsBankSyncModalOpen(true);
-                              }}
-                            >
-                              <MessageSquare className="h-4 w-4 mr-2" />
-                              Process SMS
-                            </Button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -616,19 +603,6 @@ const Accounts = () => {
                       >
                         <Trash2 className="h-4 w-4 text-red-500" />
                       </Button>
-                      {account.isBankAccount && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="ml-2"
-                          onClick={() => {
-                            setSelectedAccount(account);
-                            setIsBankSyncModalOpen(true);
-                          }}
-                        >
-                          <MessageSquare className="h-4 w-4" />
-                        </Button>
-                      )}
                     </div>
                   </div>
                 </div>
