@@ -25,8 +25,18 @@ import { useDashboard, useAccounts } from "@/hooks/useApi";
 import { cn } from "@/lib/utils";
 import { useAuthContext } from "@/contexts/AuthContext";
 import FormatTaka from "@/components/ui/FormatTaka";
+import { useState } from "react";
+
+const months = [
+  { label: "This Month", value: "this" },
+  { label: "Last Month", value: "last" },
+  // Add more months as needed, e.g.:
+  // { label: "June 2024", value: "2024-06" },
+  // { label: "May 2024", value: "2024-05" },
+];
 
 const Dashboard = () => {
+  const [selectedMonth, setSelectedMonth] = useState("this");
   const { toast } = useToast();
   const { overview, recentTransactions, accountSummary, isLoading, refetch } =
     useDashboard();
@@ -103,14 +113,14 @@ const Dashboard = () => {
             <p className="text-gray-600 dark:text-gray-300">Here's your financial overview for today</p>
           </div>
           <div className="flex space-x-2">
-            <Button
+            {/* <Button
               variant="outline"
               onClick={showTestNotification}
               className="hidden md:flex"
             >
               Test Notification
-            </Button>
-            <Button className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white hidden md:flex">
+            </Button> */}
+            <Button className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white hidden md:flex items-center">
               <Calendar className="h-4 w-4 mr-2" />
               This Month
             </Button>
@@ -203,13 +213,13 @@ const Dashboard = () => {
                     <GlassCard
                       key={account.id}
                       variant="premium"
-                      className="hover:shadow-premium transition-all duration-300"
+                      className="hover:shadow-premium transition-all duration-300 border dark:border-gray-700"
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div
                           className={`h-12 w-12 ${colorClass}/10 dark:${colorClass}/20 rounded-xl flex items-center justify-center`}
                         >
-                          <IconComponent className={`h-6 w-6 text-gray-700 dark:text-gray-300`} />
+                          <IconComponent className={`h-10 w-10 text-gray-700 dark:text-gray-300`} />
                         </div>
                         <Badge variant="outline" className="text-xs capitalize">
                           {account.type}
@@ -227,12 +237,16 @@ const Dashboard = () => {
                           <div
                             className={cn(
                               "text-2xl font-bold",
-                              account.balance?.current >= 0 || account.balance >= 0
+                              (account.balance?.current ?? account.balance ?? 0) >= 0
                                 ? "text-finmate-secondary"
                                 : "text-red-500",
                             )}
                           >
-                            <FormatTaka amount={account.balance?.current || account.balance || 0} />
+                            {(account.balance?.current ?? account.balance ?? 0) < 0 ? (
+                              <span>-<FormatTaka amount={Math.abs(account.balance?.current ?? account.balance ?? 0)} /></span>
+                            ) : (
+                              <FormatTaka amount={account.balance?.current ?? account.balance ?? 0} />
+                            )}
                           </div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
                             Last updated:{" "}
@@ -282,7 +296,7 @@ const Dashboard = () => {
             </Button>
           </div>
 
-          <GlassCard variant="premium">
+          <GlassCard variant="premium" className="hover:scale-[1.00]">
             {isLoading ? (
               <div className="space-y-4">
                 {Array(5)
@@ -317,12 +331,14 @@ const Dashboard = () => {
                     <div
                       className={cn(
                         "text-lg font-semibold",
-                        transaction.type === "income"
-                          ? "text-finmate-secondary"
-                          : "text-red-500",
+                        transaction.type === 'expense'
+                          ? 'text-red-500'
+                          : transaction.amount > 0
+                            ? 'text-finmate-secondary'
+                            : 'text-gray-900 dark:text-gray-100'
                       )}
                     >
-                      {transaction.type === "income" ? "+" : "-"}
+                      {transaction.type === 'expense' ? '-' : ''}
                       <FormatTaka amount={Math.abs(transaction.amount)} />
                     </div>
                   </div>

@@ -604,6 +604,8 @@ export const goalsAPI = {
     apiClient.post(`/goals/${id}/contribution`, contributionData),
 
   getProjection: (id) => apiClient.get(`/goals/${id}/projection`),
+  
+  getAiSuggestions: () => apiClient.get("/goals/ai-suggestions"),
 };
 
 // Notification Services
@@ -810,11 +812,6 @@ export const analyticsAPI = {
 
   getIncomeVsExpenses: (params = {}) =>
     apiClient.get("/analytics/income-vs-expenses", params),
-
-  getTrendAnalysis: (params = {}) => apiClient.get("/analytics/trends", params),
-
-  getNetWorthHistory: (params = {}) =>
-    apiClient.get("/analytics/net-worth", params),
 };
 
 // Houses Services

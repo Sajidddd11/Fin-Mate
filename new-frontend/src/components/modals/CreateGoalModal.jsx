@@ -31,13 +31,13 @@ const goalCategories = [
   "Other",
 ];
 
-export const CreateGoalModal = ({ 
-  isOpen, 
-  onClose, 
-  onSubmit, 
-  goal, 
+export const CreateGoalModal = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  goal,
   isContribution = false,
-  onAddContribution
+  onAddContribution,
 }) => {
   const { toast } = useToast();
   const [formData, setFormData] = useState({
@@ -51,7 +51,7 @@ export const CreateGoalModal = ({
 
   const [contributionData, setContributionData] = useState({
     amount: "",
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toISOString().split("T")[0],
     description: "",
   });
 
@@ -61,8 +61,10 @@ export const CreateGoalModal = ({
       setFormData({
         name: goal.name || "",
         targetAmount: goal.target_amount ? goal.target_amount.toString() : "",
-        currentAmount: goal.current_amount ? goal.current_amount.toString() : "0",
-        targetDate: goal.target_date ? goal.target_date.split('T')[0] : "",
+        currentAmount: goal.current_amount
+          ? goal.current_amount.toString()
+          : "0",
+        targetDate: goal.target_date ? goal.target_date.split("T")[0] : "",
         category: goal.category || "",
         description: goal.description || "",
       });
@@ -81,7 +83,7 @@ export const CreateGoalModal = ({
     // Reset contribution form
     setContributionData({
       amount: "",
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toISOString().split("T")[0],
       description: "",
     });
   }, [goal, isOpen]);
@@ -107,10 +109,15 @@ export const CreateGoalModal = ({
       });
     } else {
       // Handle goal creation/update
-      if (!formData.name || !formData.targetAmount || !formData.targetDate) {
+      if (
+        !formData.name ||
+        !formData.targetAmount ||
+        !formData.targetDate ||
+        !formData.category
+      ) {
         toast({
           title: "Error",
-          description: "Please fill in all required fields",
+          description: "Please fill in all required fields, including category",
           variant: "destructive",
         });
         return;
@@ -168,7 +175,9 @@ export const CreateGoalModal = ({
               type="number"
               step="0.01"
               value={contributionData.amount}
-              onChange={(e) => handleContributionChange("amount", e.target.value)}
+              onChange={(e) =>
+                handleContributionChange("amount", e.target.value)
+              }
               placeholder="100.00"
               required
             />
@@ -181,16 +190,20 @@ export const CreateGoalModal = ({
               type="date"
               value={contributionData.date}
               onChange={(e) => handleContributionChange("date", e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              max={new Date().toISOString().split("T")[0]}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="contributionDescription">Description (Optional)</Label>
+            <Label htmlFor="contributionDescription">
+              Description (Optional)
+            </Label>
             <Textarea
               id="contributionDescription"
               value={contributionData.description}
-              onChange={(e) => handleContributionChange("description", e.target.value)}
+              onChange={(e) =>
+                handleContributionChange("description", e.target.value)
+              }
               placeholder="Add notes about this contribution..."
               rows={2}
             />
@@ -259,15 +272,17 @@ export const CreateGoalModal = ({
               type="date"
               value={formData.targetDate}
               onChange={(e) => handleChange("targetDate", e.target.value)}
-              min={new Date().toISOString().split('T')[0]}
+              min={new Date().toISOString().split("T")[0]}
               required
+              className="text-gray-900 dark:text-white "
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Label htmlFor="category">Category *</Label>
             <Select
               value={formData.category}
               onValueChange={(value) => handleChange("category", value)}
+              required
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select category" />
@@ -284,8 +299,8 @@ export const CreateGoalModal = ({
         </div>
 
         {formData.targetAmount && formData.targetDate && (
-          <div className="bg-blue-50 p-3 rounded-lg">
-            <p className="text-sm text-blue-800">
+          <div className=" border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-gray-900 text-amber-800 dark:text-amber-200 p-3 rounded-lg">
+            <p className="text-xs text-blue-800 dark:text-white">
               <strong>💡 Tip:</strong> To reach your goal, you'll need to save
               approximately{" "}
               <span className="font-semibold">
@@ -329,10 +344,10 @@ export const CreateGoalModal = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isContribution 
-              ? "Add Contribution" 
-              : goal 
-                ? "Edit Goal" 
+            {isContribution
+              ? "Add Contribution"
+              : goal
+                ? "Edit Goal"
                 : "Create New Savings Goal"}
           </DialogTitle>
         </DialogHeader>

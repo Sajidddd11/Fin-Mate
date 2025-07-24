@@ -3,6 +3,305 @@ const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
 
+// Import the OpenAI configuration
+const { openai } = require('../config/openai');
+
+// Define official categories list - must match the frontend categories
+const officialCategories = [
+  // Income categories
+  'salary', 'freelance', 'investment', 'gift', 'other_income',
+  
+  // Expense categories
+  'food', 'shopping', 'housing', 'transportation', 'utilities', 
+  'entertainment', 'healthcare', 'education', 'personal', 'other_expense',
+  
+  // Special category for "all" (used in frontend filters)
+  'all'
+];
+
+// Function to map categories (same as in analytics.js)
+function mapCategory(category) {
+  if (!category) return 'other_expense';
+  
+  // Check if the category is in our official list (case-insensitive)
+  const normalizedCategory = category.toLowerCase().trim();
+  
+  // Special handling for "food & dining" which might be entered as just "food"
+  if (normalizedCategory === 'food & dining' || normalizedCategory === 'food') {
+    return 'food';
+  }
+  
+  const matchedCategory = officialCategories.find(
+    cat => cat.toLowerCase() === normalizedCategory
+  );
+  
+  if (matchedCategory) {
+    // Return the properly cased version from our official list
+    return matchedCategory;
+  }
+  
+  // Map everything else to other_expense for consistency
+  return 'other_expense';
+}
+
+// Helper function to determine date range based on period (same as in analytics.js)
+function getDateRange(period) {
+  const now = new Date();
+  let startDate, endDate;
+  
+  switch(period) {
+    case 'month':
+      // Current month
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // Last day of current month
+      break;
+    case 'quarter':
+      // Last 3 months including current month
+      startDate = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // Last day of current month
+      break;
+    case 'year':
+      // Last 12 months including current month
+      startDate = new Date(now.getFullYear() - 1, now.getMonth(), 1);
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // Last day of current month
+      break;
+    default:
+      // Default to current month
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // Last day of current month
+  }
+  
+  return {
+    startDate: startDate.toISOString(),
+    endDate: endDate.toISOString()
+  };
+}
+
+// Calculate averages based on time range (same logic as frontend)
+async function calculateAverages(userId, timeRange) {
+  try {
+    // Determine the actual number of months based on the selected time range
+    let numMonths;
+    switch(timeRange) {
+      case 'month':
+        numMonths = 1;
+        break;
+      case 'quarter':
+        numMonths = 3;
+        break;
+      case 'year':
+        numMonths = 12;
+        break;
+      default:
+        numMonths = 3; // Default to quarter
+    }
+    
+    // Get date range based on period
+    const { startDate, endDate } = getDateRange(timeRange);
+    
+    // Get transactions for the period
+    const { data: transactions, error: txError } = await supabase
+      .from('transactions')
+      .select('type, amount, date, category')
+      .eq('user_id', userId)
+      .gte('date', startDate)
+      .lte('date', endDate);
+      
+    if (txError) throw txError;
+    
+    // Group by type and category
+    let totalIncome = 0;
+    const categoryTotals = {};
+    
+    transactions.forEach(transaction => {
+      if (transaction.type === 'income') {
+        totalIncome += parseFloat(transaction.amount || 0);
+      } else if (transaction.type === 'expense') {
+        const mappedCategory = mapCategory(transaction.category);
+        
+        if (!categoryTotals[mappedCategory]) {
+          categoryTotals[mappedCategory] = 0;
+        }
+        
+        categoryTotals[mappedCategory] += parseFloat(transaction.amount || 0);
+      }
+    });
+    
+    // Calculate average income
+    const avgIncome = parseFloat((totalIncome / numMonths).toFixed(2));
+    
+    // Calculate average for each category
+    const averageCategories = Object.keys(categoryTotals).map(category => {
+      const averageAmount = parseFloat((categoryTotals[category] / numMonths).toFixed(2));
+      
+      return {
+        category,
+        averageAmount,
+        totalAmount: categoryTotals[category]
+      };
+    });
+    
+    return {
+      categories: averageCategories,
+      averageIncome: avgIncome,
+      numMonths,
+      timeRange
+    };
+  } catch (error) {
+    console.error('Error calculating averages:', error);
+    throw error;
+  }
+}
+
+// Get transaction data for a specific period without averaging
+async function getTransactionData(userId, timeRange) {
+  try {
+    // Get date range based on period
+    const { startDate, endDate } = getDateRange(timeRange);
+    
+    // Get transactions for the period
+    const { data: transactions, error: txError } = await supabase
+      .from('transactions')
+      .select('type, amount, date, category')
+      .eq('user_id', userId)
+      .gte('date', startDate)
+      .lte('date', endDate);
+      
+    if (txError) throw txError;
+    
+    // Group by type and category
+    let totalIncome = 0;
+    const categoryTotals = {};
+    
+    transactions.forEach(transaction => {
+      if (transaction.type === 'income') {
+        totalIncome += parseFloat(transaction.amount || 0);
+      } else if (transaction.type === 'expense') {
+        const mappedCategory = mapCategory(transaction.category);
+        
+        if (!categoryTotals[mappedCategory]) {
+          categoryTotals[mappedCategory] = 0;
+        }
+        
+        categoryTotals[mappedCategory] += parseFloat(transaction.amount || 0);
+      }
+    });
+    
+    // Format categories
+    const categories = Object.keys(categoryTotals).map(category => ({
+      category,
+      amount: categoryTotals[category]
+    }));
+    
+    return {
+      categories,
+      totalIncome,
+      timeRange
+    };
+  } catch (error) {
+    console.error('Error getting transaction data:', error);
+    throw error;
+  }
+}
+
+// Get AI suggestions for goals
+router.get('/ai-suggestions', auth, async (req, res) => {
+  try {
+    // Get existing goals
+    const { data: goals, error: goalsError } = await supabase
+      .from('goals')
+      .select('*')
+      .eq('user_id', req.user.id);
+      
+    if (goalsError) throw goalsError;
+    
+    // Calculate 3-month averages
+    const averageData = await calculateAverages(req.user.id, 'quarter');
+    
+    // Get current month data (without averaging)
+    const currentMonthData = await getTransactionData(req.user.id, 'month');
+    
+    console.log("Average data categories:", averageData.categories);
+    console.log("Current month data categories:", currentMonthData.categories);
+    
+    // Format data for OpenAI
+    const formattedGoals = goals.map(goal => ({
+      name: goal.name,
+      targetAmount: parseFloat(goal.target_amount),
+      currentAmount: parseFloat(goal.current_amount),
+      targetDate: goal.target_date,
+      category: goal.category,
+      description: goal.description,
+      progress: goal.current_amount > 0 ? ((goal.current_amount / goal.target_amount) * 100).toFixed(1) + '%' : '0%'
+    }));
+    
+    const formattedCategories = averageData.categories.map(cat => {
+      // Find matching category in current month data
+      const currentMonthCategory = currentMonthData.categories.find(c => c.category === cat.category);
+      
+      return {
+        category: cat.category,
+        averageMonthlyExpense: cat.averageAmount,
+        currentMonthExpense: currentMonthCategory ? currentMonthCategory.amount : 0
+      };
+    });
+    
+    // Create the prompt for OpenAI
+    const prompt = `
+You are a financial advisor helping a user to achive their savings goals based on their financial data.
+
+Today's date is ${new Date().toISOString().split('T')[0]}.
+
+The user's existing financial goals are:
+${formattedGoals.length > 0 ? formattedGoals.map(goal => 
+  `- ${goal.name}: Target amount ${goal.targetAmount}, to be achieved by ${goal.targetDate}, currently at ${goal.progress} progress`
+).join('\n') : 'No existing goals yet.'}
+
+Their average monthly income over the past 3 months is ${averageData.averageIncome}.
+Their current month income is ${currentMonthData.totalIncome}.
+
+Their average monthly expenses by category are:
+${formattedCategories.map(cat => `- ${cat.category}: ${cat.averageMonthlyExpense}`).join('\n')}
+
+Their current month expenses by category are:
+${formattedCategories.map(cat => `- ${cat.category}: ${cat.currentMonthExpense}`).join('\n')}
+
+Based on this information, suggest realistic ideas and adjustments to their expense to achive the goal within time. 
+Consider their spending patterns and identify categories where they might be able to reduce expenses.
+Keep your response concise, friendly and actionable, within 3-4 sentences.
+`;
+
+    console.log("=== OpenAI Prompt for Goal Suggestions ===");
+    console.log(prompt);
+    
+    // Call OpenAI for suggestions
+    const completion = await openai.chat.completions.create({
+      model: process.env.OPENAI_MODEL || "gpt-4.1-nano",
+      messages: [
+        { role: "system", content: "You are a helpful financial advisor providing concise savings goal suggestions." },
+        { role: "user", content: prompt }
+      ],
+      max_tokens: 300
+    });
+    
+    // Get the suggestion from OpenAI
+    const suggestion = completion.choices[0].message.content.trim();
+    
+    // Return the suggestion
+    res.json({ 
+      suggestions: suggestion,
+      data: {
+        averageData,
+        goals: formattedGoals
+      }
+    });
+    
+  } catch (error) {
+    console.error('Error getting AI suggestions:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 /**
  * @swagger
  * components:

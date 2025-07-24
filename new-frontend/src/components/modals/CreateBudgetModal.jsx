@@ -139,6 +139,7 @@ export const CreateBudgetModal = ({ isOpen, onClose, onSubmit, budget }) => {
               <Select
                 value={formData.category}
                 onValueChange={(value) => handleChange("category", value)}
+                required
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />

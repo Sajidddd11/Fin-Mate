@@ -765,24 +765,15 @@ export const useAnalytics = (params = {}) => {
     staleTime: 300000,
   });
 
-  const trendAnalysisQuery = useQuery({
-    queryKey: ["analytics", "trends", params],
-    queryFn: () => analyticsAPI.getTrendAnalysis(params),
-    staleTime: 300000,
-  });
-
   return {
     spendingBreakdown: spendingBreakdownQuery.data,
     incomeVsExpenses: incomeVsExpensesQuery.data,
-    trendAnalysis: trendAnalysisQuery.data,
     isLoading:
       spendingBreakdownQuery.isLoading ||
-      incomeVsExpensesQuery.isLoading ||
-      trendAnalysisQuery.isLoading,
+      incomeVsExpensesQuery.isLoading,
     refetch: () => {
       spendingBreakdownQuery.refetch();
       incomeVsExpensesQuery.refetch();
-      trendAnalysisQuery.refetch();
     },
   };
 };

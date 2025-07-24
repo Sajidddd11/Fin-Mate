@@ -19,40 +19,56 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useTransactions, useAccounts } from "@/hooks/useApi";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+} from "@/components/ui/alert-dialog";
 import { Camera, Receipt, Upload, X } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScanReceiptButton } from "@/components/transactions/ScanReceiptButton";
+import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 
 // Common transaction categories
 const categories = [
   // Income categories
-  { type: 'income', value: 'salary', label: 'Salary' },
-  { type: 'income', value: 'freelance', label: 'Freelance' },
-  { type: 'income', value: 'investment', label: 'Investment' },
-  { type: 'income', value: 'gift', label: 'Gift' },
-  { type: 'income', value: 'other_income', label: 'Other Income' },
-  
+  { type: "income", value: "salary", label: "Salary" },
+  { type: "income", value: "freelance", label: "Freelance" },
+  { type: "income", value: "investment", label: "Investment" },
+  { type: "income", value: "gift", label: "Gift" },
+  { type: "income", value: "other_income", label: "Other Income" },
+
   // Expense categories
-  { type: 'expense', value: 'all', label: 'All Categories' },
-  { type: 'expense', value: 'food', label: 'Food & Dining' },
-  { type: 'expense', value: 'shopping', label: 'Shopping' },
-  { type: 'expense', value: 'housing', label: 'Housing' },
-  { type: 'expense', value: 'transportation', label: 'Transportation' },
-  { type: 'expense', value: 'utilities', label: 'Utilities' },
-  { type: 'expense', value: 'entertainment', label: 'Entertainment' },
-  { type: 'expense', value: 'healthcare', label: 'Healthcare' },
-  { type: 'expense', value: 'education', label: 'Education' },
-  { type: 'expense', value: 'personal', label: 'Personal' },
-  { type: 'expense', value: 'other_expense', label: 'Other Expense' },
-  
+  { type: "expense", value: "all", label: "All Categories" },
+  { type: "expense", value: "food", label: "Food & Dining" },
+  { type: "expense", value: "shopping", label: "Shopping" },
+  { type: "expense", value: "housing", label: "Housing" },
+  { type: "expense", value: "transportation", label: "Transportation" },
+  { type: "expense", value: "utilities", label: "Utilities" },
+  { type: "expense", value: "entertainment", label: "Entertainment" },
+  { type: "expense", value: "healthcare", label: "Healthcare" },
+  { type: "expense", value: "education", label: "Education" },
+  { type: "expense", value: "personal", label: "Personal" },
+  { type: "expense", value: "other_expense", label: "Other Expense" },
+
   // Transfer category
-  { type: 'transfer', value: 'transfer', label: 'Transfer' },
+  { type: "transfer", value: "transfer", label: "Transfer" },
 ];
 
 export const AddTransactionModal = ({ isOpen, onClose }) => {
   const { toast } = useToast();
-  const { createTransaction, isCreating, scanReceipt, isScanningReceipt, scanReceiptData, scanReceiptReset } = useTransactions();
+  const {
+    createTransaction,
+    isCreating,
+    scanReceipt,
+    isScanningReceipt,
+    scanReceiptData,
+    scanReceiptReset,
+  } = useTransactions();
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const [formData, setFormData] = useState({
     description: "",
@@ -62,9 +78,10 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
     from_account_id: "",
     to_account_id: "",
     date: new Date().toISOString().split("T")[0],
+    time: new Date().toTimeString().slice(0, 5), // HH:MM
     notes: "",
   });
-  
+
   // Scan-related state
   const [scanMode, setScanMode] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -73,7 +90,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
   const fileInputRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  
+
   // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -105,10 +122,23 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       return;
     }
 
-    if (formData.type === "transfer" && (!formData.from_account_id || !formData.to_account_id)) {
+    if (
+      formData.type === "transfer" &&
+      (!formData.from_account_id || !formData.to_account_id)
+    ) {
       toast({
         title: "Error",
-        description: "Please select both source and destination accounts for this transfer",
+        description:
+          "Please select both source and destination accounts for this transfer",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.category) {
+      toast({
+        title: "Error",
+        description: "Please select a category",
         variant: "destructive",
       });
       return;
@@ -118,15 +148,18 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
     const transactionData = {
       type: formData.type,
       amount: parseFloat(formData.amount),
-      description: formData.description || '',
-      category: formData.category || '',
+      description: formData.description || "",
+      category: formData.category || "",
       date: formData.date,
       from_account_id: formData.from_account_id || null,
       to_account_id: formData.to_account_id || null,
+      created_at: new Date(
+        `${formData.date}T${formData.time}:00`,
+      ).toISOString(),
     };
 
     createTransaction(transactionData);
-    
+
     // Reset form and close modal
     resetForm();
     onClose();
@@ -141,6 +174,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       from_account_id: "",
       to_account_id: "",
       date: new Date().toISOString().split("T")[0],
+      time: new Date().toTimeString().slice(0, 5),
       notes: "",
     });
     setCapturedImage(null);
@@ -156,35 +190,37 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
 
   // Filter categories based on selected transaction type
   const filteredCategories = categories.filter(
-    category => category.type === formData.type || (category.type === 'transfer' && formData.type === 'transfer')
+    (category) =>
+      category.type === formData.type ||
+      (category.type === "transfer" && formData.type === "transfer"),
   );
-  
+
   // Scan-related functions
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    
+
     const reader = new FileReader();
     reader.onload = (event) => {
-      const base64String = event.target.result.split(',')[1];
+      const base64String = event.target.result.split(",")[1];
       setCapturedImage(event.target.result);
       processImage(base64String);
     };
     reader.readAsDataURL(file);
   };
-  
+
   const startCamera = async () => {
     try {
       setIsCapturing(true);
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
       });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
     } catch (error) {
-      console.error('Error accessing camera:', error);
+      console.error("Error accessing camera:", error);
       toast({
         title: "Camera Error",
         description: "Could not access camera. Please check permissions.",
@@ -193,50 +229,53 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       setIsCapturing(false);
     }
   };
-  
+
   const stopCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
     setIsCapturing(false);
   };
-  
+
   const captureImage = () => {
     if (!videoRef.current) return;
-    
-    const canvas = document.createElement('canvas');
+
+    const canvas = document.createElement("canvas");
     canvas.width = videoRef.current.videoWidth;
     canvas.height = videoRef.current.videoHeight;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-    
-    const imageDataUrl = canvas.toDataURL('image/jpeg');
+
+    const imageDataUrl = canvas.toDataURL("image/jpeg");
     setCapturedImage(imageDataUrl);
-    
+
     // Extract base64 data
-    const base64String = imageDataUrl.split(',')[1];
+    const base64String = imageDataUrl.split(",")[1];
     processImage(base64String);
-    
+
     stopCamera();
   };
-  
+
   const processImage = (base64String) => {
     scanReceipt(base64String, {
       onSuccess: (data) => {
         if (data.transaction) {
           // Update form with the extracted data
           setFormData({
-            description: data.transaction.description || '',
-            amount: data.transaction.amount?.toString() || '',
-            category: data.transaction.category || '',
-            type: data.transaction.type || 'expense',
-            from_account_id: data.transaction.from_account_id || '',
-            to_account_id: data.transaction.to_account_id || '',
-            date: data.transaction.date || new Date().toISOString().split('T')[0],
-            notes: '',
+            description: data.transaction.description || "",
+            amount: data.transaction.amount?.toString() || "",
+            category: data.transaction.category || "",
+            type: data.transaction.type || "expense",
+            from_account_id: data.transaction.from_account_id || "",
+            to_account_id: data.transaction.to_account_id || "",
+            date:
+              data.transaction.date || new Date().toISOString().split("T")[0],
+            time:
+              data.transaction.time || new Date().toTimeString().slice(0, 5),
+            notes: "",
           });
-          
+
           // Show confirmation dialog
           setShowConfirmation(true);
         } else {
@@ -246,20 +285,20 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
             variant: "destructive",
           });
         }
-      }
+      },
     });
   };
-  
+
   const handleCloseModal = () => {
     resetForm();
     onClose();
   };
-  
+
   const handleConfirmScan = () => {
     setShowConfirmation(false);
     setScanMode(false);
   };
-  
+
   const handleCancelScan = () => {
     setShowConfirmation(false);
   };
@@ -282,10 +321,10 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     onValueChange={(value) => {
                       handleChange("type", value);
                       // Reset account fields based on new type
-                      if (value === 'income') {
-                        handleChange('from_account_id', '');
-                      } else if (value === 'expense') {
-                        handleChange('to_account_id', '');
+                      if (value === "income") {
+                        handleChange("from_account_id", "");
+                      } else if (value === "expense") {
+                        handleChange("to_account_id", "");
                       }
                     }}
                   >
@@ -313,77 +352,96 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => handleChange("date", e.target.value)}
-                />
+              <div className="grid grid-cols-2 gap-4 items-center">
+                <div className="space-y-1">
+                  <Label htmlFor="date">Date</Label>
+                  <div className="relative flex items-center">
+                    <Input
+                      id="date"
+                      type="date"
+                      value={formData.date}
+                      onChange={(e) => handleChange("date", e.target.value)}
+                      className="h-9 w-full rounded-md border border-input bg-transparent pl-3 pr-2 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      style={{
+                        direction: "ltr",
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category *</Label>
+                  <Select
+                    value={formData.category}
+                    onValueChange={(value) => handleChange("category", value)}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredCategories.map((category) => (
+                        <SelectItem key={category.value} value={category.value}>
+                          {category.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>{" "}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                {(formData.type === "expense" || formData.type === "transfer") && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(formData.type === "expense" ||
+                  formData.type === "transfer") && (
                   <div className="space-y-2">
-                    <Label htmlFor="fromAccount">From Account {formData.type === "expense" ? "*" : ""}</Label>
+                    <Label htmlFor="fromAccount">
+                      From Account {formData.type === "expense" ? "*" : ""}
+                    </Label>
                     <Select
                       value={formData.from_account_id}
-                      onValueChange={(value) => handleChange("from_account_id", value)}
+                      onValueChange={(value) =>
+                        handleChange("from_account_id", value)
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select account" />
                       </SelectTrigger>
                       <SelectContent>
-                        {accounts && accounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.name} ({account.type})
-                          </SelectItem>
-                        ))}
+                        {accounts &&
+                          accounts.map((account) => (
+                            <SelectItem key={account.id} value={account.id}>
+                              {account.name} ({account.type})
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
                 )}
-                
-                {(formData.type === "income" || formData.type === "transfer") && (
+                {(formData.type === "income" ||
+                  formData.type === "transfer") && (
                   <div className="space-y-2">
-                    <Label htmlFor="toAccount">To Account {formData.type === "income" ? "*" : ""}</Label>
+                    <Label htmlFor="toAccount">
+                      To Account {formData.type !== "expense" ? "*" : ""}
+                    </Label>
                     <Select
                       value={formData.to_account_id}
-                      onValueChange={(value) => handleChange("to_account_id", value)}
+                      onValueChange={(value) =>
+                        handleChange("to_account_id", value)
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select account" />
                       </SelectTrigger>
                       <SelectContent>
-                        {accounts && accounts.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>
-                            {account.name} ({account.type})
-                          </SelectItem>
-                        ))}
+                        {accounts &&
+                          accounts.map((account) => (
+                            <SelectItem key={account.id} value={account.id}>
+                              {account.name} ({account.type})
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
                 )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) => handleChange("category", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredCategories.map((category) => (
-                      <SelectItem key={category.value} value={category.value}>
-                        {category.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
 
               <div className="space-y-2">
@@ -420,26 +478,26 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                   <TabsTrigger value="camera">Camera</TabsTrigger>
                   <TabsTrigger value="upload">Upload</TabsTrigger>
                 </TabsList>
-                
+
                 <TabsContent value="camera" className="space-y-4">
                   <div className="relative bg-black rounded-md overflow-hidden aspect-video">
                     {isCapturing ? (
-                      <video 
-                        ref={videoRef} 
-                        autoPlay 
-                        playsInline 
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
                         className="w-full h-full object-cover"
                       />
                     ) : capturedImage ? (
                       <div className="relative">
-                        <img 
-                          src={capturedImage} 
-                          alt="Captured receipt" 
+                        <img
+                          src={capturedImage}
+                          alt="Captured receipt"
                           className="w-full h-full object-cover"
                         />
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="absolute top-2 right-2 bg-white/80 hover:bg-white"
                           onClick={() => {
                             setCapturedImage(null);
@@ -458,16 +516,22 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex justify-center">
                     {!isCapturing && !capturedImage ? (
-                      <Button onClick={startCamera} className="flex items-center gap-2">
+                      <Button
+                        onClick={startCamera}
+                        className="flex items-center gap-2"
+                      >
                         <Camera size={16} />
                         Start Camera
                       </Button>
                     ) : isCapturing ? (
                       <div className="flex gap-2">
-                        <Button onClick={captureImage} className="flex items-center gap-2">
+                        <Button
+                          onClick={captureImage}
+                          className="flex items-center gap-2"
+                        >
                           <Camera size={16} />
                           Capture
                         </Button>
@@ -478,22 +542,22 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     ) : null}
                   </div>
                 </TabsContent>
-                
+
                 <TabsContent value="upload" className="space-y-4">
-                  <div 
+                  <div
                     className="border-2 border-dashed border-gray-300 rounded-md p-6 text-center cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     {capturedImage ? (
                       <div className="relative">
-                        <img 
-                          src={capturedImage} 
-                          alt="Uploaded receipt" 
+                        <img
+                          src={capturedImage}
+                          alt="Uploaded receipt"
                           className="max-h-[200px] mx-auto object-contain"
                         />
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           className="absolute top-2 right-2 bg-white/80 hover:bg-white"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -505,26 +569,29 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                       </div>
                     ) : (
                       <>
-                        <Upload size={48} className="mx-auto text-gray-400 mb-2" />
+                        <Upload
+                          size={48}
+                          className="mx-auto text-gray-400 mb-2"
+                        />
                         <p className="text-sm text-gray-500">
                           Click to upload a receipt image or drag and drop
                         </p>
                       </>
                     )}
-                    <input 
-                      type="file" 
+                    <input
+                      type="file"
                       ref={fileInputRef}
-                      className="hidden" 
+                      className="hidden"
                       accept="image/*"
                       onChange={handleFileUpload}
                     />
                   </div>
                 </TabsContent>
               </Tabs>
-              
+
               <DialogFooter className="flex justify-between">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => {
                     setScanMode(false);
                     stopCamera();
@@ -533,11 +600,11 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 >
                   Back to Form
                 </Button>
-                <Button 
-                  disabled={!capturedImage || isScanningReceipt} 
+                <Button
+                  disabled={!capturedImage || isScanningReceipt}
                   onClick={() => {
                     if (capturedImage) {
-                      const base64String = capturedImage.split(',')[1];
+                      const base64String = capturedImage.split(",")[1];
                       processImage(base64String);
                     }
                   }}
@@ -549,18 +616,18 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
           )}
         </DialogContent>
       </Dialog>
-      
+
       {/* Confirmation Dialog */}
       <AlertDialog open={showConfirmation} onOpenChange={setShowConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Transaction</AlertDialogTitle>
             <AlertDialogDescription>
-              We've extracted the following transaction details from your receipt.
-              Please review and edit if necessary.
+              We've extracted the following transaction details from your
+              receipt. Please review and edit if necessary.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          
+
           <div className="py-4 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -590,66 +657,90 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 />
               </div>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="confirm-date">Date</Label>
-              <Input
-                id="confirm-date"
-                type="date"
-                value={formData.date}
-                onChange={(e) => handleChange("date", e.target.value)}
-              />
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Select date"
+                  value={formData.date ? new Date(formData.date) : null}
+                  onChange={(date) => {
+                    if (date) {
+                      const yyyyMMdd = date.toISOString().split("T")[0];
+                      handleChange("date", yyyyMMdd);
+                    } else {
+                      handleChange("date", "");
+                    }
+                  }}
+                  slotProps={{
+                    textField: {
+                      size: "small",
+                      variant: "outlined",
+                      sx: { minWidth: 120, background: "white" },
+                    },
+                  }}
+                  maxDate={new Date()}
+                />
+              </LocalizationProvider>
             </div>
-            
+
             <div className="grid grid-cols-2 gap-4">
-              {(formData.type === "expense" || formData.type === "transfer") && (
+              {(formData.type === "expense" ||
+                formData.type === "transfer") && (
                 <div className="space-y-2">
                   <Label htmlFor="confirm-fromAccount">From Account</Label>
                   <Select
                     value={formData.from_account_id}
-                    onValueChange={(value) => handleChange("from_account_id", value)}
+                    onValueChange={(value) =>
+                      handleChange("from_account_id", value)
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select account" />
                     </SelectTrigger>
                     <SelectContent>
-                      {accounts && accounts.map((account) => (
-                        <SelectItem key={account.id} value={account.id}>
-                          {account.name} ({account.type})
-                        </SelectItem>
-                      ))}
+                      {accounts &&
+                        accounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.name} ({account.type})
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
               )}
-              
+
               {(formData.type === "income" || formData.type === "transfer") && (
                 <div className="space-y-2">
                   <Label htmlFor="confirm-toAccount">To Account</Label>
                   <Select
                     value={formData.to_account_id}
-                    onValueChange={(value) => handleChange("to_account_id", value)}
+                    onValueChange={(value) =>
+                      handleChange("to_account_id", value)
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select account" />
                     </SelectTrigger>
                     <SelectContent>
-                      {accounts && accounts.map((account) => (
-                        <SelectItem key={account.id} value={account.id}>
-                          {account.name} ({account.type})
-                        </SelectItem>
-                      ))}
+                      {accounts &&
+                        accounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.name} ({account.type})
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
               )}
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="confirm-category">Category</Label>
               <Select
                 value={formData.category}
                 onValueChange={(value) => handleChange("category", value)}
+                required
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
@@ -663,7 +754,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="confirm-description">Description</Label>
               <Input
@@ -673,14 +764,12 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
               />
             </div>
           </div>
-          
+
           <AlertDialogFooter>
             <Button variant="outline" onClick={handleCancelScan}>
               Edit More
             </Button>
-            <Button onClick={handleConfirmScan}>
-              Confirm
-            </Button>
+            <Button onClick={handleConfirmScan}>Confirm</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -20,11 +20,15 @@ import {
 } from "lucide-react";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
-import { Capacitor } from '@capacitor/core';
-import { Keyboard } from '@capacitor/keyboard';
+import { Capacitor } from "@capacitor/core";
+import { Keyboard } from "@capacitor/keyboard";
 
 // Platform detection
-const isAndroidApp = Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.getPlatform && Capacitor.getPlatform() === 'android';
+const isAndroidApp =
+  Capacitor.isNativePlatform &&
+  Capacitor.isNativePlatform() &&
+  Capacitor.getPlatform &&
+  Capacitor.getPlatform() === "android";
 
 // Android-specific chatbox component
 function AndroidChatBox() {
@@ -39,56 +43,194 @@ function AndroidChatBox() {
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
   const { user, getToken } = useAuthContext();
   const chatbotServerUrl =
     import.meta.env.VITE_CHATBOT_SERVER_URL || "http://localhost:3002";
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [showOptions, setShowOptions] = useState(false);
-  const plusButtonRef = useRef(null);
-  const inputRef = useRef(null);
+  const [inputActive, setInputActive] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
 
   // Scroll to bottom of messages
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
-  // Scroll to bottom when keyboard opens
+  // Enhanced keyboard detection with multiple fallbacks
   useEffect(() => {
-    if (window && window.Capacitor) {
-      const showHandler = (info) => setKeyboardHeight(info && info.keyboardHeight ? info.keyboardHeight : 0);
-      const hideHandler = () => setKeyboardHeight(0);
-      Keyboard.addListener('keyboardWillShow', showHandler);
-      Keyboard.addListener('keyboardWillHide', hideHandler);
-      return () => Keyboard.removeAllListeners();
-    }
+    let mounted = true;
+
+    // Method 1: Capacitor Keyboard Plugin (Primary)
+    const setupCapacitorKeyboard = async () => {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          // Set keyboard resize mode for better handling
+          await Keyboard.setResizeMode({ mode: 'native' });
+          
+          const showHandler = (info) => {
+            if (!mounted) return;
+            setKeyboardOpen(true);
+            const height = info?.keyboardHeight || 0;
+            setKeyboardHeight(height);
+            setTimeout(() => {
+              scrollToBottom();
+            }, 150);
+          };
+
+          const hideHandler = () => {
+            if (!mounted) return;
+            setKeyboardOpen(false);
+            setKeyboardHeight(0);
+          };
+
+          // Add all possible keyboard event listeners
+          Keyboard.addListener('keyboardWillShow', showHandler);
+          Keyboard.addListener('keyboardDidShow', showHandler);
+          Keyboard.addListener('keyboardWillHide', hideHandler);
+          Keyboard.addListener('keyboardDidHide', hideHandler);
+
+          return () => {
+            Keyboard.removeAllListeners();
+          };
+        } catch (error) {
+          console.warn('Capacitor Keyboard setup failed:', error);
+          return null;
+        }
+      }
+      return null;
+    };
+
+    // Method 2: Visual Viewport API (Secondary)
+    const setupVisualViewport = () => {
+      if (window.visualViewport) {
+        const handleViewportChange = () => {
+          if (!mounted) return;
+          const newHeight = window.visualViewport.height;
+          const heightDifference = viewportHeight - newHeight;
+
+          if (heightDifference > 150) { // Threshold for keyboard detection
+            setKeyboardOpen(true);
+            setKeyboardHeight(heightDifference);
+          } else {
+            setKeyboardOpen(false);
+            setKeyboardHeight(0);
+          }
+        };
+
+        window.visualViewport.addEventListener('resize', handleViewportChange);
+        return () => {
+          window.visualViewport.removeEventListener('resize', handleViewportChange);
+        };
+      }
+      return null;
+    };
+
+    // Method 3: Window resize fallback (Tertiary)
+    const setupWindowResize = () => {
+      const handleResize = () => {
+        if (!mounted) return;
+        const currentHeight = window.innerHeight;
+        const heightDifference = viewportHeight - currentHeight;
+
+        // Only trigger if significant height change and input is active
+        if (inputActive && heightDifference > 150) {
+          setKeyboardOpen(true);
+          setKeyboardHeight(heightDifference);
+        } else if (!inputActive || heightDifference < 50) {
+          setKeyboardOpen(false);
+          setKeyboardHeight(0);
+        }
+      };
+
+      window.addEventListener('resize', handleResize);
+      return () => {
+        window.removeEventListener('resize', handleResize);
+      };
+    };
+
+    // Setup all detection methods
+    const cleanupFunctions = [];
+    
+    setupCapacitorKeyboard().then(cleanup => {
+      if (cleanup) cleanupFunctions.push(cleanup);
+    });
+    
+    const visualViewportCleanup = setupVisualViewport();
+    if (visualViewportCleanup) cleanupFunctions.push(visualViewportCleanup);
+    
+    const windowResizeCleanup = setupWindowResize();
+    cleanupFunctions.push(windowResizeCleanup);
+
+    return () => {
+      mounted = false;
+      cleanupFunctions.forEach(cleanup => cleanup && cleanup());
+    };
+  }, [inputActive, viewportHeight]);
+
+  // Store initial viewport height
+  useEffect(() => {
+    setViewportHeight(window.innerHeight);
   }, []);
 
-  // Close popup when clicking outside
-  useEffect(() => {
-    if (!showOptions) return;
-    function handleClick(e) {
-      if (
-        plusButtonRef.current &&
-        !plusButtonRef.current.contains(e.target)
-      ) {
-        setShowOptions(false);
+  // Input focus/blur handlers with enhanced logic
+  const handleInputFocus = () => {
+    setInputActive(true);
+    // Fallback keyboard detection after a delay
+    setTimeout(() => {
+      if (inputActive && keyboardHeight === 0) {
+        // Estimate keyboard height based on device
+        const estimatedHeight = window.innerHeight * 0.4; // 40% of screen height
+        setKeyboardHeight(Math.max(250, estimatedHeight));
+        setKeyboardOpen(true);
       }
+    }, 500);
+  };
+
+  const handleInputBlur = () => {
+    setInputActive(false);
+    // Delay hiding to prevent flicker
+    setTimeout(() => {
+      if (!inputActive) {
+        setKeyboardOpen(false);
+        setKeyboardHeight(0);
+      }
+    }, 100);
+  };
+
+  // Calculate bottom position with improved logic
+  const getBottom = () => {
+    if (keyboardOpen) {
+      // Use detected keyboard height if available, otherwise fallback to 400px
+      return keyboardHeight ;
     }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [showOptions]);
+    return '64px';
+  };
+
+  // Debug information
+  useEffect(() => {
+    // Uncomment for debugging:
+    // console.log('Keyboard state:', {
+    //   keyboardOpen,
+    //   keyboardHeight,
+    //   inputActive,
+    //   platform: Capacitor.getPlatform(),
+    //   isNative: Capacitor.isNativePlatform(),
+    //   bottom: getBottom()
+    // });
+  }, [keyboardOpen, keyboardHeight, inputActive]);
 
   const handleSendMessage = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+    e.preventDefault();
     if (!inputValue.trim()) return;
+    
     const userMessage = inputValue.trim();
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-    setTimeout(() => setInputValue(""), 50);
+    setInputValue("");
+    
     setMessages((prev) => [
       ...prev,
       {
@@ -97,7 +239,9 @@ function AndroidChatBox() {
         timestamp: new Date().toISOString(),
       },
     ]);
+
     setIsLoading(true);
+
     try {
       const token = await getToken();
       const response = await fetch(`${chatbotServerUrl}/chatbot/`, {
@@ -108,6 +252,7 @@ function AndroidChatBox() {
         },
         body: JSON.stringify({ message: userMessage }),
       });
+      
       const data = await response.json();
       setMessages((prev) => [
         ...prev,
@@ -132,41 +277,22 @@ function AndroidChatBox() {
       setIsLoading(false);
     }
   };
+
   const formatTime = (timestamp) => {
     const date = new Date(timestamp);
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
   return (
     <div className="flex flex-col min-h-screen bg-transparent">
-      {/* Header */}
-      {/* <div
-        className="flex items-center gap-3 px-4 pt-6 pb-2 bg-transparent fixed top-14 left-0 w-full z-20 backdrop-blur-sm"
+      {/* Messages */}
+      <div
+        className="flex-1 overflow-y-auto px-2"
         style={{
-          // top-14 = 56px (navbar height), adjust if your navbar is different
-          boxShadow: "0 2px 8px 0 rgba(0,0,0,0.03)",
+          minHeight: 0,
+          paddingBottom:
+            (inputActive || keyboardOpen) ? (keyboardHeight || 300) + 20 : 84,
         }}
       >
-        <div className="bg-primary p-3 rounded-full shadow-md">
-          <Bot className="h-8 w-8 text-white" />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-gray-900 dark:text-white">
-              FinmateAI
-            </h1>
-            <Badge
-              variant="outline"
-              className="bg-primary/10 text-primary border-primary/20 w-28 dark:bg-primary/20 dark:text-primary-light dark:border-primary/30"
-            >
-              <Sparkles className="h-3 w-3 mr-1" />
-              AI Powered
-            </Badge>
-          </div>
-          <p className="text-sm text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
-        </div>
-      </div> */}
-      {/* Messages */}
-      <div className="flex-1 flex flex-col justify-end overflow-y-auto px-2" style={{ minHeight: 0, paddingBottom: keyboardHeight ? keyboardHeight + 20 : 84 }}>
         <div className="space-y-4">
           {messages.map((msg, index) => (
             <div
@@ -178,7 +304,9 @@ function AndroidChatBox() {
                   <Bot className="h-5 w-5 text-white" />
                 </div>
               )}
-              <div className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}>
+              <div
+                className={`max-w-[80%] ${msg.sender === "user" ? "order-1" : "order-2"}`}
+              >
                 <div
                   className={`p-3 rounded-2xl shadow-sm ${
                     msg.sender === "user"
@@ -190,7 +318,9 @@ function AndroidChatBox() {
                 >
                   <div className="mb-1 flex items-center gap-1">
                     {msg.sender === "user" ? (
-                      <span className="text-xs text-primary-foreground/80">You</span>
+                      <span className="text-xs text-primary-foreground/80">
+                        You
+                      </span>
                     ) : msg.isError ? (
                       <span className="text-xs text-red-500 flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" /> Error
@@ -200,11 +330,15 @@ function AndroidChatBox() {
                         <MessageSquare className="h-3 w-3" /> FinmateAI
                       </span>
                     )}
-                    <span className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}>
+                    <span
+                      className={`text-xs ml-auto ${msg.sender === "user" ? "text-primary-foreground/80 dark:text-primary-light/80" : "text-gray-400 dark:text-gray-400"}`}
+                    >
                       {formatTime(msg.timestamp)}
                     </span>
                   </div>
-                  <p className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}>
+                  <p
+                    className={`${msg.sender === "user" ? "text-white dark:text-primary-light" : "text-gray-800 dark:text-gray-200"}`}
+                  >
                     {msg.content}
                   </p>
                 </div>
@@ -224,11 +358,22 @@ function AndroidChatBox() {
               <div className="bg-white dark:bg-gray-900/80 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 max-w-[80%]">
                 <div className="flex items-center gap-2 text-gray-500">
                   <div className="flex space-x-1">
-                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "0ms" }}></div>
-                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "300ms" }}></div>
-                    <div className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "600ms" }}></div>
+                    <div
+                      className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                      style={{ animationDelay: "0ms" }}
+                    ></div>
+                    <div
+                      className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                      style={{ animationDelay: "300ms" }}
+                    ></div>
+                    <div
+                      className="h-2 w-2 rounded-full bg-primary/60 animate-bounce"
+                      style={{ animationDelay: "600ms" }}
+                    ></div>
                   </div>
-                  <span className="text-sm">FinmateAI is thinking...</span>
+                  <span className="text-sm">
+                    FinmateAI is thinking...
+                  </span>
                 </div>
               </div>
             </div>
@@ -236,82 +381,32 @@ function AndroidChatBox() {
           <div ref={messagesEndRef} />
         </div>
       </div>
-      {/* Input area - fixed, moves up with keyboard */}
-      <div
+      {/* Input area - fixed, robust hybrid detection */}
+      <form
+        onSubmit={handleSendMessage}
         className="flex gap-2 items-center p-2 border-t bg-white dark:bg-gray-900 w-full z-50"
         style={{
-          position: 'fixed',
+          position: "fixed",
           left: 0,
-          width: '100vw',
+          width: "100vw",
           zIndex: 50,
-          bottom: keyboardHeight ? `${keyboardHeight}px` : '64px',
+          bottom: getBottom(),
         }}
       >
-        {/* Plus Icon Button with Popup */}
-        <div className="relative" ref={plusButtonRef}>
-          <Button
-            type="button"
-            variant="outline"
-            className="p-2 rounded-full dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
-            onClick={() => setShowOptions((prev) => !prev)}
-            tabIndex={-1}
-          >
-            <Plus size={20} />
-          </Button>
-          {showOptions && (
-            <div className="absolute left-0 bottom-12 z-50 bg-white dark:bg-gray-900/90 border dark:border-gray-700 rounded-lg shadow-lg min-w-[180px] flex flex-col animate-fade-in">
-              <button
-                type="button"
-                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                onClick={() => {
-                  setShowOptions(false);
-                  // TODO: Add voice input logic
-                }}
-              >
-                <Mic size={16} /> Voice
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                onClick={() => {
-                  setShowOptions(false);
-                  // TODO: Add image upload logic
-                }}
-              >
-                <ImageIcon size={16} /> Add Image
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-2 px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-                onClick={() => {
-                  setShowOptions(false);
-                  // TODO: Add take image logic
-                }}
-              >
-                <Camera size={16} /> Take Image
-              </button>
-            </div>
-          )}
-        </div>
         <Input
           ref={inputRef}
+          onFocus={handleInputFocus}
+          onBlur={handleInputBlur}
           placeholder="Ask FinmateAI about your finances..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           disabled={isLoading}
           className="flex-1 border-gray-300 dark:bg-gray-900/60 dark:text-white dark:border-gray-700 focus:border-primary/50 focus:ring focus:ring-primary/30 dark:focus:border-primary/60 dark:focus:ring-primary/40"
-          onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleSendMessage();
-            }
-          }}
         />
         <Button
-          type="button"
+          type="submit"
           disabled={isLoading || !inputValue.trim()}
           className="bg-primary hover:bg-primary/90 text-white dark:bg-primary-dark dark:hover:bg-primary/80"
-          onClick={handleSendMessage}
         >
           {isLoading ? (
             <>
@@ -325,7 +420,7 @@ function AndroidChatBox() {
             </>
           )}
         </Button>
-      </div>
+      </form>
     </div>
   );
 }
@@ -368,10 +463,7 @@ const FinmateAI = () => {
   useEffect(() => {
     if (!showOptions) return;
     function handleClick(e) {
-      if (
-        plusButtonRef.current &&
-        !plusButtonRef.current.contains(e.target)
-      ) {
+      if (plusButtonRef.current && !plusButtonRef.current.contains(e.target)) {
         setShowOptions(false);
       }
     }
@@ -526,7 +618,9 @@ const FinmateAI = () => {
                       AI Powered
                     </Badge>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Your personal finance assistant</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    Your personal finance assistant
+                  </p>
                 </div>
               </div>
               <div className="flex-wrap gap-2 hidden md:flex">
@@ -549,8 +643,8 @@ const FinmateAI = () => {
             <div
               className="flex-1 flex flex-col justify-end p-4 pb-28 md:pb-20 overflow-y-auto bg-transparent dark:from-gray-900/80 dark:to-gray-800/80"
               style={{
-                height: 'calc(100vh - 64px)',
-                minHeight: '0',
+                height: "calc(100vh - 64px)",
+                minHeight: "0",
               }}
             >
               <div className="max-w-4xl mx-auto space-y-4">
@@ -689,7 +783,9 @@ const FinmateAI = () => {
                             style={{ animationDelay: "600ms" }}
                           ></div>
                         </div>
-                        <span className="text-sm">FinmateAI is thinking...</span>
+                        <span className="text-sm">
+                          FinmateAI is thinking...
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -701,7 +797,10 @@ const FinmateAI = () => {
           {/* Input area */}
           <div className="p-4 border-t bg-white dark:bg-gray-900 bottom-0 mb-16 md:mb-0  right-0 w-full md:w-10/12 fixed">
             <div className="max-w-4xl mx-auto">
-              <form onSubmit={handleSendMessage} className="flex gap-2 items-center relative">
+              <form
+                onSubmit={handleSendMessage}
+                className="flex gap-2 items-center relative"
+              >
                 {/* Plus Icon Button */}
                 <div className="relative" ref={plusButtonRef}>
                   <Button
@@ -779,8 +878,8 @@ const FinmateAI = () => {
               <div className="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 justify-center">
                 <Info className="h-3 w-3" />
                 <span>
-                  FinmateAI can help with expenses, income tracking, and financial
-                  queries
+                  FinmateAI can help with expenses, income tracking, and
+                  financial queries
                 </span>
               </div>
             </div>

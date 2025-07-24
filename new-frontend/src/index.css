@@ -5,6 +5,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Light mode */
+input[type="date"] {
+  color-scheme: light;
+}
+
+/* Dark mode */
+.dark input[type="date"] {
+  color-scheme: dark;
+}
+
 @layer base {
   :root {
     /* Fin-Mate color system */
