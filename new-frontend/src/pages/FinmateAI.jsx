@@ -74,6 +74,10 @@ function AndroidChatBox() {
           
           const showHandler = (info) => {
             if (!mounted) return;
+<<<<<<< HEAD
+=======
+            console.log('Keyboard show event:', info);
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
             setKeyboardOpen(true);
             const height = info?.keyboardHeight || 0;
             setKeyboardHeight(height);
@@ -84,6 +88,10 @@ function AndroidChatBox() {
 
           const hideHandler = () => {
             if (!mounted) return;
+<<<<<<< HEAD
+=======
+            console.log('Keyboard hide event');
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
             setKeyboardOpen(false);
             setKeyboardHeight(0);
           };
@@ -112,6 +120,15 @@ function AndroidChatBox() {
           if (!mounted) return;
           const newHeight = window.visualViewport.height;
           const heightDifference = viewportHeight - newHeight;
+<<<<<<< HEAD
+=======
+          
+          console.log('Viewport change:', {
+            original: viewportHeight,
+            current: newHeight,
+            difference: heightDifference
+          });
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
 
           if (heightDifference > 150) { // Threshold for keyboard detection
             setKeyboardOpen(true);
@@ -136,6 +153,15 @@ function AndroidChatBox() {
         if (!mounted) return;
         const currentHeight = window.innerHeight;
         const heightDifference = viewportHeight - currentHeight;
+<<<<<<< HEAD
+=======
+        
+        console.log('Window resize:', {
+          original: viewportHeight,
+          current: currentHeight,
+          difference: heightDifference
+        });
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
 
         // Only trigger if significant height change and input is active
         if (inputActive && heightDifference > 150) {
@@ -213,6 +239,7 @@ function AndroidChatBox() {
 
   // Debug information
   useEffect(() => {
+<<<<<<< HEAD
     // Uncomment for debugging:
     // console.log('Keyboard state:', {
     //   keyboardOpen,
@@ -222,6 +249,16 @@ function AndroidChatBox() {
     //   isNative: Capacitor.isNativePlatform(),
     //   bottom: getBottom()
     // });
+=======
+    console.log('Keyboard state:', {
+      keyboardOpen,
+      keyboardHeight,
+      inputActive,
+      platform: Capacitor.getPlatform(),
+      isNative: Capacitor.isNativePlatform(),
+      bottom: getBottom()
+    });
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
   }, [keyboardOpen, keyboardHeight, inputActive]);
 
   const handleSendMessage = async (e) => {
@@ -239,9 +276,15 @@ function AndroidChatBox() {
         timestamp: new Date().toISOString(),
       },
     ]);
+<<<<<<< HEAD
 
     setIsLoading(true);
 
+=======
+    
+    setIsLoading(true);
+    
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
     try {
       const token = await getToken();
       const response = await fetch(`${chatbotServerUrl}/chatbot/`, {
@@ -254,6 +297,7 @@ function AndroidChatBox() {
       });
       
       const data = await response.json();
+<<<<<<< HEAD
       setMessages((prev) => [
         ...prev,
         {
@@ -263,6 +307,65 @@ function AndroidChatBox() {
           timestamp: new Date().toISOString(),
         },
       ]);
+=======
+      
+      if (data.response) {
+        try {
+          // Check if response is JSON
+          const jsonResponse = JSON.parse(data.response);
+          
+          // Format JSON response for better display
+          setMessages((prev) => [
+            ...prev,
+            {
+              content: {
+                type: jsonResponse.type,
+                amount: jsonResponse.amount,
+                description: jsonResponse.description,
+                category: jsonResponse.category,
+                date: jsonResponse.date?.split(" ")[0] || "Today",
+                from_account_id: jsonResponse.from_account_id,
+                to_account_id: jsonResponse.to_account_id,
+                account: jsonResponse.from_account_id || jsonResponse.to_account_id,
+              },
+              sender: "bot",
+              isTransaction: true,
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        } catch (e) {
+          // Not JSON, treat as regular message
+          setMessages((prev) => [
+            ...prev,
+            {
+              content: data.response,
+              sender: "bot",
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        }
+      } else if (data.error) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: `Error: ${data.error}`,
+            sender: "bot",
+            isError: true,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: "Sorry, I couldn't process that request.",
+            sender: "bot",
+            isError: true,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      }
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
     } catch (error) {
       setMessages((prev) => [
         ...prev,
@@ -284,6 +387,10 @@ function AndroidChatBox() {
   };
   return (
     <div className="flex flex-col min-h-screen bg-transparent">
+<<<<<<< HEAD
+=======
+      
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
       {/* Messages */}
       <div
         className="flex-1 overflow-y-auto px-2"
@@ -371,9 +478,13 @@ function AndroidChatBox() {
                       style={{ animationDelay: "600ms" }}
                     ></div>
                   </div>
+<<<<<<< HEAD
                   <span className="text-sm">
                     FinmateAI is thinking...
                   </span>
+=======
+                  <span className="text-sm">FinmateAI is thinking...</span>
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                 </div>
               </div>
             </div>
@@ -395,8 +506,13 @@ function AndroidChatBox() {
       >
         <Input
           ref={inputRef}
+<<<<<<< HEAD
           onFocus={handleInputFocus}
           onBlur={handleInputBlur}
+=======
+          onFocus={() => setInputActive(true)}
+          onBlur={() => setInputActive(false)}
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
           placeholder="Ask FinmateAI about your finances..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
@@ -524,8 +640,9 @@ const FinmateAI = () => {
                 description: jsonResponse.description,
                 category: jsonResponse.category,
                 date: jsonResponse.date?.split(" ")[0] || "Today",
-                account:
-                  jsonResponse.from_account_id || jsonResponse.to_account_id,
+                from_account_id: jsonResponse.from_account_id,
+                to_account_id: jsonResponse.to_account_id,
+                account: jsonResponse.from_account_id || jsonResponse.to_account_id,
               },
               sender: "bot",
               isTransaction: true,
@@ -665,11 +782,27 @@ const FinmateAI = () => {
                         <div className="bg-white dark:bg-gray-900/80 rounded-lg p-4 shadow-sm border border-primary/20 dark:border-primary/30">
                           <div className="flex items-center gap-2 mb-2">
                             <Badge
+<<<<<<< HEAD
                               className={`${msg.content.type === "income" ? "bg-green-100 text-green-800 border-green-200" : "bg-primary/10 text-primary border-primary/20"}`}
                             >
                               {msg.content.type === "income"
                                 ? "Income"
                                 : "Expense"}
+=======
+                              className={`${
+                                msg.content.type === "income" 
+                                  ? "bg-green-100 text-green-800 border-green-200" 
+                                  : msg.content.type === "transfer"
+                                    ? "bg-blue-100 text-blue-800 border-blue-200"
+                                    : "bg-primary/10 text-primary border-primary/20"
+                              }`}
+                            >
+                              {msg.content.type === "income" 
+                                ? "Income" 
+                                : msg.content.type === "transfer" 
+                                  ? "Transfer" 
+                                  : "Expense"}
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                             </Badge>
                             <span className="text-xs text-gray-500">
                               {formatTime(msg.timestamp)}
@@ -681,7 +814,17 @@ const FinmateAI = () => {
                                 Amount:
                               </span>
                               <span
+<<<<<<< HEAD
                                 className={`font-bold ${msg.content.type === "income" ? "text-green-600 dark:text-green-400" : "text-primary dark:text-primary-light"}`}
+=======
+                                className={`font-bold ${
+                                  msg.content.type === "income" 
+                                    ? "text-green-600 dark:text-green-400" 
+                                    : msg.content.type === "transfer"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-primary dark:text-primary-light"
+                                }`}
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                               >
                                 ${msg.content.amount.toFixed(2)}
                               </span>
@@ -694,6 +837,7 @@ const FinmateAI = () => {
                                 {msg.content.description}
                               </span>
                             </div>
+<<<<<<< HEAD
                             <div className="flex justify-between">
                               <span className="text-gray-700 font-medium">
                                 Category:
@@ -702,6 +846,51 @@ const FinmateAI = () => {
                                 {msg.content.category}
                               </span>
                             </div>
+=======
+                            {msg.content.type === "transfer" ? (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-700 font-medium">
+                                    From Account:
+                                  </span>
+                                  <span className="text-gray-900 dark:text-gray-200">
+                                    {msg.content.from_account_id}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-700 font-medium">
+                                    To Account:
+                                  </span>
+                                  <span className="text-gray-900 dark:text-gray-200">
+                                    {msg.content.to_account_id}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                {msg.content.category && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-700 font-medium">
+                                      Category:
+                                    </span>
+                                    <span className="text-gray-900 dark:text-gray-200">
+                                      {msg.content.category}
+                                    </span>
+                                  </div>
+                                )}
+                                {msg.content.account && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-700 font-medium">
+                                      Account:
+                                    </span>
+                                    <span className="text-gray-900 dark:text-gray-200">
+                                      {msg.content.account}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            )}
+>>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                             <div className="flex justify-between">
                               <span className="text-gray-700 font-medium">
                                 Date:
