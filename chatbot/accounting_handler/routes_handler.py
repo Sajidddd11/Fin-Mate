@@ -12,7 +12,7 @@ class AgentState(TypedDict):
 
 class RouteHandler:
     """
-    Handles routing of transactions based on their type (inflow or outflow).
+    Handles routing of transactions based on their type (inflow, outflow, or transfer).
     It processes the user input and determines the transaction type.
     """
 
@@ -47,10 +47,14 @@ class RouteHandler:
                 conversation_context += f"Assistant: {msg['content']}\n"
         
         prompt = f"""
-    You are a financial assistant. Convert this unorganized Banglish/Bangla/English sentence into structured financial natural language and detect if it is an inflow transaction, outflow transaction, or query of transaction.
+    You are a financial assistant. Convert this unorganized Banglish/Bangla/English sentence into structured financial natural language and detect if it is an inflow transaction, outflow transaction, transfer transaction, or query of transaction.
 
     For inflow or outflow transactions:
     `The provided text should contain information of amount of money, medium of transaction (such as cash, bank, cheque, mobile banking (bKash, Rocket, Nagad, etc.), card, etc.), and a description of the transaction. If the input is not clear and if you cannot guess the type of transaction, ask the user to clarify.`
+    
+    For transfer transactions:
+    `The provided text should contain information about transferring money from one account to another, including the amount, source account, destination account, and optionally a description. If the input is not clear about being a transfer between accounts, ask the user to clarify.`
+    
     For queries:
     `The provided text should contain queries about transactions, balance, total inflow, total outflow, etc. If the input is not clear and if you cannot guess the type of query, ask the user to clarify.`
 
@@ -65,7 +69,7 @@ class RouteHandler:
     Current user input: "{user_input}"
     
     Return in JSON (no explanations, no markdown, no triple backticks, no quotes around the JSON block) with:
-    {{"type": "INFLOW"/"OUTFLOW"/"BOTH"/"QUERY", "description": "refined natural description that incorporates context from the conversation"}}
+    {{"type": "INFLOW"/"OUTFLOW"/"TRANSFER"/"BOTH"/"QUERY", "description": "refined natural description that incorporates context from the conversation"}}
     """
         print(f"[Router] Input: {user_input}")
         print(f"[Router] Context: {conversation_context}")
@@ -128,6 +132,13 @@ class RouteHandler:
                 )
 
             return "outflow"
+        elif tx_type == "TRANSFER":
+            if self.msg_obj:
+                await self.msg_obj.edit_text(
+                    "I will now process your transfer transaction. Please wait..."
+                )
+
+            return "transfer"
         elif tx_type == "QUERY":
             if self.msg_obj:
                 await self.msg_obj.edit_text(

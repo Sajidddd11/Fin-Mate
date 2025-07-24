@@ -268,15 +268,62 @@ function AndroidChatBox() {
       
       const data = await response.json();
       
-      setMessages((prev) => [
-        ...prev,
-        {
-          content: data.response || data.error || "Sorry, I couldn't process that request.",
-          sender: "bot",
-          isError: !!data.error,
-          timestamp: new Date().toISOString(),
-        },
-      ]);
+      if (data.response) {
+        try {
+          // Check if response is JSON
+          const jsonResponse = JSON.parse(data.response);
+          
+          // Format JSON response for better display
+          setMessages((prev) => [
+            ...prev,
+            {
+              content: {
+                type: jsonResponse.type,
+                amount: jsonResponse.amount,
+                description: jsonResponse.description,
+                category: jsonResponse.category,
+                date: jsonResponse.date?.split(" ")[0] || "Today",
+                from_account_id: jsonResponse.from_account_id,
+                to_account_id: jsonResponse.to_account_id,
+                account: jsonResponse.from_account_id || jsonResponse.to_account_id,
+              },
+              sender: "bot",
+              isTransaction: true,
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        } catch (e) {
+          // Not JSON, treat as regular message
+          setMessages((prev) => [
+            ...prev,
+            {
+              content: data.response,
+              sender: "bot",
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+        }
+      } else if (data.error) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: `Error: ${data.error}`,
+            sender: "bot",
+            isError: true,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: "Sorry, I couldn't process that request.",
+            sender: "bot",
+            isError: true,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+      }
     } catch (error) {
       setMessages((prev) => [
         ...prev,
@@ -537,8 +584,9 @@ const FinmateAI = () => {
                 description: jsonResponse.description,
                 category: jsonResponse.category,
                 date: jsonResponse.date?.split(" ")[0] || "Today",
-                account:
-                  jsonResponse.from_account_id || jsonResponse.to_account_id,
+                from_account_id: jsonResponse.from_account_id,
+                to_account_id: jsonResponse.to_account_id,
+                account: jsonResponse.from_account_id || jsonResponse.to_account_id,
               },
               sender: "bot",
               isTransaction: true,
@@ -678,11 +726,19 @@ const FinmateAI = () => {
                         <div className="bg-white dark:bg-gray-900/80 rounded-lg p-4 shadow-sm border border-primary/20 dark:border-primary/30">
                           <div className="flex items-center gap-2 mb-2">
                             <Badge
-                              className={`${msg.content.type === "income" ? "bg-green-100 text-green-800 border-green-200" : "bg-primary/10 text-primary border-primary/20"}`}
+                              className={`${
+                                msg.content.type === "income" 
+                                  ? "bg-green-100 text-green-800 border-green-200" 
+                                  : msg.content.type === "transfer"
+                                    ? "bg-blue-100 text-blue-800 border-blue-200"
+                                    : "bg-primary/10 text-primary border-primary/20"
+                              }`}
                             >
-                              {msg.content.type === "income"
-                                ? "Income"
-                                : "Expense"}
+                              {msg.content.type === "income" 
+                                ? "Income" 
+                                : msg.content.type === "transfer" 
+                                  ? "Transfer" 
+                                  : "Expense"}
                             </Badge>
                             <span className="text-xs text-gray-500">
                               {formatTime(msg.timestamp)}
@@ -694,7 +750,13 @@ const FinmateAI = () => {
                                 Amount:
                               </span>
                               <span
-                                className={`font-bold ${msg.content.type === "income" ? "text-green-600 dark:text-green-400" : "text-primary dark:text-primary-light"}`}
+                                className={`font-bold ${
+                                  msg.content.type === "income" 
+                                    ? "text-green-600 dark:text-green-400" 
+                                    : msg.content.type === "transfer"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-primary dark:text-primary-light"
+                                }`}
                               >
                                 ${msg.content.amount.toFixed(2)}
                               </span>
@@ -707,14 +769,49 @@ const FinmateAI = () => {
                                 {msg.content.description}
                               </span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-gray-700 font-medium">
-                                Category:
-                              </span>
-                              <span className="text-gray-900 dark:text-gray-200">
-                                {msg.content.category}
-                              </span>
-                            </div>
+                            {msg.content.type === "transfer" ? (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-700 font-medium">
+                                    From Account:
+                                  </span>
+                                  <span className="text-gray-900 dark:text-gray-200">
+                                    {msg.content.from_account_id}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-700 font-medium">
+                                    To Account:
+                                  </span>
+                                  <span className="text-gray-900 dark:text-gray-200">
+                                    {msg.content.to_account_id}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                {msg.content.category && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-700 font-medium">
+                                      Category:
+                                    </span>
+                                    <span className="text-gray-900 dark:text-gray-200">
+                                      {msg.content.category}
+                                    </span>
+                                  </div>
+                                )}
+                                {msg.content.account && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-700 font-medium">
+                                      Account:
+                                    </span>
+                                    <span className="text-gray-900 dark:text-gray-200">
+                                      {msg.content.account}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            )}
                             <div className="flex justify-between">
                               <span className="text-gray-700 font-medium">
                                 Date:
