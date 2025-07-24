@@ -78,11 +78,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
     from_account_id: "",
     to_account_id: "",
     date: new Date().toISOString().split("T")[0],
-<<<<<<< HEAD
     time: new Date().toTimeString().slice(0, 5), // HH:MM
-=======
-    time: new Date().toTimeString().slice(0,5), // HH:MM
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
     notes: "",
   });
 
@@ -157,13 +153,9 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       date: formData.date,
       from_account_id: formData.from_account_id || null,
       to_account_id: formData.to_account_id || null,
-<<<<<<< HEAD
       created_at: new Date(
         `${formData.date}T${formData.time}:00`,
       ).toISOString(),
-=======
-      created_at: new Date(`${formData.date}T${formData.time}:00`).toISOString(),
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
     };
 
     createTransaction(transactionData);
@@ -182,11 +174,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       from_account_id: "",
       to_account_id: "",
       date: new Date().toISOString().split("T")[0],
-<<<<<<< HEAD
       time: new Date().toTimeString().slice(0, 5),
-=======
-      time: new Date().toTimeString().slice(0,5),
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
       notes: "",
     });
     setCapturedImage(null);
@@ -275,7 +263,6 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
         if (data.transaction) {
           // Update form with the extracted data
           setFormData({
-<<<<<<< HEAD
             description: data.transaction.description || "",
             amount: data.transaction.amount?.toString() || "",
             category: data.transaction.category || "",
@@ -287,17 +274,6 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
             time:
               data.transaction.time || new Date().toTimeString().slice(0, 5),
             notes: "",
-=======
-            description: data.transaction.description || '',
-            amount: data.transaction.amount?.toString() || '',
-            category: data.transaction.category || '',
-            type: data.transaction.type || 'expense',
-            from_account_id: data.transaction.from_account_id || '',
-            to_account_id: data.transaction.to_account_id || '',
-            date: data.transaction.date || new Date().toISOString().split('T')[0],
-            time: data.transaction.time || new Date().toTimeString().slice(0,5),
-            notes: '',
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
           });
 
           // Show confirmation dialog
@@ -376,7 +352,6 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-<<<<<<< HEAD
               <div className="grid grid-cols-2 gap-4 items-center">
                 <div className="space-y-1">
                   <Label htmlFor="date">Date</Label>
@@ -417,28 +392,6 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {(formData.type === "expense" ||
                   formData.type === "transfer") && (
-=======
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="date"
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => handleChange("date", e.target.value)}
-                  />
-                  <Input
-                    id="time"
-                    type="time"
-                    value={formData.time}
-                    onChange={(e) => handleChange("time", e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {(formData.type === "expense" || formData.type === "transfer") && (
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                   <div className="space-y-2">
                     <Label htmlFor="fromAccount">
                       From Account {formData.type === "expense" ? "*" : ""}
@@ -463,18 +416,12 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     </Select>
                   </div>
                 )}
-<<<<<<< HEAD
                 {(formData.type === "income" ||
                   formData.type === "transfer") && (
                   <div className="space-y-2">
                     <Label htmlFor="toAccount">
                       To Account {formData.type !== "expense" ? "*" : ""}
                     </Label>
-=======
-                {(formData.type === "income" || formData.type === "transfer") && (
-                  <div className="space-y-2">
-                    <Label htmlFor="toAccount">To Account {formData.type !== "expense" ? "*" : ""}</Label>
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
                     <Select
                       value={formData.to_account_id}
                       onValueChange={(value) =>
@@ -495,27 +442,6 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     </Select>
                   </div>
                 )}
-<<<<<<< HEAD
-=======
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Select
-                    value={formData.category}
-                    onValueChange={(value) => handleChange("category", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filteredCategories.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
-                          {category.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
               </div>
 
               <div className="space-y-2">
@@ -828,13 +754,8 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </SelectContent>
               </Select>
             </div>
-<<<<<<< HEAD
 
             <div className="space-y-2">
-=======
-          
-          <div className="space-y-2">
->>>>>>> 346005bc03929397451fb9348527f3410aa09e0d
               <Label htmlFor="confirm-description">Description</Label>
               <Input
                 id="confirm-description"
