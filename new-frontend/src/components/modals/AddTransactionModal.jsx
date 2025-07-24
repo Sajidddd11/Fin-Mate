@@ -335,7 +335,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {(formData.type === "expense" || formData.type === "transfer") && (
                   <div className="space-y-2">
                     <Label htmlFor="fromAccount">From Account {formData.type === "expense" ? "*" : ""}</Label>
@@ -356,7 +356,26 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                     </Select>
                   </div>
                 )}
-                {/* Move Category into the same row as From Account */}
+                {(formData.type === "income" || formData.type === "transfer") && (
+                  <div className="space-y-2">
+                    <Label htmlFor="toAccount">To Account {formData.type !== "expense" ? "*" : ""}</Label>
+                    <Select
+                      value={formData.to_account_id}
+                      onValueChange={(value) => handleChange("to_account_id", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select account" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {accounts && accounts.map((account) => (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.name} ({account.type})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
                   <Select
@@ -654,8 +673,8 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                 </SelectContent>
               </Select>
             </div>
-            
-            <div className="space-y-2">
+          
+          <div className="space-y-2">
               <Label htmlFor="confirm-description">Description</Label>
               <Input
                 id="confirm-description"
