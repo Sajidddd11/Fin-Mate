@@ -289,6 +289,12 @@ class SmsBroadcastService {
     try {
       console.log('SMS received:', data);
       
+      // Skip processing in foreground to prevent duplicate transactions
+      // The background SmsProcessingService will handle this SMS
+      console.log('Skipping foreground SMS processing to prevent duplicates. Background service will handle this.');
+      return;
+      
+      // The code below will no longer execute in the foreground
       // Check if this is from a bank sender
       const normalizedAddress = this.normalizePhoneNumber(data.address);
       console.log(`Normalized address: "${normalizedAddress}" from original: "${data.address}"`);
