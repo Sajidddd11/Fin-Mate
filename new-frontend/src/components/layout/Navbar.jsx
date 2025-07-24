@@ -98,14 +98,25 @@ export const Navbar = ({ isMobileDrawerOpen, setIsMobileDrawerOpen }) => {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10">
-                  <AvatarImage src={user?.avatar || user?.avatar_url || "/placeholder-avatar.jpg"} alt={user?.name} />
+                  <AvatarImage src={user?.image || user?.photoURL || user?.avatar || user?.avatar_url || "/placeholder-avatar.jpg"} alt={user?.name} />
                   <AvatarFallback className="bg-finmate-primary text-white">
                     {user?.name?.[0]?.toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuContent
+              className="w-56"
+              align="end"
+              forceMount
+              style={{
+                zIndex: 9999, // Use a very high z-index
+                position: "fixed", // Ensure it's above all stacking contexts
+                top: "0px", // Adjust as needed to match your navbar height
+                right: "16px", // Adjust as needed for alignment
+                boxShadow: "0 8px 32px rgba(0,0,0,0.18)", // Optional: stronger shadow for visibility
+              }}
+            >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium leading-none">{user?.name || "User"}</p>
@@ -115,11 +126,26 @@ export const Navbar = ({ isMobileDrawerOpen, setIsMobileDrawerOpen }) => {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/profile")}>Profile</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/settings")}>Settings</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/support")}>Support</DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => navigate("/profile")} 
+                className="cursor-pointer"
+              >
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => navigate("/settings")} 
+                className="cursor-pointer"
+              >
+                Settings
+              </DropdownMenuItem>
+              {/* <DropdownMenuItem onClick={() => navigate("/support")}>Support</DropdownMenuItem> */}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>Log out</DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={handleLogout} 
+                className="cursor-pointer"
+              >
+                Log out
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
