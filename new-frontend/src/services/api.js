@@ -810,11 +810,6 @@ export const analyticsAPI = {
 
   getIncomeVsExpenses: (params = {}) =>
     apiClient.get("/analytics/income-vs-expenses", params),
-
-  getTrendAnalysis: (params = {}) => apiClient.get("/analytics/trends", params),
-
-  getNetWorthHistory: (params = {}) =>
-    apiClient.get("/analytics/net-worth", params),
 };
 
 // Houses Services

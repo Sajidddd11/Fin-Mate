@@ -1,11 +1,9 @@
 import React, { useState } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
-import { GlassCard } from "@/components/ui/glass-card";
-import { Button } from "@/components/ui/button";
-import { BarChart3, PieChart, TrendingUp, Download, Calendar, ChevronDown } from "lucide-react";
-import { ExportReportModal } from "@/components/modals/ExportReportModal";
-import { useAnalytics } from "@/hooks/useApi";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { PieChart, TrendingUp, Calendar } from "lucide-react";
+import { useAnalytics } from "@/hooks/useApi";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -18,7 +16,6 @@ import { Progress } from "@/components/ui/progress";
 import FormatTaka from "@/components/ui/FormatTaka";
 
 const Analytics = () => {
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [timeRange, setTimeRange] = useState("month");
   
   // Get analytics data from the API
@@ -28,19 +25,11 @@ const Analytics = () => {
     isLoading 
   } = useAnalytics({ period: timeRange });
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2
-    }).format(amount);
-  };
-
   const formatPercentage = (value) => {
     return `${value.toFixed(1)}%`;
   };
 
-  // Generate random colors for chart segments
+  // Generate colors for chart segments
   const getColorForIndex = (index) => {
     const colors = [
       'bg-blue-500',
@@ -66,10 +55,10 @@ const Analytics = () => {
               Analytics
             </h1>
             <p className="text-gray-600 dark:text-gray-300 mt-1 text-sm sm:text-base">
-              Insights and reports on your financial data
+              Insights on your financial data
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div>
             <Select
               value={timeRange}
               onValueChange={setTimeRange}
@@ -81,19 +70,11 @@ const Analytics = () => {
                 </div>
               </SelectTrigger>
               <SelectContent className="dark:bg-gray-900 dark:border-gray-700">
-                <SelectItem value="month" className="dark:text-white dark:hover:bg-gray-800">Last Month</SelectItem>
-                <SelectItem value="quarter" className="dark:text-white dark:hover:bg-gray-800">Last Quarter</SelectItem>
-                <SelectItem value="year" className="dark:text-white dark:hover:bg-gray-800">Last Year</SelectItem>
+                <SelectItem value="month" className="dark:text-white dark:hover:bg-gray-800">Current Month</SelectItem>
+                <SelectItem value="quarter" className="dark:text-white dark:hover:bg-gray-800">Last 3 Months</SelectItem>
+                <SelectItem value="year" className="dark:text-white dark:hover:bg-gray-800">Last 12 Months</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              variant="outline"
-              onClick={() => setIsExportModalOpen(true)}
-              className="w-full sm:w-auto dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export Report
-            </Button>
           </div>
         </div>
 
@@ -167,7 +148,6 @@ const Analytics = () => {
                 </div>
               ) : (
                 <div className="py-8 text-center text-gray-500 dark:text-gray-400">
-                  <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-30" />
                   <p>No spending data available for this period</p>
                 </div>
               )}
@@ -207,13 +187,6 @@ const Analytics = () => {
                       className="h-2 bg-gray-100 dark:bg-gray-800"
                       indicatorClassName="bg-blue-500 dark:bg-blue-400"
                     />
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      {incomeVsExpenses.summary.savingsRate >= 20 
-                        ? "Great job! You're saving a healthy portion of your income."
-                        : incomeVsExpenses.summary.savingsRate > 0
-                          ? "You're saving, but there might be room for improvement."
-                          : "Consider reducing expenses to increase your savings rate."}
-                    </p>
                   </div>
                   
                   {incomeVsExpenses.periods && incomeVsExpenses.periods.length > 0 && (
@@ -238,30 +211,13 @@ const Analytics = () => {
                 </div>
               ) : (
                 <div className="py-8 text-center text-gray-500 dark:text-gray-400">
-                  <TrendingUp className="h-12 w-12 mx-auto mb-3 opacity-30" />
                   <p>No income and expense data available for this period</p>
                 </div>
               )}
             </Card>
           </div>
         )}
-
-        {/* Net Worth & Trends - These would be added in a future update */}
-        <GlassCard variant="premium" className="text-center py-10 sm:py-16 dark:bg-gradient-to-br dark:from-gray-900/80 dark:to-gray-800/80 dark:border-gray-700">
-          <BarChart3 className="h-12 w-12 sm:h-16 sm:w-16 text-finmate-info dark:text-finmate-info-light mx-auto mb-4 sm:mb-6" />
-          <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">
-            Advanced Analytics
-          </h3>
-          <p className="text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
-            Unlock advanced features like net worth tracking, trend analysis, and personalized financial insights.
-          </p>
-        </GlassCard>
       </div>
-
-      <ExportReportModal
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-      />
     </ResponsiveLayout>
   );
 };
