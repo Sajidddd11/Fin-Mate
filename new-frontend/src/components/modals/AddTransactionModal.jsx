@@ -271,7 +271,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleCloseModal}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-full sm:w-[500px] sm:h-[600px] sm:top-1/2 sm:left-1/2 sm:transform sm:-translate-x-1/2 sm:-translate-y-1/2 sm:fixed sm:p-8" style={{ height: '600px' }}>
           <DialogHeader>
             <DialogTitle>Add New Transaction</DialogTitle>
           </DialogHeader>
@@ -336,9 +336,9 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                {(formData.type === "expense" || formData.type === "transfer") && (
+                {(formData.type === "expense" || formData.type === "income" || formData.type === "transfer") && (
                   <div className="space-y-2">
-                    <Label htmlFor="fromAccount">From Account {formData.type === "expense" ? "*" : ""}</Label>
+                    <Label htmlFor="fromAccount">From Account{formData.type === "expense" || formData.type === "income" ? " *" : ""}</Label>
                     <Select
                       value={formData.from_account_id}
                       onValueChange={(value) => handleChange("from_account_id", value)}
@@ -376,6 +376,28 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                   </Select>
                 </div>
               </div>
+
+              {/* Show To Account only for transfer */}
+              {formData.type === "transfer" && (
+                <div className="space-y-2">
+                  <Label htmlFor="toAccount">To Account *</Label>
+                  <Select
+                    value={formData.to_account_id}
+                    onValueChange={(value) => handleChange("to_account_id", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select account" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts && accounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.name} ({account.type})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
@@ -593,7 +615,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
             </div>
             
             <div className="grid grid-cols-2 gap-4">
-              {(formData.type === "expense" || formData.type === "transfer") && (
+              {(formData.type === "expense" || formData.type === "income" || formData.type === "transfer") && (
                 <div className="space-y-2">
                   <Label htmlFor="confirm-fromAccount">From Account</Label>
                   <Select
@@ -613,8 +635,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
                   </Select>
                 </div>
               )}
-              
-              {(formData.type === "income" || formData.type === "transfer") && (
+              {(formData.type === "transfer") && (
                 <div className="space-y-2">
                   <Label htmlFor="confirm-toAccount">To Account</Label>
                   <Select
