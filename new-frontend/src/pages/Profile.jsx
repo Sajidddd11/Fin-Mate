@@ -8,9 +8,6 @@ import { useAuthContext } from "@/contexts/AuthContext";
 const initialProfile = {
   name: "",
   image: null,
-  contact: "",
-  bkash: "",
-  account: "",
 };
 
 const Profile = () => {
@@ -91,49 +88,21 @@ const Profile = () => {
           {/* Avatar */}
           <div className="flex flex-col sm:flex-row gap-4 items-center w-full">
             <div className="flex flex-col items-center mb-4 sm:mb-6">
-              <label
-                htmlFor="image-upload"
+              <div
                 className={cn(
-                  "w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-finmate-primary/20 to-finmate-secondary/20 flex items-center justify-center border-2 border-finmate-primary/30 overflow-hidden shadow-md transition-all duration-200 dark:border-gray-700 dark:bg-gray-800",
-                  editMode ? "cursor-pointer hover:scale-105" : "",
+                  "w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-finmate-primary/20 to-finmate-secondary/20 flex items-center justify-center border-2 border-finmate-primary/30 overflow-hidden shadow-md transition-all duration-200 dark:border-gray-700 dark:bg-gray-800"
                 )}
               >
-                {editMode ? (
-                  <>
-                    {preview ? (
-                      <img
-                        src={preview}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : profile.image ? (
-                      <img
-                        src={profile.image}
-                        alt="Avatar"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-gray-400 dark:text-gray-500 text-4xl">+</span>
-                    )}
-                    <input
-                      id="image-upload"
-                      type="file"
-                      name="image"
-                      accept="image/*"
-                      onChange={handleChange}
-                      className="hidden"
-                    />
-                  </>
-                ) : profile.image ? (
+                {user?.image || user?.photoURL ? (
                   <img
-                    src={profile.image}
+                    src={user.image || user.photoURL}
                     alt="Avatar"
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <span className="text-gray-400 dark:text-gray-500 text-4xl">+</span>
                 )}
-              </label>
+              </div>
             </div>
             {/* Name */}
             <div className="mb-2 text-center sm:text-left w-full">
@@ -158,57 +127,6 @@ const Profile = () => {
               Email:
             </span>
             <span className="text-gray-800 dark:text-white break-all">{user?.email}</span>
-          </div>
-          {/* Details */}
-          <div className="w-full flex flex-col gap-4 mb-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
-                Contact Number:
-              </span>
-              {editMode ? (
-                <input
-                  type="text"
-                  name="contact"
-                  value={form.contact}
-                  onChange={handleChange}
-                  className="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-finmate-primary focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
-                />
-              ) : (
-                <span className="text-gray-800 dark:text-white">{profile.contact}</span>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
-                bKash Number:
-              </span>
-              {editMode ? (
-                <input
-                  type="text"
-                  name="bkash"
-                  value={form.bkash}
-                  onChange={handleChange}
-                  className="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-finmate-primary focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
-                />
-              ) : (
-                <span className="text-gray-800 dark:text-white">{profile.bkash}</span>
-              )}
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-              <span className="font-medium text-gray-600 dark:text-gray-300 w-full sm:w-32 md:w-40">
-                Account Details:
-              </span>
-              {editMode ? (
-                <textarea
-                  name="account"
-                  value={form.account}
-                  onChange={handleChange}
-                  className="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-finmate-primary focus:outline-none bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600"
-                  rows={3}
-                />
-              ) : (
-                <span className="text-gray-800 dark:text-white">{profile.account}</span>
-              )}
-            </div>
           </div>
           {/* Save/Cancel Buttons */}
           {editMode && (

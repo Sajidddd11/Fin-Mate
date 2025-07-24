@@ -14,7 +14,7 @@ export const OverviewCard = ({
   return (
     <GlassCard
       className={cn(
-        "shadow-md hover:shadow-premium transition-all duration-300 border border-blue-200 dark:border-blue-400 bg-opacity-15",
+        "shadow-md hover:shadow-premium transition-all duration-300 border border-blue-200 dark:border-blue-100 bg-opacity-15",
         className,
       )}
       
