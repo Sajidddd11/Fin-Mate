@@ -10,6 +10,8 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Edit,
+  Trash,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,17 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { useRef, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogAction,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 
 export const TransactionManager = () => {
   const { toast } = useToast();
@@ -43,6 +56,11 @@ export const TransactionManager = () => {
   const dateBtnRef = useRef(null);
   const [popoverStyle, setPopoverStyle] = useState({ top: 0, left: 0 });
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+  // Edit/delete modal state
+  const [editTransaction, setEditTransaction] = useState(null);
+  const [deleteTransactionId, setDeleteTransactionId] = useState(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     if (datePopoverOpen && dateBtnRef.current) {
@@ -99,7 +117,7 @@ export const TransactionManager = () => {
   }, [datePopoverOpen]);
 
   // Use the useTransactions hook to fetch transactions
-  const { transactions, isLoading, refetch } = useTransactions();
+  const { transactions, isLoading, refetch, updateTransaction, deleteTransaction } = useTransactions();
 
   // Add a handler for the refresh button
   const handleRefresh = () => {
@@ -172,6 +190,16 @@ export const TransactionManager = () => {
       }
     };
     input.click();
+  };
+
+  // Handler for edit
+  const handleEdit = (transaction) => {
+    setEditTransaction(transaction);
+  };
+  // Handler for delete
+  const handleDelete = (id) => {
+    setDeleteTransactionId(id);
+    setIsDeleteDialogOpen(true);
   };
 
   // Helper to get DatePicker input text color based on Tailwind dark mode
@@ -660,6 +688,27 @@ export const TransactionManager = () => {
                             </div>
                           </div>
                         </div>
+                        {/* Edit/Delete Buttons */}
+                        <div className="ml-4 flex flex-col gap-2 items-end">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-gray-500 hover:text-finmate-primary"
+                            onClick={() => handleEdit(transaction)}
+                            aria-label="Edit Transaction"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-gray-500 hover:text-red-500"
+                            onClick={() => handleDelete(transaction.id)}
+                            aria-label="Delete Transaction"
+                          >
+                            <Trash className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -855,6 +904,47 @@ export const TransactionManager = () => {
           isOpen={isExportModalOpen}
           onClose={() => setIsExportModalOpen(false)}
         />
+
+        {/* Edit Transaction Modal */}
+        {editTransaction && (
+          <AddTransactionModal
+            isOpen={!!editTransaction}
+            onClose={() => setEditTransaction(null)}
+            initialValues={editTransaction}
+            mode="edit"
+            onSubmit={(data) => {
+              updateTransaction({ id: editTransaction.id, data });
+              setEditTransaction(null);
+            }}
+          />
+        )}
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete this transaction? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (deleteTransactionId) {
+                    deleteTransaction(deleteTransactionId);
+                    setDeleteTransactionId(null);
+                    setIsDeleteDialogOpen(false);
+                  }
+                }}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </>
   );

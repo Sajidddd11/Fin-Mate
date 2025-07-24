@@ -59,7 +59,7 @@ const categories = [
   { type: "transfer", value: "transfer", label: "Transfer" },
 ];
 
-export const AddTransactionModal = ({ isOpen, onClose }) => {
+export const AddTransactionModal = ({ isOpen, onClose, initialValues = null, onSubmit = null, mode = "add" }) => {
   const { toast } = useToast();
   const {
     createTransaction,
@@ -90,6 +90,26 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
   const fileInputRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+
+  // If initialValues change, prefill form
+  React.useEffect(() => {
+    if (initialValues) {
+      setFormData({
+        description: initialValues.description || "",
+        amount: initialValues.amount?.toString() || "",
+        category: initialValues.category || "",
+        type: initialValues.type || "expense",
+        from_account_id: initialValues.from_account_id || initialValues.fromAccountId || "",
+        to_account_id: initialValues.to_account_id || initialValues.toAccountId || "",
+        date: initialValues.date ? initialValues.date.slice(0, 10) : new Date().toISOString().split("T")[0],
+        time: initialValues.date ? new Date(initialValues.date).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5),
+        notes: initialValues.notes || "",
+      });
+    } else {
+      resetForm();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialValues, isOpen]);
 
   // Handle form submission
   const handleSubmit = (e) => {
@@ -153,12 +173,14 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       date: formData.date,
       from_account_id: formData.from_account_id || null,
       to_account_id: formData.to_account_id || null,
-      created_at: new Date(
-        `${formData.date}T${formData.time}:00`,
-      ).toISOString(),
+      created_at: initialValues?.created_at || new Date(`${formData.date}T${formData.time}:00`).toISOString(),
     };
 
-    createTransaction(transactionData);
+    if (onSubmit) {
+      onSubmit(transactionData);
+    } else {
+      createTransaction(transactionData);
+    }
 
     // Reset form and close modal
     resetForm();
@@ -308,7 +330,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
       <Dialog open={isOpen} onOpenChange={handleCloseModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add New Transaction</DialogTitle>
+            <DialogTitle>{mode === "edit" ? "Edit Transaction" : "Add New Transaction"}</DialogTitle>
           </DialogHeader>
 
           {!scanMode ? (
@@ -467,7 +489,7 @@ export const AddTransactionModal = ({ isOpen, onClose }) => {
               <DialogFooter className="flex justify-between">
                 <ScanReceiptButton onTransactionCreated={onClose} />
                 <Button type="submit" disabled={isCreating}>
-                  {isCreating ? "Adding..." : "Add Transaction"}
+                  {isCreating ? (mode === "edit" ? "Saving..." : "Adding...") : (mode === "edit" ? "Save Changes" : "Add Transaction")}
                 </Button>
               </DialogFooter>
             </form>
