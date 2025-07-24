@@ -2,23 +2,30 @@ import React, { useState } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
-import { Target, Plus, TrendingUp, Calendar, Trash2, Edit, PlusCircle } from "lucide-react";
+import { Target, Plus, TrendingUp, Calendar, Trash2, Edit, PlusCircle, Sparkles } from "lucide-react";
 import { CreateGoalModal } from "@/components/modals/CreateGoalModal";
 import { DeleteConfirmationModal } from "@/components/modals/DeleteConfirmationModal";
+import { AiSuggestionsModal } from "@/components/modals/AiSuggestionsModal";
 import { useGoals } from "@/hooks/useApi";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import FormatTaka from "@/components/ui/FormatTaka";
+import { useToast } from "@/hooks/use-toast";
+import { goalsAPI } from "@/services/api";
 
 const Goals = () => {
   const [isCreateGoalModalOpen, setIsCreateGoalModalOpen] = useState(false);
   const [isContributionModalOpen, setIsContributionModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAiSuggestionsModalOpen, setIsAiSuggestionsModalOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
   const [goalToDelete, setGoalToDelete] = useState(null);
+  const [isLoadingAiSuggestions, setIsLoadingAiSuggestions] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState("");
   const { goals, isLoading, createGoal, updateGoal, deleteGoal, addContribution, refetch } = useGoals();
+  const { toast } = useToast();
 
   const handleCreateGoal = (goalData) => {
     createGoal(goalData, {
@@ -78,6 +85,25 @@ const Goals = () => {
     });
   };
 
+  const handleGetAiSuggestions = async () => {
+    try {
+      setIsLoadingAiSuggestions(true);
+      setAiSuggestions("");
+      setIsAiSuggestionsModalOpen(true);
+      
+      // Call backend endpoint for AI suggestions
+      const response = await goalsAPI.getAiSuggestions();
+      
+      // Set the suggestions to display in the modal
+      setAiSuggestions(response.suggestions || "No suggestions available at this time.");
+    } catch (error) {
+      console.error("Error getting AI suggestions:", error);
+      setAiSuggestions("Failed to get AI suggestions. Please try again.");
+    } finally {
+      setIsLoadingAiSuggestions(false);
+    }
+  };
+
   const formatDate = (dateString) => {
     const date = new Date(dateString);
     return new Intl.DateTimeFormat('en-US', {
@@ -124,17 +150,29 @@ const Goals = () => {
               Track progress towards your financial goals
             </p>
           </div>
-          <Button
-            className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white w-full sm:w-auto dark:from-finmate-primary/80 dark:to-finmate-secondary/80 dark:text-white"
-            size="sm"
-            onClick={() => {
-              setSelectedGoal(null);
-              setIsCreateGoalModalOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Create Goal
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto dark:bg-gray-900/60 dark:text-white dark:border-gray-700 dark:hover:bg-gray-800/80"
+              onClick={handleGetAiSuggestions}
+              disabled={isLoadingAiSuggestions}
+            >
+              <Sparkles className="h-4 w-4 mr-2 text-amber-500" />
+              AI Suggestions
+            </Button>
+            <Button
+              className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white w-full sm:w-auto dark:from-finmate-primary/80 dark:to-finmate-secondary/80 dark:text-white"
+              size="sm"
+              onClick={() => {
+                setSelectedGoal(null);
+                setIsCreateGoalModalOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Create Goal
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -290,6 +328,13 @@ const Goals = () => {
         title="Delete Goal"
         description="Are you sure you want to delete this goal? This action cannot be undone."
         itemName={goalToDelete?.name}
+      />
+      
+      <AiSuggestionsModal
+        isOpen={isAiSuggestionsModalOpen}
+        onClose={() => setIsAiSuggestionsModalOpen(false)}
+        suggestions={aiSuggestions}
+        isLoading={isLoadingAiSuggestions}
       />
     </ResponsiveLayout>
   );

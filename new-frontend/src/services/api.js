@@ -604,6 +604,8 @@ export const goalsAPI = {
     apiClient.post(`/goals/${id}/contribution`, contributionData),
 
   getProjection: (id) => apiClient.get(`/goals/${id}/projection`),
+  
+  getAiSuggestions: () => apiClient.get("/goals/ai-suggestions"),
 };
 
 // Notification Services

@@ -18,7 +18,7 @@ const officialCategories = [
 
 // Function to map categories
 function mapCategory(category) {
-  if (!category) return 'Uncategorized';
+  if (!category) return 'other_expense';
   
   // Check if the category is in our official list (case-insensitive)
   const normalizedCategory = category.toLowerCase().trim();
@@ -37,7 +37,8 @@ function mapCategory(category) {
     return matchedCategory;
   }
   
-  return 'Other';
+  // Map everything else to other_expense for consistency
+  return 'other_expense';
 }
 
 // Helper function to determine date range based on period
