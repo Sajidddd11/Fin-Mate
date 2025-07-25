@@ -185,7 +185,7 @@ const Dashboard = () => {
             changeType={overview?.balanceChangeType || "positive"}
             icon={Wallet}
             description="from last month"
-            className="col-span-2"
+            className="col-span-2 md:col-span-1"
           />
           <OverviewCard
             title="Monthly Income"
