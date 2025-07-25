@@ -6,6 +6,7 @@ import {
   CreditCard,
   Target,
   PieChart,
+  DownloadCloudIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -23,9 +24,9 @@ const quickActions = [
     color: "bg-finmate-primary",
   },
   {
-    icon: Upload,
-    label: "Import Data",
-    description: "Upload CSV or connect bank",
+    icon: DownloadCloudIcon,
+    label: "Export Data",
+    description: "Download CSV or PDF",
     color: "bg-finmate-secondary",
   },
   {
@@ -54,7 +55,7 @@ export const QuickActions = () => {
       case "Add Transaction":
         setIsAddTransactionModalOpen(true);
         break;
-      case "Import Data":
+      case "Export Data":
         setIsExportModalOpen(true);
         break;
       case "Set Goal":
