@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import {
@@ -44,6 +44,11 @@ const MealAttendance = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth() + 1; // JavaScript months are 0-indexed
+  
+  // Debounce related state
+  const pendingUpdatesRef = useRef({});
+  const updateTimeoutsRef = useRef({});
+  const lockRef = useRef({});
 
   // Use the hooks
   const { house } = useHouseDetails(id);
@@ -78,20 +83,95 @@ const MealAttendance = () => {
     setCurrentDate((prevDate) => addMonths(prevDate, 1));
   };
 
-  // Handle attendance toggle
+  // Handle attendance toggle with debouncing and locking
   const handleAttendanceToggle = (date, mealType, isPresent) => {
     // Format date in YYYY-MM-DD format in local timezone
     const formattedDate = format(date, "yyyy-MM-dd");
-    const data = { [mealType]: !isPresent };
+    const updateKey = `${formattedDate}-${mealType}`;
     
-    // Let the hook handle optimistic updates
-    updateAttendance({ date: formattedDate, data });
+    // If this specific toggle is locked, ignore the request
+    if (lockRef.current[updateKey]) {
+      console.log(`Toggle ${updateKey} is locked, ignoring request`);
+      return;
+    }
+    
+    // Lock this specific toggle to prevent multiple rapid changes
+    lockRef.current[updateKey] = true;
+    
+    // The new state will be the opposite of current state
+    const newState = !isPresent;
+    const data = { [mealType]: newState };
+    
+    // Clear any existing timeout for this specific update
+    if (updateTimeoutsRef.current[updateKey]) {
+      clearTimeout(updateTimeoutsRef.current[updateKey]);
+    }
+    
+    // Store the pending update
+    pendingUpdatesRef.current[updateKey] = {
+      date: formattedDate,
+      data,
+      timestamp: Date.now()
+    };
+    
+    // Perform optimistic UI update immediately for better user experience
+    const optimisticUpdate = {
+      date: formattedDate,
+      data,
+      optimistic: true // Flag to indicate this is an optimistic update
+    };
+    updateAttendance(optimisticUpdate);
+    
+    // Set a new timeout to process this update
+    updateTimeoutsRef.current[updateKey] = setTimeout(() => {
+      // Get the latest data for this update
+      const updateData = pendingUpdatesRef.current[updateKey];
+      
+      if (updateData) {
+        // Call the actual update function with API call
+        updateAttendance({
+          ...updateData,
+          optimistic: false // Flag to indicate this is the real API call
+        }).then(() => {
+          // Only unlock after the API call completes successfully
+          setTimeout(() => {
+            lockRef.current[updateKey] = false;
+          }, 500); // Keep locked for a bit after success to ensure UI stability
+        }).catch(() => {
+          // Unlock if there was an error
+          lockRef.current[updateKey] = false;
+        });
+        
+        // Clear the pending update
+        delete pendingUpdatesRef.current[updateKey];
+        delete updateTimeoutsRef.current[updateKey];
+      }
+    }, 400); // Slightly longer debounce time to ensure UI stability
   };
+
+  // Cleanup timeouts and locks on unmount
+  useEffect(() => {
+    return () => {
+      // Clear all pending timeouts when component unmounts
+      Object.values(updateTimeoutsRef.current).forEach(timeout => {
+        clearTimeout(timeout);
+      });
+      // Clear all locks
+      lockRef.current = {};
+    };
+  }, []);
 
   // Get attendance for a specific date and meal type
   const getAttendance = (date, mealType) => {
     // Format date in YYYY-MM-DD format in local timezone
     const formattedDate = format(date, "yyyy-MM-dd");
+    const updateKey = `${formattedDate}-${mealType}`;
+    
+    // First check if there's a pending update for this specific date and meal type
+    if (pendingUpdatesRef.current[updateKey]) {
+      // Return the pending state directly
+      return pendingUpdatesRef.current[updateKey].data[mealType];
+    }
     
     // Use actual data from the hook (which now includes optimistic updates)
     if (Array.isArray(userAttendance)) {

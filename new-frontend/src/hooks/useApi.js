@@ -1157,9 +1157,22 @@ export const useMealAttendance = (houseId, year, month) => {
   });
 
   const updateAttendanceMutation = useMutation({
-    mutationFn: ({ date, data }) => mealAttendanceAPI.updateAttendance(houseId, date, data),
-    onMutate: async ({ date, data }) => {
-      console.log(`Optimistically updating attendance for date: ${date}`, data);
+    mutationFn: ({ date, data, optimistic }) => {
+      // Skip the API call if this is an optimistic update
+      if (optimistic) {
+        // Return a mock response that matches the expected structure
+        return Promise.resolve({
+          date,
+          meal_date: date,
+          ...data
+        });
+      }
+      
+      // Otherwise, make the real API call
+      return mealAttendanceAPI.updateAttendance(houseId, date, data);
+    },
+    onMutate: async ({ date, data, optimistic }) => {
+      console.log(`${optimistic ? 'Optimistically' : 'Actually'} updating attendance for date: ${date}`, data);
       
       // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: ["mealAttendanceUser", houseId, year, month] });
@@ -1171,8 +1184,6 @@ export const useMealAttendance = (houseId, year, month) => {
       const currentAttendance = localUserAttendance.length > 0 
         ? [...localUserAttendance] 
         : [...(previousUserAttendance || [])];
-      
-      console.log("Current attendance before update:", currentAttendance);
       
       // Find if there's an existing record for this date
       const existingIndex = currentAttendance.findIndex(a => 
@@ -1186,9 +1197,18 @@ export const useMealAttendance = (houseId, year, month) => {
         // Update existing record
         updatedAttendance = currentAttendance.map((record, index) => {
           if (index === existingIndex) {
+            // For each meal type in data, update the record
+            const updatedRecord = { ...record };
+            
+            // Only update the specific meal type that was changed
+            Object.keys(data).forEach(mealType => {
+              if (mealType === 'breakfast' || mealType === 'lunch' || mealType === 'dinner') {
+                updatedRecord[mealType] = data[mealType];
+              }
+            });
+            
             return {
-              ...record,
-              ...data,
+              ...updatedRecord,
               date: date,
               meal_date: date
             };
@@ -1209,7 +1229,7 @@ export const useMealAttendance = (houseId, year, month) => {
         ];
       }
       
-      console.log("Updated attendance after optimistic update:", updatedAttendance);
+      console.log("Updated attendance after update:", updatedAttendance);
       
       // Update local state
       setLocalUserAttendance(updatedAttendance);
@@ -1220,6 +1240,11 @@ export const useMealAttendance = (houseId, year, month) => {
       return { previousUserAttendance };
     },
     onSuccess: (data, variables) => {
+      // Skip further processing if this was just an optimistic update
+      if (variables.optimistic) {
+        return;
+      }
+      
       console.log("Attendance update success:", data);
       
       // Get the current local state
@@ -1287,6 +1312,11 @@ export const useMealAttendance = (houseId, year, month) => {
       });
     },
     onError: (error, variables, context) => {
+      // Skip error handling for optimistic updates
+      if (variables.optimistic) {
+        return;
+      }
+      
       console.error("Error updating attendance:", error);
       
       // Revert to previous state if mutation fails
