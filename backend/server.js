@@ -24,6 +24,7 @@ const houseExpensesRoutes = require('./routes/houseExpenses');
 const mealAttendanceRoutes = require('./routes/mealAttendance');
 const { router: balanceTransactionsRoutes } = require('./routes/balanceTransactions');
 const expenseTransactionsRoutes = require('./routes/expenseTransactions');
+const balanceAdjustmentsRoutes = require('./routes/balanceAdjustments');
 
 // Initialize express app
 const app = express();
@@ -59,6 +60,7 @@ app.use('/api/house-expenses', houseExpensesRoutes);
 app.use('/api/meal-attendance', mealAttendanceRoutes);
 app.use('/api/balance-transactions', balanceTransactionsRoutes);
 app.use('/api/expense-transactions', expenseTransactionsRoutes);
+app.use('/api/balance-adjustments', balanceAdjustmentsRoutes);
 
 // Root route
 app.get('/', (req, res) => {

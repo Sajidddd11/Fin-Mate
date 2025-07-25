@@ -12,7 +12,8 @@ import {
   housesAPI,
   houseExpensesAPI,
   mealAttendanceAPI,
-  balanceTransactionsAPI
+  balanceTransactionsAPI,
+  balanceAdjustmentsAPI
 } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
@@ -1429,5 +1430,129 @@ export const useBalanceTransactions = (houseId) => {
     createTransaction: createTransactionMutation.mutate,
     isCreating: createTransactionMutation.isPending,
     refetch: transactionsQuery.refetch,
+  };
+};
+
+// Balance Adjustments Hooks
+export const useBalanceAdjustments = (houseId) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const adjustmentsQuery = useQuery({
+    queryKey: ["balanceAdjustments", houseId],
+    queryFn: () => balanceAdjustmentsAPI.getAll(houseId),
+    staleTime: 300000, // 5 minutes
+    enabled: !!houseId,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    onError: (error) => {
+      console.error("Failed to fetch balance adjustments:", error);
+    }
+  });
+
+  const combinedBalancesQuery = useQuery({
+    queryKey: ["combinedBalances", houseId],
+    queryFn: () => balanceAdjustmentsAPI.getCombinedBalances(houseId),
+    staleTime: 300000, // 5 minutes
+    enabled: !!houseId,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    onError: (error) => {
+      console.error("Failed to fetch combined balances:", error);
+    }
+  });
+
+  const addBalanceMutation = useMutation({
+    mutationFn: (data) => balanceAdjustmentsAPI.addBalance(houseId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["balanceAdjustments", houseId]);
+      queryClient.invalidateQueries(["combinedBalances", houseId]);
+      queryClient.invalidateQueries(["houseExpensesSummary", houseId]);
+      
+      toast({
+        title: "Balance Added! 💰",
+        description: "The member's balance has been increased.",
+      });
+    },
+    onError: (error) => {
+      console.error("Failed to add balance:", error);
+      toast({
+        title: "Failed to Add Balance",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reduceBalanceMutation = useMutation({
+    mutationFn: (data) => balanceAdjustmentsAPI.reduceBalance(houseId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["balanceAdjustments", houseId]);
+      queryClient.invalidateQueries(["combinedBalances", houseId]);
+      queryClient.invalidateQueries(["houseExpensesSummary", houseId]);
+      
+      toast({
+        title: "Balance Reduced! 💸",
+        description: "The member's balance has been decreased.",
+      });
+    },
+    onError: (error) => {
+      console.error("Failed to reduce balance:", error);
+      toast({
+        title: "Failed to Reduce Balance",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const transferBalanceMutation = useMutation({
+    mutationFn: (data) => balanceAdjustmentsAPI.transferBalance(houseId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(["balanceAdjustments", houseId]);
+      queryClient.invalidateQueries(["combinedBalances", houseId]);
+      queryClient.invalidateQueries(["houseExpensesSummary", houseId]);
+      
+      toast({
+        title: "Balance Transferred! 🔄",
+        description: "The balance has been transferred between members.",
+      });
+    },
+    onError: (error) => {
+      console.error("Failed to transfer balance:", error);
+      toast({
+        title: "Failed to Transfer Balance",
+        description: error.message || "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Ensure adjustments is always an array
+  const adjustments = adjustmentsQuery.data && Array.isArray(adjustmentsQuery.data) 
+    ? adjustmentsQuery.data 
+    : [];
+
+  // Ensure combinedBalances is always an array
+  const combinedBalances = combinedBalancesQuery.data && Array.isArray(combinedBalancesQuery.data) 
+    ? combinedBalancesQuery.data 
+    : [];
+
+  return {
+    adjustments,
+    combinedBalances,
+    isLoading: adjustmentsQuery.isLoading || combinedBalancesQuery.isLoading,
+    isError: adjustmentsQuery.isError || combinedBalancesQuery.isError,
+    error: adjustmentsQuery.error || combinedBalancesQuery.error,
+    addBalance: addBalanceMutation.mutate,
+    reduceBalance: reduceBalanceMutation.mutate,
+    transferBalance: transferBalanceMutation.mutate,
+    isAdding: addBalanceMutation.isPending,
+    isReducing: reduceBalanceMutation.isPending,
+    isTransferring: transferBalanceMutation.isPending,
+    refetch: () => {
+      adjustmentsQuery.refetch();
+      combinedBalancesQuery.refetch();
+    },
   };
 };

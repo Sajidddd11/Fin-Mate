@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate, useParams } from "react-router-dom";
-import { useBalanceTransactions, useHouseDetails, useHouseExpenses } from "@/hooks/useApi";
+import { useBalanceTransactions, useHouseDetails, useHouseExpenses, useBalanceAdjustments } from "@/hooks/useApi";
 import { format, parseISO } from "date-fns";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -73,7 +73,19 @@ const HouseBalance = () => {
   // Use the hooks
   const { house, isLoading: isLoadingHouse } = useHouseDetails(id);
   const { summary, refetch: refetchExpenses, isLoading: isLoadingExpenses } = useHouseExpenses(id);
-  const { transactions, isLoading: isLoadingTransactions, createTransaction, refetch: refetchTransactions } = useBalanceTransactions(id);
+  const { transactions, isLoading: isLoadingTransactions } = useBalanceTransactions(id);
+  const { 
+    combinedBalances, 
+    adjustments,
+    addBalance,
+    reduceBalance,
+    transferBalance,
+    isLoading: isLoadingAdjustments,
+    refetch: refetchAdjustments,
+    isAdding,
+    isReducing,
+    isTransferring
+  } = useBalanceAdjustments(id);
 
   // Check if current user is admin
   const [isAdmin, setIsAdmin] = useState(false);
@@ -133,39 +145,33 @@ const HouseBalance = () => {
   const handleSubmit = () => {
     if (!validateForm()) return;
     
-    let transactionData;
-    
     if (balanceAction === "add") {
-      transactionData = {
-        type: "income",
+      addBalance({
         user_id: formData.user_id,
         amount: parseFloat(formData.amount),
-        description: formData.description || "Balance added",
-      };
+        description: formData.description || "Balance added"
+      });
     } else if (balanceAction === "reduce") {
-      transactionData = {
-        type: "expense",
+      reduceBalance({
         user_id: formData.user_id,
         amount: parseFloat(formData.amount),
-        description: formData.description || "Balance reduced",
-      };
+        description: formData.description || "Balance reduced"
+      });
     } else if (balanceAction === "transfer") {
-      transactionData = {
-        type: "transfer",
+      transferBalance({
         from_user_id: formData.user_id,
         to_user_id: formData.to_user_id,
         amount: parseFloat(formData.amount),
-        description: formData.description || "Balance transfer",
-      };
+        description: formData.description || "Balance transfer"
+      });
     }
     
-    createTransaction(transactionData);
     setIsDialogOpen(false);
     resetForm();
     
     // Refetch data after transaction is created
     setTimeout(() => {
-      refetchTransactions();
+      refetchAdjustments();
       refetchExpenses();
     }, 1000);
   };
@@ -213,7 +219,7 @@ const HouseBalance = () => {
   };
 
   // Calculate loading state
-  const isLoading = isLoadingExpenses || isLoadingTransactions || isLoadingHouse;
+  const isLoading = isLoadingExpenses || isLoadingTransactions || isLoadingHouse || isLoadingAdjustments;
 
   return (
     <ResponsiveLayout>
@@ -291,7 +297,7 @@ const HouseBalance = () => {
           onValueChange={setActiveTab}
           className="space-y-4 w-full"
         >
-          <TabsList className="grid grid-cols-2 w-full dark:bg-gray-800">
+          <TabsList className="grid grid-cols-3 w-full dark:bg-gray-800">
             <TabsTrigger value="balances" className="flex items-center justify-center dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
               <Users className="h-4 w-4 mr-2 hidden sm:block" />
               <span className="hidden sm:inline">Member Balances</span>
@@ -301,6 +307,11 @@ const HouseBalance = () => {
               <ArrowDownUp className="h-4 w-4 mr-2 hidden sm:block" />
               <span className="hidden sm:inline">Transactions</span>
               <span className="sm:hidden">History</span>
+            </TabsTrigger>
+            <TabsTrigger value="adjustments" className="flex items-center justify-center dark:data-[state=active]:bg-gray-700 dark:data-[state=active]:text-white dark:text-gray-300">
+              <DollarSign className="h-4 w-4 mr-2 hidden sm:block" />
+              <span className="hidden sm:inline">Adjustments</span>
+              <span className="sm:hidden">Adjusts</span>
             </TabsTrigger>
           </TabsList>
 
@@ -394,9 +405,11 @@ const HouseBalance = () => {
                       <TableHead className="w-auto dark:text-gray-300">Member</TableHead>
                       <TableHead className="w-auto text-center hidden lg:table-cell dark:text-gray-300">Fixed Expenses</TableHead>
                       <TableHead className="w-auto text-center hidden lg:table-cell dark:text-gray-300">Meal Expenses</TableHead>
+                      <TableHead className="w-auto text-center hidden md:table-cell dark:text-gray-300">Contribution</TableHead>
                       <TableHead className="w-auto text-center hidden md:table-cell dark:text-gray-300">Total Expenses</TableHead>
-                      <TableHead className="w-auto text-center hidden md:table-cell dark:text-gray-300">Contributions</TableHead>
-                      <TableHead className="w-auto text-right dark:text-gray-300">Balance</TableHead>
+                      <TableHead className="w-auto text-right dark:text-gray-300">Original Balance</TableHead>
+                      <TableHead className="w-auto text-right dark:text-gray-300">Adjusted Balance</TableHead>
+                      <TableHead className="w-auto text-right dark:text-gray-300">Final Balance</TableHead>
                       {isAdmin && <TableHead className="w-auto text-right dark:text-gray-300">Actions</TableHead>}
                     </TableRow>
                   </TableHeader>
@@ -420,116 +433,150 @@ const HouseBalance = () => {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      summary?.member_balances?.map((member) => (
-                        <TableRow key={member.user_id} className="dark:border-gray-800 dark:hover:bg-gray-800/50">
-                          <TableCell>
-                            <div className="flex items-center space-x-2">
-                              <Avatar className="h-8 w-8">
-                                <AvatarFallback>
-                                  {getInitials(member.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="max-w-[150px] sm:max-w-full overflow-hidden">
-                                <p className="font-medium truncate">{member.name}</p>
-                                <div className="md:hidden flex flex-wrap gap-2 mt-1">
-                                  <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-                                    <TrendingDown className="h-3 w-3 mr-1" />
-                                    <FormatTaka amount={member.expenses || 0} />
-                                  </Badge>
-                                  <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
-                                    <TrendingUp className="h-3 w-3 mr-1" />
-                                    <FormatTaka amount={member.contributions || 0} />
-                                  </Badge>
+                      summary?.member_balances?.map((member) => {
+                        // Find the combined balance data for this member
+                        const combinedBalance = combinedBalances.find(b => b.user_id === member.user_id) || {
+                          adjusted_balance: 0
+                        };
+                        
+                        // Calculate original balance as expenses - contributions
+                        const originalBalance = (member.expenses || 0) - (member.contributions || 0);
+                        // Calculate final balance as original balance + adjusted balance
+                        const finalBalance = originalBalance + (combinedBalance.adjusted_balance || 0);
+                        
+                        return (
+                          <TableRow key={member.user_id} className="dark:border-gray-800 dark:hover:bg-gray-800/50">
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                <Avatar className="h-8 w-8">
+                                  <AvatarFallback>
+                                    {getInitials(member.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="max-w-[150px] sm:max-w-full overflow-hidden">
+                                  <p className="font-medium truncate">{member.name}</p>
+                                  <div className="md:hidden flex flex-wrap gap-2 mt-1">
+                                    <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
+                                      <TrendingDown className="h-3 w-3 mr-1" />
+                                      <FormatTaka amount={member.expenses || 0} />
+                                    </Badge>
+                                    <Badge variant="outline" className="text-xs bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700">
+                                      <TrendingUp className="h-3 w-3 mr-1" />
+                                      <FormatTaka amount={member.contributions || 0} />
+                                    </Badge>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center hidden lg:table-cell">
-                            <FormatTaka amount={member.fixed_expenses || 0} />
-                          </TableCell>
-                          <TableCell className="text-center hidden lg:table-cell">
-                            <FormatTaka amount={member.meal_expenses || 0} />
-                          </TableCell>
-                          <TableCell className="text-center hidden md:table-cell">
-                            <FormatTaka amount={member.expenses || 0} />
-                          </TableCell>
-                          <TableCell className="text-center hidden md:table-cell">
-                            <FormatTaka amount={member.contributions || 0} />
-                          </TableCell>
-                          <TableCell
-                            className={`text-right font-medium ${
-                              parseFloat(member.balance) < 0
-                                ? "text-red-600 dark:text-red-400"
-                                : parseFloat(member.balance) > 0
-                                ? "text-green-600 dark:text-green-400"
-                                : ""
-                            }`}
-                          >
-                            <FormatTaka amount={member.balance || 0} />
-                          </TableCell>
-                          {isAdmin && (
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    resetForm();
-                                    setBalanceAction("add");
-                                    setFormData({
-                                      ...formData,
-                                      user_id: member.user_id,
-                                      amount: "",
-                                      description: "Add balance",
-                                    });
-                                    setIsDialogOpen(true);
-                                  }}
-                                  className="text-green-600"
-                                >
-                                  <TrendingUp className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    resetForm();
-                                    setBalanceAction("reduce");
-                                    setFormData({
-                                      ...formData,
-                                      user_id: member.user_id,
-                                      amount: "",
-                                      description: "Reduce balance",
-                                    });
-                                    setIsDialogOpen(true);
-                                  }}
-                                  className="text-red-600"
-                                >
-                                  <TrendingDown className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    resetForm();
-                                    setBalanceAction("transfer");
-                                    setFormData({
-                                      ...formData,
-                                      user_id: member.user_id,
-                                      to_user_id: "",
-                                      amount: "",
-                                      description: "Transfer balance",
-                                    });
-                                    setIsDialogOpen(true);
-                                  }}
-                                  className="text-blue-600"
-                                >
-                                  <ArrowDownUp className="h-4 w-4" />
-                                </Button>
-                              </div>
                             </TableCell>
-                          )}
-                        </TableRow>
-                      ))
+                            <TableCell className="text-center hidden lg:table-cell">
+                              <FormatTaka amount={member.fixed_expenses || 0} />
+                            </TableCell>
+                            <TableCell className="text-center hidden lg:table-cell">
+                              <FormatTaka amount={member.meal_expenses || 0} />
+                            </TableCell>
+                            <TableCell className="text-center hidden md:table-cell">
+                              <FormatTaka amount={member.expenses || 0} />
+                            </TableCell>
+                            <TableCell className="text-center hidden md:table-cell">
+                              <FormatTaka amount={member.contributions || 0} />
+                            </TableCell>
+                            <TableCell
+                              className={`text-right font-medium ${
+                                parseFloat(originalBalance) < 0
+                                  ? "text-red-600 dark:text-red-400"
+                                  : parseFloat(originalBalance) > 0
+                                  ? "text-green-600 dark:text-green-400"
+                                  : ""
+                              }`}
+                            >
+                              <FormatTaka amount={originalBalance} />
+                            </TableCell>
+                            <TableCell
+                              className={`text-right font-medium ${
+                                parseFloat(combinedBalance.adjusted_balance) < 0
+                                  ? "text-red-600 dark:text-red-400"
+                                  : parseFloat(combinedBalance.adjusted_balance) > 0
+                                  ? "text-green-600 dark:text-green-400"
+                                  : ""
+                              }`}
+                            >
+                              <FormatTaka amount={combinedBalance.adjusted_balance || 0} />
+                            </TableCell>
+                            <TableCell
+                              className={`text-right font-medium ${
+                                parseFloat(finalBalance) < 0
+                                  ? "text-red-600 dark:text-red-400"
+                                  : parseFloat(finalBalance) > 0
+                                  ? "text-green-600 dark:text-green-400"
+                                  : ""
+                              }`}
+                            >
+                              <FormatTaka amount={finalBalance} />
+                            </TableCell>
+                            {isAdmin && (
+                              <TableCell className="text-right">
+                                <div className="flex justify-end gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      resetForm();
+                                      setBalanceAction("add");
+                                      setFormData({
+                                        ...formData,
+                                        user_id: member.user_id,
+                                        amount: "",
+                                        description: "Add balance",
+                                      });
+                                      setIsDialogOpen(true);
+                                    }}
+                                    className="text-green-600"
+                                  >
+                                    <TrendingUp className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      resetForm();
+                                      setBalanceAction("reduce");
+                                      setFormData({
+                                        ...formData,
+                                        user_id: member.user_id,
+                                        amount: "",
+                                        description: "Reduce balance",
+                                      });
+                                      setIsDialogOpen(true);
+                                    }}
+                                    className="text-red-600"
+                                  >
+                                    <TrendingDown className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      resetForm();
+                                      setBalanceAction("transfer");
+                                      setFormData({
+                                        ...formData,
+                                        user_id: member.user_id,
+                                        to_user_id: "",
+                                        amount: "",
+                                        description: "Transfer balance",
+                                      });
+                                      setIsDialogOpen(true);
+                                    }}
+                                    className="text-blue-600"
+                                  >
+                                    <ArrowDownUp className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>
@@ -604,6 +651,121 @@ const HouseBalance = () => {
                             </TableCell>
                             <TableCell className="text-right text-gray-500 dark:text-gray-400">
                               {format(new Date(transaction.created_at), "MMM d, yyyy")}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </GlassCard>
+          </TabsContent>
+
+          {/* Adjustments Tab */}
+          <TabsContent value="adjustments" className="space-y-6">
+            <GlassCard className="w-full">
+              <h3 className="text-lg font-semibold mb-4 dark:text-gray-100">Balance Adjustment History</h3>
+              <div className="overflow-x-auto w-full">
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow className="dark:border-gray-800">
+                      <TableHead className="dark:text-gray-300">Type</TableHead>
+                      <TableHead className="dark:text-gray-300">Member</TableHead>
+                      <TableHead className="dark:text-gray-300">Description</TableHead>
+                      <TableHead className="text-right dark:text-gray-300">Amount</TableHead>
+                      <TableHead className="text-right dark:text-gray-300">Adjusted By</TableHead>
+                      <TableHead className="text-right dark:text-gray-300">Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoadingAdjustments ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <RefreshCw className="h-8 w-8 animate-spin text-gray-400 mx-auto" />
+                        </TableCell>
+                      </TableRow>
+                    ) : !adjustments || adjustments.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <DollarSign className="h-16 w-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                          <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                            No Balance Adjustments
+                          </h3>
+                          <p className="text-gray-500 dark:text-gray-400">
+                            No balance adjustments have been made yet
+                          </p>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      adjustments.map((adjustment) => {
+                        // Get adjustment type badge class
+                        let badgeClass = "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700";
+                        let typeIcon = <DollarSign className="h-4 w-4 mr-1" />;
+                        let typeLabel = "Adjustment";
+                        
+                        switch (adjustment.adjustment_type) {
+                          case "add":
+                            badgeClass = "bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-200 border-green-200 dark:border-green-800";
+                            typeIcon = <TrendingUp className="h-4 w-4 mr-1 text-green-500" />;
+                            typeLabel = "Add";
+                            break;
+                          case "reduce":
+                            badgeClass = "bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800";
+                            typeIcon = <TrendingDown className="h-4 w-4 mr-1 text-red-500" />;
+                            typeLabel = "Reduce";
+                            break;
+                          case "transfer_in":
+                            badgeClass = "bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800";
+                            typeIcon = <ArrowDownUp className="h-4 w-4 mr-1 text-blue-500" />;
+                            typeLabel = "Transfer In";
+                            break;
+                          case "transfer_out":
+                            badgeClass = "bg-orange-100 dark:bg-orange-900/20 text-orange-800 dark:text-orange-200 border-orange-200 dark:border-orange-800";
+                            typeIcon = <ArrowDownUp className="h-4 w-4 mr-1 text-orange-500" />;
+                            typeLabel = "Transfer Out";
+                            break;
+                        }
+                        
+                        return (
+                          <TableRow key={adjustment.id} className="dark:border-gray-800 dark:hover:bg-gray-800/50">
+                            <TableCell>
+                              <Badge
+                                variant="outline"
+                                className={badgeClass}
+                              >
+                                {typeIcon}
+                                {typeLabel}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="dark:text-gray-200">
+                              <div className="flex items-center space-x-2">
+                                <Avatar className="h-6 w-6">
+                                  <AvatarFallback>
+                                    {getInitials(adjustment.user?.name || "Unknown")}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{adjustment.user?.name || "Unknown"}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="max-w-[200px] truncate dark:text-gray-200">
+                              {adjustment.description}
+                            </TableCell>
+                            <TableCell className="text-right font-medium dark:text-gray-200">
+                              <FormatTaka amount={adjustment.amount} />
+                            </TableCell>
+                            <TableCell className="dark:text-gray-200">
+                              <div className="flex items-center justify-end space-x-2">
+                                <Avatar className="h-6 w-6">
+                                  <AvatarFallback>
+                                    {getInitials(adjustment.admin?.name || "Unknown")}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{adjustment.admin?.name || "Unknown"}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right text-gray-500 dark:text-gray-400">
+                              {format(new Date(adjustment.created_at), "MMM d, yyyy")}
                             </TableCell>
                           </TableRow>
                         );

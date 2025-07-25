@@ -1401,3 +1401,105 @@ export const balanceTransactionsAPI = {
     }
   }
 };
+
+// Balance Adjustments Services
+export const balanceAdjustmentsAPI = {
+  getAll: async (houseId) => {
+    try {
+      const response = await apiClient.get(`/balance-adjustments/${houseId}`);
+      
+      // Ensure we return an array with valid adjustment objects
+      if (Array.isArray(response)) {
+        return response.map(adj => ({
+          id: adj.id || `adj-${Math.random().toString(36).substring(2, 9)}`,
+          adjustment_type: adj.adjustment_type || 'other',
+          amount: parseFloat(adj.amount || 0),
+          description: adj.description || 'Adjustment',
+          user_id: adj.user_id,
+          created_by: adj.created_by,
+          reference_adjustment_id: adj.reference_adjustment_id,
+          created_at: adj.created_at || new Date().toISOString(),
+          user: adj.user || { name: 'Unknown' },
+          admin: adj.admin || { name: 'Unknown' }
+        }));
+      }
+      
+      return [];
+    } catch (error) {
+      console.error("Error fetching balance adjustments:", error);
+      return [];
+    }
+  },
+
+  getCombinedBalances: async (houseId) => {
+    try {
+      const response = await apiClient.get(`/balance-adjustments/${houseId}/combined`);
+      
+      // Ensure we return an array with valid balance objects
+      if (Array.isArray(response)) {
+        return response.map(balance => ({
+          user_id: balance.user_id,
+          name: balance.name || 'Unknown',
+          email: balance.email || '',
+          original_balance: parseFloat(balance.original_balance || 0),
+          adjusted_balance: parseFloat(balance.adjusted_balance || 0),
+          final_balance: parseFloat(balance.final_balance || 0)
+        }));
+      }
+      
+      return [];
+    } catch (error) {
+      console.error("Error fetching combined balances:", error);
+      return [];
+    }
+  },
+
+  addBalance: async (houseId, data) => {
+    try {
+      const payload = {
+        user_id: data.user_id,
+        amount: parseFloat(data.amount),
+        description: data.description || 'Balance added'
+      };
+      
+      const response = await apiClient.post(`/balance-adjustments/${houseId}/add`, payload);
+      return response;
+    } catch (error) {
+      console.error("Error adding balance:", error);
+      throw error;
+    }
+  },
+
+  reduceBalance: async (houseId, data) => {
+    try {
+      const payload = {
+        user_id: data.user_id,
+        amount: parseFloat(data.amount),
+        description: data.description || 'Balance reduced'
+      };
+      
+      const response = await apiClient.post(`/balance-adjustments/${houseId}/reduce`, payload);
+      return response;
+    } catch (error) {
+      console.error("Error reducing balance:", error);
+      throw error;
+    }
+  },
+
+  transferBalance: async (houseId, data) => {
+    try {
+      const payload = {
+        from_user_id: data.from_user_id,
+        to_user_id: data.to_user_id,
+        amount: parseFloat(data.amount),
+        description: data.description || 'Balance transferred'
+      };
+      
+      const response = await apiClient.post(`/balance-adjustments/${houseId}/transfer`, payload);
+      return response;
+    } catch (error) {
+      console.error("Error transferring balance:", error);
+      throw error;
+    }
+  }
+};
