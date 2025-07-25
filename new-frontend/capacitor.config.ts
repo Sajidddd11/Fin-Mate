@@ -20,13 +20,20 @@ const config: CapacitorConfig = {
       backgroundColor: '#121212',
       androidSplashResourceName: 'splash',
       showSpinner: false
+    },
+    LocalNotifications: {
+      smallIcon: "notification_icon",
+      iconColor: "#488AFF"
     }
   },
   android: {
     backgroundColor: '#121212',
     allowMixedContent: true,
     captureInput: true,
-    webContentsDebuggingEnabled: false
+    webContentsDebuggingEnabled: false,
+    iconMode: "foreground",
+    icon: "resources/android/icon/drawable-xxxhdpi-icon.png",
+    splashIcon: "resources/android/splash/drawable-port-xxxhdpi-screen.png"
   }
 };
 

@@ -70,18 +70,26 @@ async function buildAndroid() {
     logWarning('Android platform already exists, skipping add step');
   }
   
-  // Step 3: Sync web code to Android
-  logStep(3, 'Syncing web code to Android...');
+  // Step 3: Set up app and notification icons
+  logStep(3, 'Setting up Android icons...');
+  if (!execute('node setup-android-icons-simple.js')) {
+    logWarning('Icon setup failed, continuing with default icons');
+  } else {
+    logSuccess('Android icons set up successfully');
+  }
+  
+  // Step 4: Sync web code to Android
+  logStep(4, 'Syncing web code to Android...');
   if (!execute('npx cap sync android')) {
     return;
   }
   logSuccess('Web code synced to Android successfully');
   
-  // Step 4: Update Android app name and package
-  logStep(4, 'Updating Android app configuration...');
+  // Step 5: Update Android app name and package
+  logStep(5, 'Updating Android app configuration...');
   
-  // Step 5: Open Android Studio
-  logStep(5, 'Opening Android Studio...');
+  // Step 6: Open Android Studio
+  logStep(6, 'Opening Android Studio...');
   logWarning('If Android Studio doesn\'t open automatically, open it manually and open the "android" folder in this project');
   execute('npx cap open android');
   

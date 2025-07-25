@@ -19,7 +19,9 @@
     "build:android": "node build-android.js",
     "rebuild:android": "node rebuild-android.js",
     "test:sms": "node test-sms-background.js",
-    "setup:plugin": "node setup-plugin.js"
+    "setup:plugin": "node setup-plugin.js",
+    "setup:android:icons": "node setup-android-icons.js",
+    "setup:android:icons:simple": "node setup-android-icons-simple.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.2",
