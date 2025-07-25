@@ -84,9 +84,9 @@ const HouseDetail = () => {
     breakfast_factor: 0.5,
     lunch_factor: 1.0,
     dinner_factor: 1.0,
-    breakfast_cutoff: "08:00",
-    lunch_cutoff: "12:00",
-    dinner_cutoff: "19:00",
+    breakfast_cutoff_time: "08:00",
+    lunch_cutoff_time: "12:00",
+    dinner_cutoff_time: "19:00",
   });
   const [errors, setErrors] = useState({});
 
@@ -115,9 +115,9 @@ const HouseDetail = () => {
           breakfast_factor: house.settings.breakfast_factor || 0.5,
           lunch_factor: house.settings.lunch_factor || 1.0,
           dinner_factor: house.settings.dinner_factor || 1.0,
-          breakfast_cutoff: house.settings.breakfast_cutoff || "08:00",
-          lunch_cutoff: house.settings.lunch_cutoff || "12:00",
-          dinner_cutoff: house.settings.dinner_cutoff || "19:00",
+          breakfast_cutoff_time: house.settings.breakfast_cutoff_time || "08:00",
+          lunch_cutoff_time: house.settings.lunch_cutoff_time || "12:00",
+          dinner_cutoff_time: house.settings.dinner_cutoff_time || "19:00",
         });
       }
     }
@@ -705,45 +705,45 @@ const HouseDetail = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="breakfast_cutoff">Breakfast Cutoff</Label>
+                    <Label htmlFor="breakfast_cutoff_time">Breakfast Cutoff</Label>
                     <Input
-                      id="breakfast_cutoff"
+                      id="breakfast_cutoff_time"
                       type="time"
-                      value={settingsData.breakfast_cutoff}
+                      value={settingsData.breakfast_cutoff_time}
                       onChange={(e) =>
                         setSettingsData({
                           ...settingsData,
-                          breakfast_cutoff: e.target.value,
+                          breakfast_cutoff_time: e.target.value,
                         })
                       }
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="lunch_cutoff">Lunch Cutoff</Label>
+                    <Label htmlFor="lunch_cutoff_time">Lunch Cutoff</Label>
                     <Input
-                      id="lunch_cutoff"
+                      id="lunch_cutoff_time"
                       type="time"
-                      value={settingsData.lunch_cutoff}
+                      value={settingsData.lunch_cutoff_time}
                       onChange={(e) =>
                         setSettingsData({
                           ...settingsData,
-                          lunch_cutoff: e.target.value,
+                          lunch_cutoff_time: e.target.value,
                         })
                       }
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="dinner_cutoff">Dinner Cutoff</Label>
+                    <Label htmlFor="dinner_cutoff_time">Dinner Cutoff</Label>
                     <Input
-                      id="dinner_cutoff"
+                      id="dinner_cutoff_time"
                       type="time"
-                      value={settingsData.dinner_cutoff}
+                      value={settingsData.dinner_cutoff_time}
                       onChange={(e) =>
                         setSettingsData({
                           ...settingsData,
-                          dinner_cutoff: e.target.value,
+                          dinner_cutoff_time: e.target.value,
                         })
                       }
                     />
