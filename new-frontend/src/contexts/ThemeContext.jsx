@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import statusBarService from "@/services/statusBarService";
+import { Capacitor } from '@capacitor/core';
 
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  
   // Initialize with a function to avoid the theme flash on page load
   const [theme, setTheme] = useState(() => {
     // Try to get the theme from localStorage
@@ -37,16 +40,17 @@ export const ThemeProvider = ({ children }) => {
     // Save theme preference to localStorage
     localStorage.setItem("theme", theme);
 
-    // Update status bar for Android
-    console.log('ThemeContext: Updating status bar for theme:', theme);
-    statusBarService.setStatusBarStyle(theme);
-    
-    // Retry status bar update after a short delay to ensure it's applied
-    setTimeout(() => {
-      console.log('ThemeContext: Retry - Updating status bar for theme:', theme);
-      statusBarService.setStatusBarStyle(theme);
-    }, 1000);
-  }, [theme]);
+    // Update status bar for Android (only if on Android)
+    if (isAndroid) {
+      console.log('ThemeContext: Updating status bar for theme:', theme);
+      // Use a gentle approach that doesn't hide/show the status bar
+      if (theme === 'dark') {
+        statusBarService.setDarkStyle(false);
+      } else {
+        statusBarService.setLightStyle(false);
+      }
+    }
+  }, [theme, isAndroid]);
 
   // Listen for system preference changes
   useEffect(() => {

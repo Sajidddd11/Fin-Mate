@@ -5,12 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuthContext } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { initializeApp, isNative } from "@/services/capacitor-service";
 import { App as CapacitorApp } from '@capacitor/app';
 import statusBarService from "@/services/statusBarService";
 import AndroidRouteHandler from "@/components/AndroidRouteHandler";
 import AndroidSplashScreen from "@/components/AndroidSplashScreen";
+import AndroidStatusBarManager from "@/components/AndroidStatusBarManager";
 import { AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useApi";
 
@@ -143,15 +144,20 @@ const AuthCallback = () => {
 };
 
 const App = () => {
+  // Track if status bar has been initialized
+  const statusBarInitialized = useRef(false);
+
   // Initialize Capacitor when running on native platform
   useEffect(() => {
     if (isNative()) {
       initializeApp();
       
-      // Initialize status bar for Android with a delay to ensure app is fully loaded
-      setTimeout(() => {
+      // Initialize status bar for Android only once during app startup
+      if (!statusBarInitialized.current) {
+        console.log('Initializing status bar (first time only)');
         statusBarService.initialize();
-      }, 1000); // 1 second delay
+        statusBarInitialized.current = true;
+      }
       
       // Set up deep link handler for authentication
       CapacitorApp.addListener('appUrlOpen', (data) => {
@@ -206,6 +212,7 @@ const App = () => {
               <Toaster />
               <Sonner />
               <AndroidSplashScreen />
+              <AndroidStatusBarManager />
               <AndroidRouteHandler>
                 <Routes>
               {/* Public routes */}
