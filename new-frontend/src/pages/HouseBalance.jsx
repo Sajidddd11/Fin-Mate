@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import {
@@ -86,6 +86,27 @@ const HouseBalance = () => {
     isReducing,
     isTransferring
   } = useBalanceAdjustments(id);
+
+  // Calculate total final balance from member balances
+  const totalFinalBalance = useMemo(() => {
+    if (!summary?.member_balances || !Array.isArray(summary.member_balances)) {
+      return 0;
+    }
+    
+    return summary.member_balances.reduce((total, member) => {
+      // Find the combined balance data for this member
+      const combinedBalance = combinedBalances.find(b => b.user_id === member.user_id) || {
+        adjusted_balance: 0
+      };
+      
+      // Calculate original balance as expenses - contributions
+      const originalBalance = (member.expenses || 0) - (member.contributions || 0);
+      // Calculate final balance as original balance + adjusted balance
+      const finalBalance = originalBalance + (combinedBalance.adjusted_balance || 0);
+      
+      return total + finalBalance;
+    }, 0);
+  }, [summary?.member_balances, combinedBalances]);
 
   // Check if current user is admin
   const [isAdmin, setIsAdmin] = useState(false);
@@ -365,7 +386,7 @@ const HouseBalance = () => {
                 <p className="text-2xl font-bold mt-1">
                   {isLoading ? (
                     "Loading..."
-                  ) : summary?.total_contributions >= summary?.total_expenses ? (
+                  ) : totalFinalBalance >= 0 ? (
                     <span className="text-green-600 dark:text-green-400">Fully Funded</span>
                   ) : (
                     <span className="text-red-600 dark:text-red-400">Underfunded</span>
@@ -375,21 +396,17 @@ const HouseBalance = () => {
                   <Badge
                     variant="outline"
                     className={
-                      summary?.total_contributions >= summary?.total_expenses
+                      totalFinalBalance >= 0
                         ? "bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
                         : "bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800"
                     }
                   >
-                    {summary?.total_contributions >= summary?.total_expenses ? (
+                    {totalFinalBalance >= 0 ? (
                       <TrendingUp className="h-3 w-3 mr-1" />
                     ) : (
                       <TrendingDown className="h-3 w-3 mr-1" />
                     )}
-                    <FormatTaka amount={
-                      Math.abs(
-                        (summary?.total_contributions || 0) - (summary?.total_expenses || 0)
-                      )
-                    } />
+                    {totalFinalBalance < 0 ? "-" : ""}<FormatTaka amount={Math.abs(totalFinalBalance)} />
                   </Badge>
                 </div>
               </GlassCard>
@@ -489,7 +506,7 @@ const HouseBalance = () => {
                                   : ""
                               }`}
                             >
-                              <FormatTaka amount={originalBalance} />
+                              {parseFloat(originalBalance) < 0 ? "-" : ""}<FormatTaka amount={Math.abs(originalBalance)} />
                             </TableCell>
                             <TableCell
                               className={`text-right font-medium ${
@@ -500,7 +517,7 @@ const HouseBalance = () => {
                                   : ""
                               }`}
                             >
-                              <FormatTaka amount={combinedBalance.adjusted_balance || 0} />
+                              {parseFloat(combinedBalance.adjusted_balance || 0) < 0 ? "-" : ""}<FormatTaka amount={Math.abs(combinedBalance.adjusted_balance || 0)} />
                             </TableCell>
                             <TableCell
                               className={`text-right font-medium ${
@@ -511,7 +528,7 @@ const HouseBalance = () => {
                                   : ""
                               }`}
                             >
-                              <FormatTaka amount={finalBalance} />
+                              {parseFloat(finalBalance) < 0 ? "-" : ""}<FormatTaka amount={Math.abs(finalBalance)} />
                             </TableCell>
                             {isAdmin && (
                               <TableCell className="text-right">
@@ -577,6 +594,46 @@ const HouseBalance = () => {
                           </TableRow>
                         );
                       })
+                    )}
+                    {!isLoading && summary?.member_balances && Array.isArray(summary?.member_balances) && summary?.member_balances.length > 0 && (
+                      <TableRow className="dark:border-gray-800 bg-gray-50 dark:bg-gray-800/70 font-medium">
+                        <TableCell>Total</TableCell>
+                        <TableCell className="text-center hidden lg:table-cell">
+                          <FormatTaka amount={summary?.member_balances.reduce((sum, member) => sum + (member.fixed_expenses || 0), 0)} />
+                        </TableCell>
+                        <TableCell className="text-center hidden lg:table-cell">
+                          <FormatTaka amount={summary?.member_balances.reduce((sum, member) => sum + (member.meal_expenses || 0), 0)} />
+                        </TableCell>
+                        <TableCell className="text-center hidden md:table-cell">
+                          <FormatTaka amount={summary?.total_expenses || 0} />
+                        </TableCell>
+                        <TableCell className="text-center hidden md:table-cell">
+                          <FormatTaka amount={summary?.total_contributions || 0} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {(() => {
+                            const totalOriginalBalance = summary?.member_balances.reduce((sum, member) => {
+                              const originalBalance = (member.expenses || 0) - (member.contributions || 0);
+                              return sum + originalBalance;
+                            }, 0);
+                            return (
+                              <>{parseFloat(totalOriginalBalance) < 0 ? "-" : ""}<FormatTaka amount={Math.abs(totalOriginalBalance)} /></>
+                            );
+                          })()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {(() => {
+                            const totalAdjustedBalance = combinedBalances.reduce((sum, balance) => sum + (balance.adjusted_balance || 0), 0);
+                            return (
+                              <>{parseFloat(totalAdjustedBalance) < 0 ? "-" : ""}<FormatTaka amount={Math.abs(totalAdjustedBalance)} /></>
+                            );
+                          })()}
+                        </TableCell>
+                        <TableCell className={`text-right font-bold ${totalFinalBalance >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                          {totalFinalBalance < 0 ? "-" : ""}<FormatTaka amount={Math.abs(totalFinalBalance)} />
+                        </TableCell>
+                        {isAdmin && <TableCell></TableCell>}
+                      </TableRow>
                     )}
                   </TableBody>
                 </Table>
