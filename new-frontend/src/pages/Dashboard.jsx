@@ -12,6 +12,8 @@ import {
   PiggyBank,
   Eye,
   Plus,
+  ArrowDown,
+  ArrowUp,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { OverviewCard } from "@/components/dashboard/OverviewCard";
@@ -26,6 +28,9 @@ import { cn } from "@/lib/utils";
 import { useAuthContext } from "@/contexts/AuthContext";
 import FormatTaka from "@/components/ui/FormatTaka";
 import { useState } from "react";
+import { OverviewCardTwo } from "../components/dashboard/OverviewCardTwo";
+import { useKeenSlider } from "keen-slider/react";
+import "keen-slider/keen-slider.min.css";
 
 const months = [
   { label: "This Month", value: "this" },
@@ -94,23 +99,67 @@ const Dashboard = () => {
   // Helper function to get category display name
   const getCategoryDisplayName = (category) => {
     if (!category) return "Uncategorized";
-    if (typeof category === 'string') return category;
-    if (typeof category === 'object' && category.primary) {
+    if (typeof category === "string") return category;
+    if (typeof category === "object" && category.primary) {
       return category.primary;
     }
     return "Uncategorized";
   };
 
+  const [showAll, setShowAll] = useState(false);
+
+  const cards = [
+    {
+      title: "Monthly Income",
+      value: <FormatTaka amount={overview?.monthlyIncome || 0} />,
+      change: overview?.incomeChange || "+0%",
+      changeType: overview?.incomeChangeType || "positive",
+      icon: TrendingUp,
+      description: "vs last month",
+    },
+    {
+      title: "Monthly Expenses",
+      value: <FormatTaka amount={overview?.monthlyExpenses || 0} />,
+      change: overview?.expensesChange || "+0%",
+      changeType: overview?.expensesChangeType || "negative",
+      icon: TrendingDown,
+      description: "vs last month",
+    },
+    {
+      title: "Savings Rate",
+      value: overview?.savingsRate || "0%",
+      change: overview?.savingsRateChange || "+0%",
+      changeType: overview?.savingsRateChangeType || "positive",
+      icon: Target,
+      description: "improvement",
+    },
+  ];
+
+  const [sliderRef] = useKeenSlider({
+    slides: {
+      perView: 2.1,
+      spacing: 12,
+    },
+    breakpoints: {
+      "(min-width: 768px)": {
+        slides: { perView: 3, spacing: 24 },
+      },
+    },
+  });
+
   return (
     <ResponsiveLayout>
-      <div className="space-y-6">
+      <div className="space-y-3 md:space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              {getGreeting()}, {user?.name?.split(" ")[0] || "User"}! <span>👋</span>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">
+              {getGreeting()}, {user?.name?.split(" ")[0] || "User"}!{" "}
+              <span>👋</span>
             </h1>
-            <p className="text-gray-600 dark:text-gray-300">Here's your financial overview for today</p>
+            <p className="text-gray-600 dark:text-gray-300">
+              Here's your financial overview for today
+            </p>
           </div>
           <div className="flex space-x-2">
             {/* <Button
@@ -128,54 +177,101 @@ const Dashboard = () => {
         </div>
 
         {/* Overview Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          {isLoading ? (
-            // Loading skeleton
-            Array(4)
-              .fill(0)
-              .map((_, i) => (
-                <div
-                  key={i}
-                  className="h-32 bg-gray-200 dark:bg-gray-700 animate-pulse rounded-xl"
-                ></div>
-              ))
-          ) : (
-            <>
-              <OverviewCard
-                title="Total Balance"
-                value={<FormatTaka amount={overview?.totalBalance || 0} />}
-                change={overview?.balanceChange || "+0%"}
-                changeType={overview?.balanceChangeType || "positive"}
-                icon={Wallet}
-                description="from last month"
-              />
-              <OverviewCard
-                title="Monthly Income"
-                value={<FormatTaka amount={overview?.monthlyIncome || 0} />}
-                change={overview?.incomeChange || "+0%"}
-                changeType={overview?.incomeChangeType || "positive"}
-                icon={TrendingUp}
-                description="vs last month"
-              />
-              <OverviewCard
-                title="Monthly Expenses"
-                value={<FormatTaka amount={overview?.monthlyExpenses || 0} />}
-                change={overview?.expensesChange || "+0%"}
-                changeType={overview?.expensesChangeType || "negative"}
-                icon={TrendingDown}
-                description="vs last month"
-              />
-              <OverviewCard
-                title="Savings Rate"
-                value={overview?.savingsRate || "0%"}
-                change={overview?.savingsRateChange || "+0%"}
-                changeType={overview?.savingsRateChangeType || "positive"}
-                icon={Target}
-                description="improvement"
-              />
-            </>
-          )}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-6">
+          <OverviewCard
+            title="Total Balance"
+            value={<FormatTaka amount={overview?.totalBalance || 0} />}
+            change={overview?.balanceChange || "+0%"}
+            changeType={overview?.balanceChangeType || "positive"}
+            icon={Wallet}
+            description="from last month"
+            className="col-span-2"
+          />
+          <OverviewCard
+            title="Monthly Income"
+            value={<FormatTaka amount={overview?.monthlyIncome || 0} />}
+            change={overview?.incomeChange || "+0%"}
+            changeType={overview?.incomeChangeType || "positive"}
+            icon={TrendingUp}
+            description="vs last month"
+            className="hidden md:block"
+          />
+          <OverviewCard
+            title="Monthly Expenses"
+            value={<FormatTaka amount={overview?.monthlyExpenses || 0} />}
+            change={overview?.expensesChange || "+0%"}
+            changeType={overview?.expensesChangeType || "negative"}
+            icon={TrendingDown}
+            description="vs last month"
+            className="hidden md:block"
+          />
+          <OverviewCardTwo
+            title="Monthly Income"
+            value={<FormatTaka amount={overview?.monthlyIncome || 0} />}
+            change={overview?.incomeChange || "+0%"}
+            changeType={overview?.incomeChangeType || "positive"}
+            icon={TrendingUp}
+            description="vs last month"
+            className="md:hidden"
+          />
+          <OverviewCardTwo
+            title="Monthly Expenses"
+            value={<FormatTaka amount={overview?.monthlyExpenses || 0} />}
+            change={overview?.expensesChange || "+0%"}
+            changeType={overview?.expensesChangeType || "negative"}
+            icon={TrendingDown}
+            description="vs last month"
+            className="md:hidden"
+          />
+          <OverviewCard
+            title="Savings Rate"
+            value={overview?.savingsRate || "0%"}
+            change={overview?.savingsRateChange || "+0%"}
+            changeType={overview?.savingsRateChangeType || "positive"}
+            icon={Target}
+            description="improvement"
+            className="hidden md:block"
+          />
         </div>
+
+        {/* Mobile: Keen Slider Carousel */}
+        {/* <div className="block md:hidden mt-1">
+          {!showAll ? (
+            <>
+              <div ref={sliderRef} className="keen-slider">
+                {cards.map((card, idx) => (
+                  <div className="keen-slider__slide" key={idx}>
+                    <OverviewCardTwo {...card} className=" max-w-xs mx-auto" />
+                  </div>
+                ))}
+              </div>
+              <Button
+                variant="ghost" // or "outline" if that's what you use for View All
+                size="sm" // or "sm" to match the other button
+                className="mt-2 w-full flex text-left hover:bg-transparent hover:text-blue-400" 
+                onClick={() => setShowAll(true)}
+              >
+                <ArrowDown className="h-4 w-4" />
+                View All
+              </Button>
+            </>
+          ) : (
+            <div className="space-y-4">
+              {cards.map((card, idx) => (
+                <OverviewCard key={idx} {...card} className="w-full" />
+              ))}
+              <Button
+                variant="ghost" // or "outline" if that's what you use for View All
+                size="sm" // or "sm" to match the other button
+                className="mt-2 w-full flex text-left hover:bg-transparent hover:text-blue-400" 
+                onClick={() => setShowAll(false)}
+              >
+                <ArrowUp className="h-4 w-4" />
+                Collapse
+              </Button>
+            </div>
+          )}
+        </div> */}
 
         {/* Account Balances Section */}
         <div className="space-y-4">
@@ -203,7 +299,7 @@ const Dashboard = () => {
                 ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
               {accounts && accounts.length > 0 ? (
                 accounts.slice(0, 4).map((account) => {
                   const IconComponent = getAccountIcon(account.type);
@@ -213,22 +309,27 @@ const Dashboard = () => {
                     <GlassCard
                       key={account.id}
                       variant="premium"
-                      className="hover:shadow-premium transition-all duration-300 border dark:border-gray-700"
+                      className="hover:shadow-premium px-3 py-2 md:p-4 transition-all duration-300 border dark:border-gray-700"
                     >
-                      <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center h-8 justify-between mb-1 md:mb-4">
                         <div
-                          className={`h-12 w-12 ${colorClass}/10 dark:${colorClass}/20 rounded-xl flex items-center justify-center`}
+                          className={`h-12 w-12 ${colorClass}/10 dark:${colorClass}/20 rounded-xl flex items-center justify-start`}
                         >
-                          <IconComponent className={`h-10 w-10 text-gray-700 dark:text-gray-300`} />
+                          <IconComponent
+                            className={`h-6 w-6 md:h-8 md:w-8 flex text-gray-700 dark:text-gray-300`}
+                          />
                         </div>
-                        <Badge variant="outline" className="text-xs capitalize">
+                        <Badge
+                          variant="outline"
+                          className="text-[0.6rem] md:text-xs capitalize"
+                        >
                           {account.type}
                         </Badge>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-0 md:space-y-2">
                         <h3
-                          className="font-medium text-gray-900 dark:text-gray-100 truncate"
+                          className="font-medium text-sm md:text-base text-gray-900 dark:text-gray-100 truncate"
                           title={account.name}
                         >
                           {account.name}
@@ -236,19 +337,38 @@ const Dashboard = () => {
                         <div className="space-y-1">
                           <div
                             className={cn(
-                              "text-2xl font-bold",
-                              (account.balance?.current ?? account.balance ?? 0) >= 0
+                              "text-xl md:text-2xl font-bold",
+                              (account.balance?.current ??
+                                account.balance ??
+                                0) >= 0
                                 ? "text-finmate-secondary"
                                 : "text-red-500",
                             )}
                           >
-                            {(account.balance?.current ?? account.balance ?? 0) < 0 ? (
-                              <span>-<FormatTaka amount={Math.abs(account.balance?.current ?? account.balance ?? 0)} /></span>
+                            {(account.balance?.current ??
+                              account.balance ??
+                              0) < 0 ? (
+                              <span>
+                                -
+                                <FormatTaka
+                                  amount={Math.abs(
+                                    account.balance?.current ??
+                                      account.balance ??
+                                      0,
+                                  )}
+                                />
+                              </span>
                             ) : (
-                              <FormatTaka amount={account.balance?.current ?? account.balance ?? 0} />
+                              <FormatTaka
+                                amount={
+                                  account.balance?.current ??
+                                  account.balance ??
+                                  0
+                                }
+                              />
                             )}
                           </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                          <div className="text-[0.6rem] md:text-xs text-gray-500 dark:text-gray-400">
                             Last updated:{" "}
                             {account.lastSyncAt
                               ? new Date(
@@ -321,7 +441,9 @@ const Dashboard = () => {
                       </div>
                       <div>
                         <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                          {transaction.description || getCategoryDisplayName(transaction.category) || "Transaction"}
+                          {transaction.description ||
+                            getCategoryDisplayName(transaction.category) ||
+                            "Transaction"}
                         </h4>
                         <p className="text-sm text-gray-500 dark:text-gray-400">
                           {new Date(transaction.date).toLocaleDateString()}
@@ -331,14 +453,14 @@ const Dashboard = () => {
                     <div
                       className={cn(
                         "text-lg font-semibold",
-                        transaction.type === 'expense'
-                          ? 'text-red-500'
+                        transaction.type === "expense"
+                          ? "text-red-500"
                           : transaction.amount > 0
-                            ? 'text-finmate-secondary'
-                            : 'text-gray-900 dark:text-gray-100'
+                            ? "text-finmate-secondary"
+                            : "text-gray-900 dark:text-gray-100",
                       )}
                     >
-                      {transaction.type === 'expense' ? '-' : ''}
+                      {transaction.type === "expense" ? "-" : ""}
                       <FormatTaka amount={Math.abs(transaction.amount)} />
                     </div>
                   </div>
@@ -347,7 +469,9 @@ const Dashboard = () => {
             ) : (
               <div className="text-center py-8">
                 <CreditCard className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-3" />
-                <p className="text-gray-600 dark:text-gray-300">No recent transactions found.</p>
+                <p className="text-gray-600 dark:text-gray-300">
+                  No recent transactions found.
+                </p>
                 <Button className="mt-4">
                   <Plus className="h-4 w-4 mr-2" />
                   Add Transaction

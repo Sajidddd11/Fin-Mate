@@ -14,19 +14,19 @@ export const OverviewCard = ({
   return (
     <GlassCard
       className={cn(
-        "shadow-md hover:shadow-premium transition-all duration-300 border border-blue-200 dark:border-blue-100 bg-opacity-15",
+        "shadow-md hover:shadow-premium py-4 md:p-6  transition-all duration-300 border border-blue-200 dark:border-blue-100 bg-opacity-15",
         className,
       )}
       
     >
-      <div className="flex items-start justify-between">
+      <div className="flex items-center justify-end ">
         <div className="flex-1">
           <div className="flex items-center space-x-2 mb-2">
             <Icon className="h-5 w-5 text-finmate-primary" />
             <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{title}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+            <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
             <div className="flex items-center space-x-2">
               <span
                 className={cn(
@@ -44,7 +44,7 @@ export const OverviewCard = ({
             </div>
           </div>
         </div>
-        <div className="ml-4">
+        <div className="ml-4 ">
           <div
             className={cn(
               "h-12 w-12 rounded-xl flex items-center justify-center",

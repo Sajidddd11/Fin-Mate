@@ -207,13 +207,7 @@ const Auth = () => {
       </div>
 
       {/* ✅ Success/Fail Modal */}
-      <StatusModal
-        open={modal.open}
-        onOpenChange={(open) => setModal((prev) => ({ ...prev, open }))}
-        type={modal.type}
-        title={modal.title}
-        description={modal.description}
-      />
+      
     </>
   );
 };

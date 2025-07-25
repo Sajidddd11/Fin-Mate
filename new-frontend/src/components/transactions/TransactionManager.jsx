@@ -606,7 +606,7 @@ export const TransactionManager = () => {
           </TabsContent>
         </Tabs>
 
-        <GlassCard variant="premium" className="hover:scale-[1.00]">
+        <GlassCard variant="premium" className="hover:scale-[1.00] p-2 md:p-6">
           {isLoading ? (
             <div className="flex items-center justify-center p-8">
               <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
@@ -640,7 +640,7 @@ export const TransactionManager = () => {
                         </div>
                         {/* Details */}
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                          <h3 className="font-medium text-sm md:text-base text-gray-900 dark:text-gray-100 truncate">
                             {transaction.description}
                           </h3>
                           <div className="flex flex-col items-start md:flex-row md:items-center md:gap-2">
@@ -648,7 +648,7 @@ export const TransactionManager = () => {
                               {transaction.category}
                             </div>
                             <span className="text-gray-500 dark:text-gray-100 hidden md:block"> • </span>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                            <div className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
                               {new Date(transaction.date).toLocaleDateString()}
                             </div>
                           </div>
@@ -656,7 +656,7 @@ export const TransactionManager = () => {
                         {/* Amount */}
                         <div className="ml-4 text-right flex-shrink-0">
                           <div
-                            className={`font-semibold text-lg ${
+                            className={`font-semibold md:text-lg ${
                               transaction.type === "expense"
                                 ? "text-red-500"
                                 : transaction.amount > 0
@@ -669,7 +669,7 @@ export const TransactionManager = () => {
                           </div>
                           {/* Account and time info below, always under the amount/details row */}
                           <div className="flex flex-col items-end text-right mt-1">
-                            <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                            <div className="text-[0.6rem] md:text-xs text-gray-500 dark:text-gray-400 truncate">
                               {transaction.from_account?.name ||
                                 transaction.to_account?.name ||
                                 "Unknown account"}
