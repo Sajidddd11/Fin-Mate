@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   DollarSign,
@@ -18,11 +18,15 @@ import {
   Sparkles,
   Plus,
   Home,
+  Download,
+  X,
+  Menu,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -34,6 +38,8 @@ const navLinks = [
 
 const Landing = () => {
   const { user, isAuthenticated } = useAuthContext();
+  const [isDownloadDialogOpen, setIsDownloadDialogOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Key features from codebase
   const features = [
@@ -114,44 +120,184 @@ const Landing = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-100 via-blue-50 to-blue-200 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       {/* Top Navigation Bar */}
-      <nav className="w-full px-4 md:px-8 py-4 flex items-center justify-between bg-transparent">
+      <nav className="w-full px-4 md:px-8 py-4 flex items-center justify-between bg-transparent relative z-30">
         <div className="flex items-center space-x-2">
           <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
             <DollarSign className="h-5 w-5 text-white" />
           </div>
           <span className="font-bold text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
         </div>
-        <div className="hidden md:flex items-center space-x-8">
+        
+        {/* Center Menu - Desktop Only */}
+        <div className="hidden md:flex items-center justify-center absolute left-1/2 transform -translate-x-1/2 space-x-6 z-10">
           {navLinks.map((link) => (
             <a key={link.label} href={link.href} className="text-gray-700 dark:text-gray-200 hover:text-finmate-primary transition-colors font-medium">
               {link.label}
             </a>
           ))}
         </div>
-        <div className="flex items-center space-x-2">
+        
+        {/* Right Side Items */}
+        <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4">
+          <button 
+            onClick={() => setIsDownloadDialogOpen(true)}
+            className="flex items-center space-x-1 text-finmate-primary hover:text-finmate-primary/80 transition-colors font-medium text-sm"
+            aria-label="Download App"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">Download App</span>
+          </button>
           {isAuthenticated ? (
             <>
-              <span className="text-gray-700 dark:text-gray-200 font-semibold hidden md:inline-block">
+              <span className="text-gray-700 dark:text-gray-200 font-semibold hidden md:inline-block text-sm">
                 Welcome {user?.name?.split(' ')[0]  || 'User'}
               </span>
-              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90">
+              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8 px-2 sm:px-3">
                 <Link to="/dashboard">Dashboard</Link>
               </Button>
-              <ThemeToggle />
+              <ThemeToggle className="p-1" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="md:hidden p-1" 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild className="hidden md:inline-block">
+              <Button variant="ghost" asChild className="hidden md:inline-block text-sm py-1 h-8">
                 <Link to="/auth">Login</Link>
               </Button>
-              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90">
+              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8 px-2 sm:px-3">
                 <Link to="/auth">Signup</Link>
               </Button>
-              <ThemeToggle />
+              <ThemeToggle className="p-1" />
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="md:hidden p-1" 
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
             </>
           )}
         </div>
       </nav>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-40 bg-white dark:bg-gray-900 animate-in fade-in slide-in-from-top duration-300">
+          <div className="flex justify-between items-center p-3 border-b">
+            <div className="flex items-center space-x-2">
+              <div className="h-7 w-7 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
+                <DollarSign className="h-4 w-4 text-white" />
+              </div>
+              <span className="font-bold text-lg text-gray-900 dark:text-gray-100">Fin‑Mate</span>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="p-1"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+          
+          <div className="p-3 flex flex-col space-y-2">
+            {navLinks.map((link) => (
+              <a 
+                key={link.label} 
+                href={link.href} 
+                className="text-gray-700 dark:text-gray-200 hover:text-finmate-primary transition-colors font-medium py-2 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center text-sm"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                {link.label}
+                <ChevronRight className="h-4 w-4" />
+              </a>
+            ))}
+            
+            {!isAuthenticated && (
+              <div className="flex flex-col space-y-2 pt-2">
+                <Button asChild variant="outline" className="w-full text-sm py-1 h-8">
+                  <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>Login</Link>
+                </Button>
+                <Button asChild className="w-full bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8">
+                  <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>Signup</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* App Download Dialog */}
+      <Dialog open={isDownloadDialogOpen} onOpenChange={setIsDownloadDialogOpen}>
+        <DialogContent className="sm:max-w-md max-w-[95vw] p-4 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Download Fin-Mate App</DialogTitle>
+            <DialogDescription className="text-gray-600 dark:text-gray-400 mt-2">
+              Get the beta version of our Android app and manage your finances on the go.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col space-y-4 py-4">            
+            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md p-3 text-sm text-amber-800 dark:text-amber-300">
+              <p className="font-medium mb-1">Beta Version Notice</p>
+              <p>This is a beta version of the Fin-Mate app. It may contain bugs and is still under active development. A more stable version will be available soon.</p>
+            </div>
+            
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Features in this beta:</p>
+              <ul className="text-sm space-y-1 grid grid-cols-1 sm:grid-cols-2 gap-1">
+                <li className="flex items-center">
+                  <CheckCircle className="h-4 w-4 mr-2 text-green-500 flex-shrink-0" />
+                  <span>Auto update bank synced transactions</span>
+                </li>
+                <li className="flex items-center">
+                  <CheckCircle className="h-4 w-4 mr-2 text-green-500 flex-shrink-0" />
+                  <span>Share screenshot to make transaction</span>
+                </li>
+                <li className="flex items-center">
+                  <CheckCircle className="h-4 w-4 mr-2 text-green-500 flex-shrink-0" />
+                  <span>Pocket Friendly Ui</span>
+                </li>
+                
+              </ul>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button 
+                className="w-full bg-finmate-primary hover:bg-finmate-primary/90"
+                onClick={() => window.open("https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//Finmate_Beta.apk", "_blank")}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download APK (10.2 MB)
+              </Button>
+              
+              <Button 
+                variant="outline"
+                className="w-full"
+                onClick={() => navigator.clipboard && navigator.clipboard.writeText("https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//Finmate_Beta.apk")}
+              >
+                Copy Download Link
+              </Button>
+            </div>
+            
+            <div className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+              <p className="font-medium">Installation Instructions:</p>
+              <ol className="list-decimal pl-4 space-y-1">
+                <li>Download the APK file</li>
+                <li>Enable "Install from Unknown Sources" in your device settings</li>
+                <li>Open the downloaded file to install</li>
+                <li>Follow the on-screen instructions</li>
+              </ol>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Hero Section */}
       <section className="pt-4 md:pt-8 pb-16 md:pb-32 px-4 md:px-6">
