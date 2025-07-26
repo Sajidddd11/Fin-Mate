@@ -233,18 +233,18 @@ const Analytics = () => {
               
               {incomeVsExpenses?.summary ? (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="grid grid-cols-3 gap-2 md:gap-4 text-center">
                     <div className="p-3 bg-green-50 dark:bg-green-900/30 rounded-lg">
                       <p className="text-xs text-green-700 dark:text-green-300 mb-1">Income</p>
-                      <p className="font-semibold text-green-700 dark:text-green-300"><FormatTaka amount={incomeVsExpenses.summary.totalIncome || 0} /></p>
+                      <p className="font-semibold text-xs md:text-base text-green-700 dark:text-green-300"><FormatTaka amount={incomeVsExpenses.summary.totalIncome || 0} /></p>
                     </div>
                     <div className="p-3 bg-red-50 dark:bg-red-900/30 rounded-lg">
                       <p className="text-xs text-red-700 dark:text-red-300 mb-1">Expenses</p>
-                      <p className="font-semibold text-red-700 dark:text-red-300"><FormatTaka amount={incomeVsExpenses.summary.totalExpenses || 0} /></p>
+                      <p className="font-semibold text-xs md:text-base text-red-700 dark:text-red-300"><FormatTaka amount={incomeVsExpenses.summary.totalExpenses || 0} /></p>
                     </div>
                     <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
                       <p className="text-xs text-blue-700 dark:text-blue-300 mb-1">Savings</p>
-                      <p className="font-semibold text-blue-700 dark:text-blue-300"><FormatTaka amount={incomeVsExpenses.summary.netSavings || 0} /></p>
+                      <p className="font-semibold text-xs md:text-base text-blue-700 dark:text-blue-300"><FormatTaka amount={incomeVsExpenses.summary.netSavings || 0} /></p>
                     </div>
                   </div>
                   
