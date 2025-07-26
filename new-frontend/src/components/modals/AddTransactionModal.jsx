@@ -487,7 +487,9 @@ export const AddTransactionModal = ({ isOpen, onClose, initialValues = null, onS
               </div>
 
               <DialogFooter className="flex justify-between">
-                <ScanReceiptButton onTransactionCreated={onClose} />
+                {
+                  mode == "edit" ? null : <ScanReceiptButton onTransactionCreated={onClose} /> 
+                }
                 <Button type="submit" disabled={isCreating}>
                   {isCreating ? (mode === "edit" ? "Saving..." : "Adding...") : (mode === "edit" ? "Save Changes" : "Add Transaction")}
                 </Button>

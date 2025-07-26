@@ -912,6 +912,7 @@ export const TransactionManager = () => {
             onClose={() => setEditTransaction(null)}
             initialValues={editTransaction}
             mode="edit"
+            hideOneButton // <-- Pass a prop to hide one button in the modal
             onSubmit={(data) => {
               updateTransaction({ id: editTransaction.id, data });
               setEditTransaction(null);
