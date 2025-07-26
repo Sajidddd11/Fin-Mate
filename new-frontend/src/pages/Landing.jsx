@@ -120,12 +120,22 @@ const Landing = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-100 via-blue-50 to-blue-200 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
       {/* Top Navigation Bar */}
-      <nav className="w-full px-4 md:px-8 py-4 flex items-center justify-between bg-transparent relative z-30">
-        <div className="flex items-center space-x-2">
-          <div className="h-8 w-8 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
-            <DollarSign className="h-5 w-5 text-white" />
+      <nav className="w-full px-2.5 md:px-8 py-1.5 md:py-4 flex items-center justify-between bg-transparent relative z-30">
+        <div className="flex items-center">
+          <div className="h-7 w-7 md:h-10 md:w-10 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center mr-1 md:mr-2">
+            <DollarSign className="h-4 w-4 md:h-6 md:w-6 text-white" />
           </div>
-          <span className="font-bold text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
+          <div className="flex items-center">
+            <span className="font-bold text-base md:text-xl text-gray-900 dark:text-gray-100">Fin‑Mate</span>
+            {/* Download icon for mobile */}
+            <button 
+              className="md:hidden ml-2.5 text-finmate-primary"
+              onClick={() => setIsDownloadDialogOpen(true)}
+              aria-label="Download App"
+            >
+              <Download className="h-5 w-5" />
+            </button>
+          </div>
         </div>
         
         {/* Center Menu - Desktop Only */}
@@ -138,10 +148,10 @@ const Landing = () => {
         </div>
         
         {/* Right Side Items */}
-        <div className="flex items-center space-x-2 sm:space-x-3 md:space-x-4">
+        <div className="flex items-center space-x-1 sm:space-x-3 md:space-x-4">
           <button 
             onClick={() => setIsDownloadDialogOpen(true)}
-            className="flex items-center space-x-1 text-finmate-primary hover:text-finmate-primary/80 transition-colors font-medium text-sm"
+            className="hidden md:flex items-center space-x-1 text-finmate-primary hover:text-finmate-primary/80 transition-colors font-medium text-sm"
             aria-label="Download App"
           >
             <Download className="h-4 w-4" />
@@ -152,17 +162,17 @@ const Landing = () => {
               <span className="text-gray-700 dark:text-gray-200 font-semibold hidden md:inline-block text-sm">
                 Welcome {user?.name?.split(' ')[0]  || 'User'}
               </span>
-              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8 px-2 sm:px-3">
+              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-xs md:text-sm py-0.5 h-6 md:h-9 px-1.5 md:px-3">
                 <Link to="/dashboard">Dashboard</Link>
               </Button>
-              <ThemeToggle className="p-1" />
+              <ThemeToggle className="p-0.5 md:p-1" />
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="md:hidden p-1" 
+                className="md:hidden p-0.5" 
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               </Button>
             </>
           ) : (
@@ -170,17 +180,17 @@ const Landing = () => {
               <Button variant="ghost" asChild className="hidden md:inline-block text-sm py-1 h-8">
                 <Link to="/auth">Login</Link>
               </Button>
-              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8 px-2 sm:px-3">
+              <Button asChild className="bg-finmate-primary hover:bg-finmate-primary/90 text-xs md:text-sm py-0.5 h-6 md:h-9 px-1.5 md:px-3">
                 <Link to="/auth">Signup</Link>
               </Button>
-              <ThemeToggle className="p-1" />
+              <ThemeToggle className="p-0.5 md:p-1" />
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className="md:hidden p-1" 
+                className="md:hidden p-0.5" 
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               </Button>
             </>
           )}
@@ -189,43 +199,59 @@ const Landing = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-white dark:bg-gray-900 animate-in fade-in slide-in-from-top duration-300">
-          <div className="flex justify-between items-center p-3 border-b">
+        <div className="md:hidden fixed inset-0 z-40 bg-gray-900/95 backdrop-blur-sm animate-in fade-in slide-in-from-top duration-300">
+          <div className="flex justify-between items-center p-3 border-b border-gray-800">
             <div className="flex items-center space-x-2">
               <div className="h-7 w-7 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-lg flex items-center justify-center">
                 <DollarSign className="h-4 w-4 text-white" />
               </div>
-              <span className="font-bold text-lg text-gray-900 dark:text-gray-100">Fin‑Mate</span>
+              <span className="font-bold text-lg text-gray-100">Fin‑Mate</span>
             </div>
             <Button 
               variant="ghost" 
               size="icon" 
-              className="p-1"
+              className="p-1 text-gray-200 hover:text-white"
               onClick={() => setIsMobileMenuOpen(false)}
             >
               <X className="h-5 w-5" />
             </Button>
           </div>
           
-          <div className="p-3 flex flex-col space-y-2">
+          <div className="p-4 flex flex-col space-y-3">
             {navLinks.map((link) => (
               <a 
                 key={link.label} 
                 href={link.href} 
-                className="text-gray-700 dark:text-gray-200 hover:text-finmate-primary transition-colors font-medium py-2 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center text-sm"
+                className="text-gray-200 hover:text-white transition-colors font-medium py-3 border-b border-gray-800 flex justify-between items-center"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 {link.label}
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 text-gray-400" />
               </a>
             ))}
             
+            <a 
+              href="#"
+              className="text-finmate-primary hover:text-finmate-primary/80 transition-colors font-medium py-3 border-b border-gray-800 flex justify-between items-center"
+              onClick={(e) => {
+                e.preventDefault();
+                setIsDownloadDialogOpen(true);
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <div className="flex items-center space-x-2">
+                <Download className="h-4 w-4" />
+                <span>Download App</span>
+              </div>
+              <ChevronRight className="h-4 w-4 text-gray-400" />
+            </a>
+            
             {!isAuthenticated && (
-              <div className="flex flex-col space-y-2 pt-2">
-                <Button asChild variant="outline" className="w-full text-sm py-1 h-8">
+              <div className="flex flex-col space-y-3 pt-3">
+                <Button asChild variant="outline" className="w-full border-gray-700 text-gray-200">
                   <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>Login</Link>
                 </Button>
-                <Button asChild className="w-full bg-finmate-primary hover:bg-finmate-primary/90 text-sm py-1 h-8">
+                <Button asChild className="w-full bg-finmate-primary hover:bg-finmate-primary/90">
                   <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)}>Signup</Link>
                 </Button>
               </div>
