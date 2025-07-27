@@ -186,45 +186,45 @@ const VerifyOTP = () => {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900 flex items-center justify-center p-6">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="h-12 w-12 bg-gradient-to-br from-finmate-primary to-finmate-secondary rounded-xl flex items-center justify-center mx-auto mb-4">
               <DollarSign className="h-7 w-7 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Verify Your Phone</h1>
-            <p className="text-gray-600 mt-2">Enter the verification code sent to your phone</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Verify Your Phone</h1>
+            <p className="text-gray-600 dark:text-gray-300 mt-2">Enter the verification code sent to your phone</p>
           </div>
 
           {/* OTP Form */}
-          <GlassCard variant="premium" className="py-8 px-6">
+          <GlassCard variant="premium" className="py-8 px-6 dark:bg-gray-800/50 dark:border-gray-700">
             <div className="text-center mb-6">
               <div className="flex items-center justify-center mb-2">
                 <Phone className="h-5 w-5 text-finmate-primary mr-2" />
-                <span className="text-sm font-medium">{phoneNumber}</span>
+                <span className="text-sm font-medium text-gray-900 dark:text-white">{phoneNumber}</span>
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 We've sent a 6-digit verification code to your phone
               </p>
             </div>
             
             <form onSubmit={formik.handleSubmit} className="space-y-6">
               <div>
-                <Label htmlFor="otpCode" className="block text-sm font-medium text-gray-700">
+                <Label htmlFor="otpCode" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
                   Verification Code
                 </Label>
                 <Input
                   id="otpCode"
                   type="text"
                   placeholder="Enter 6-digit code"
-                  className="text-center text-xl tracking-widest"
+                  className="text-center text-xl tracking-widest dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
                   maxLength={6}
                   {...formik.getFieldProps("otpCode")}
                   disabled={isLoading}
                 />
                 {formik.touched.otpCode && formik.errors.otpCode && (
-                  <p className="text-sm text-red-500 mt-1">{formik.errors.otpCode}</p>
+                  <p className="text-sm text-red-500 dark:text-red-400 mt-1">{formik.errors.otpCode}</p>
                 )}
               </div>
 
@@ -233,7 +233,7 @@ const VerifyOTP = () => {
               </Button>
               
               <div className="text-center">
-                <p className="text-sm text-gray-500 mb-2">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
                   Didn't receive the code?
                 </p>
                 <Button 
@@ -241,7 +241,7 @@ const VerifyOTP = () => {
                   variant="ghost" 
                   onClick={handleResendOTP}
                   disabled={!canResend || isLoading}
-                  className="text-finmate-primary hover:text-finmate-secondary"
+                  className="text-finmate-primary hover:text-finmate-secondary dark:text-finmate-primary dark:hover:text-finmate-secondary"
                 >
                   {canResend ? "Resend Code" : `Resend in ${countdown}s`}
                 </Button>

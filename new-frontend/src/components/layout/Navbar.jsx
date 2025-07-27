@@ -90,9 +90,6 @@ export const Navbar = ({ isMobileDrawerOpen, setIsMobileDrawerOpen }) => {
           {/* Theme Toggle */}
           <ThemeToggle className="hidden md:flex " />
           
-          {/* Notifications */}
-          {/* <NotificationBar /> */}
-
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

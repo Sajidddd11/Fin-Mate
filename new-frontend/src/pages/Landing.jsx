@@ -202,7 +202,7 @@ const Landing = () => {
                 asChild
                 className="bg-finmate-primary hover:bg-finmate-primary/90 text-xs md:text-sm py-0.5 h-6 md:h-9 px-1.5 md:px-3"
               >
-                <Link to="/auth">Signup</Link>
+                <Link to="/register">Signup</Link>
               </Button>
               <ThemeToggle className="p-0.5 md:p-1" />
               <Button

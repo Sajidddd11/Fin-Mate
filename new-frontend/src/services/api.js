@@ -673,7 +673,7 @@ export const dashboardAPI = {
 
       function percentChange(current, previous) {
         if (previous === 0) return current === 0 ? "0%" : "+100%";
-        const change = ((current - previous) / Math.abs(previous)) * 100;
+        const change = ((current - previous) / previous) * 100;
         return (change >= 0 ? "+" : "") + change.toFixed(1) + "%";
       }
 
@@ -693,7 +693,12 @@ export const dashboardAPI = {
       const accounts = await apiClient.get("/accounts");
       const totalBalance = accounts.reduce((sum, account) => sum + parseFloat(account.balance || 0), 0);
 
-      const balanceChange = "+0.0%"; // Placeholder, or implement real logic
+      // Calculate balance change by comparing net income (income - expenses) between months
+      const netIncomeThisMonth = thisMonth.income - thisMonth.expenses;
+      const netIncomeLastMonth = lastMonth.income - lastMonth.expenses;
+      
+      // Calculate balance change percentage
+      const balanceChange = percentChange(netIncomeThisMonth, netIncomeLastMonth);
 
       return {
         totalBalance,
