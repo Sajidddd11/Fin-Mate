@@ -175,7 +175,7 @@ const Landing = () => {
               </span>
               <Button
                 asChild
-                className="bg-finmate-primary hover:bg-finmate-primary/90 text-xs md:text-sm py-0.5 h-6 md:h-9 px-1.5 md:px-3"
+                className="bg-finmate-primary hover:bg-finmate-primary/90 text-sm h-6 md:h-9 px-4 py-4"
               >
                 <Link to="/dashboard">Dashboard</Link>
               </Button>
@@ -845,7 +845,7 @@ const Landing = () => {
               <span className="font-bold text-xl">Fin‑Mate</span>
             </div>
             <p className="text-gray-400 text-center md:text-right">
-              © 2024 Fin‑Mate. All rights reserved by Team Ginger.
+              © 2025 Fin‑Mate. All rights reserved by Team Ginger.
             </p>
           </div>
         </div>
