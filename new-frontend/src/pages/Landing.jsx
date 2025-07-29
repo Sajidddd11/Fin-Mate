@@ -344,7 +344,7 @@ const Landing = () => {
                 className="w-full bg-finmate-primary hover:bg-finmate-primary/90"
                 onClick={() =>
                   window.open(
-                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//Finmate_Beta.apk",
+                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//finmate_Beta_1.2.apk",
                     "_blank",
                   )
                 }
