@@ -22,6 +22,10 @@ import {
   X,
   Menu,
   Rocket,
+  AirVent,
+  ServerCog,
+  MonitorSmartphone,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -57,9 +61,9 @@ const Landing = () => {
         "AI-powered insights into your spending patterns and habits.",
     },
     {
-      icon: Shield,
-      title: "Bank-Level Security",
-      description: "256-bit encryption keeps your financial data safe.",
+      icon: RefreshCw,
+      title: "Auto Bank Sync",
+      description: "Securely connect your bank accounts for automatic transaction import.",
     },
     {
       icon: Target,
@@ -99,32 +103,32 @@ const Landing = () => {
       name: "Sajid Shahriar Islam",
       role: "Backend & AI",
       description:
-        "Full-stack developer specializing in AI integration and backend architecture",
-      icon: Brain,
+        "Specialized backend developer with expertise in AI integration and scalable system design.",
+      icon: ServerCog,
       color: "from-purple-500 to-pink-500",
     },
     {
       name: "Arman Hossain",
       role: "Frontend+QA",
       description:
-        "Backend developer focused on API development and database optimization",
-      icon: Code,
+        "Frontend developer with expertise in UI refinement, API integration, and comprehensive feature testing.",
+      icon: MonitorSmartphone,
       color: "from-blue-500 to-cyan-500",
     },
     {
       name: "Md Saleh Sadiq Tanim",
       role: "Backend+DevOps",
       description:
-        "Frontend developer creating beautiful and responsive user interfaces",
-      icon: Palette,
+        "Developed an AI-based chatbot and managed backend development operations with a focus on robust, scalable solutions.",
+      icon: ServerCog,
       color: "from-green-500 to-emerald-500",
     },
     {
       name: "Md. Omur Faruque Talukder",
       role: "Frontend",
       description:
-        "Frontend developer specializing in mobile-first design and UX",
-      icon: Smartphone,
+        "Specializing in mobile-first design and UX. Built the main skeleton of the frontend and contributed to a user friendly, scalable user interface.",
+      icon: MonitorSmartphone,
       color: "from-orange-500 to-red-500",
     },
   ];
@@ -383,12 +387,12 @@ const Landing = () => {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-10 md:gap-0">
           {/* Left: Headline, subheadline, buttons */}
           <div className="w-full md:w-1/2 flex flex-col items-start justify-center text-left">
-            <h1 className="text-4xl md:text-6xl font-extrabold text-gray-900 dark:text-gray-100 mb-6 leading-tight">
+            <h1 className="text-3xl md:text-6xl font-extrabold text-gray-900 dark:text-gray-100 mb-6 leading-tight">
               Manage Intelligently,
               <br />
               Live Freely
             </h1>
-            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-xl leading-relaxed">
+            <p className="text-sm md:text-base text-gray-450 dark:text-gray-300 mb-8 max-w-xl leading-relaxed">
               Your all-in-one solution to smarter money management. Track
               spending, set goals, and make informed financial decisions with
               clarity and ease.
@@ -654,7 +658,7 @@ const Landing = () => {
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               Everything You Need to Manage Your Money
             </h2>
-            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300">
+            <p className="text-sm md:text-base text-gray-600 dark:text-gray-300">
               Powerful features designed for modern financial management
             </p>
           </div>
@@ -689,7 +693,7 @@ const Landing = () => {
               <Sparkles className="h-6 w-6 text-finmate-primary" /> Meet{" "}
               <span className="text-finmate-primary">FinmateAI</span>
             </h2>
-            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Your personal AI-powered finance assistant. Chat with FinmateAI to
               get instant insights, track expenses, add transactions, and
               receive smart suggestions for your financial goals.
@@ -745,7 +749,7 @@ const Landing = () => {
               <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-6">
                 Why Choose Fin‑Mate?
               </h2>
-              <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
+              <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mb-8">
                 Join thousands of users who have transformed their financial
                 habits with our comprehensive money management platform.
               </p>
@@ -803,7 +807,7 @@ const Landing = () => {
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               Meet Our Team
             </h2>
-            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300">
+            <p className="text-sm md:text-base text-gray-600 dark:text-gray-300">
               The talented developers behind Fin‑Mate
             </p>
           </div>

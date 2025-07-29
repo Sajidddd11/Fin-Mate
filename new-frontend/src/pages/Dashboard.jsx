@@ -48,6 +48,16 @@ const Dashboard = () => {
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const { user } = useAuthContext();
 
+  // Debug: Log the recent transactions data
+  console.log("Recent transactions:", recentTransactions);
+  console.log("First transaction:", recentTransactions?.[0]);
+  if (recentTransactions?.[0]) {
+    console.log("First transaction accounts:", {
+      from_account: recentTransactions[0].from_account,
+      to_account: recentTransactions[0].to_account
+    });
+  }
+
   const showTestNotification = () => {
     toast({
       title: "Welcome to Fin-Mate! 🎉",
@@ -100,8 +110,15 @@ const Dashboard = () => {
   const getCategoryDisplayName = (category) => {
     if (!category) return "Uncategorized";
     if (typeof category === "string") return category;
-    if (typeof category === "object" && category.primary) {
-      return category.primary;
+    if (typeof category === "object") {
+      console.log("Category object:", category);
+      // Handle different possible object structures
+      if (category.primary) return category.primary;
+      if (category.name) return category.name;
+      if (category.label) return category.label;
+      if (category.value) return category.value;
+      // If none of the above, return a string representation
+      return JSON.stringify(category);
     }
     return "Uncategorized";
   };
@@ -430,41 +447,81 @@ const Dashboard = () => {
               </div>
             ) : recentTransactions && recentTransactions.length > 0 ? (
               <div className="space-y-4">
-                {recentTransactions.slice(0, 5).map((transaction) => (
-                  <div
-                    key={transaction.id}
-                    className="flex items-center justify-between p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                        💳
-                      </div>
-                      <div>
-                        <h4 className="font-medium text-gray-900 dark:text-gray-100">
-                          {transaction.description ||
-                            getCategoryDisplayName(transaction.category) ||
-                            "Transaction"}
-                        </h4>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {new Date(transaction.date).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
+                {recentTransactions.slice(0, 10).map((transaction) => {
+                  return (
                     <div
-                      className={cn(
-                        "text-lg font-semibold",
-                        transaction.type === "expense"
-                          ? "text-red-500"
-                          : transaction.amount > 0
-                            ? "text-finmate-secondary"
-                            : "text-gray-900 dark:text-gray-100",
-                      )}
+                      key={transaction.id}
+                      className="flex flex-col p-4 border border-gray-100 dark:border-gray-800 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
-                      {transaction.type === "expense" ? "-" : ""}
-                      <FormatTaka amount={Math.abs(transaction.amount)} />
+                    <div className="flex items-center w-full">
+                      {/* Icon */}
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center mr-4 ${
+                          transaction.type === "income"
+                            ? "bg-green-100 dark:bg-green-900"
+                            : transaction.type === "expense"
+                              ? "bg-red-100 dark:bg-red-900"
+                              : "bg-blue-100 dark:bg-blue-900"
+                        }`}
+                      >
+                        {transaction.type === "income"
+                          ? "💰"
+                          : transaction.type === "expense"
+                            ? "💸"
+                            : "🔄"}
+                      </div>
+                      {/* Details */}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-sm md:text-base text-gray-900 dark:text-gray-100 truncate">
+                          {transaction.description}
+                        </h3>
+                        <div className="flex flex-col items-start md:flex-row md:items-center md:gap-2">
+                          <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                            {transaction.category?.primary || transaction.category || 'Uncategorized'}
+                          </div>
+                          <span className="text-gray-500 dark:text-gray-100 hidden md:block"> • </span>
+                          <div className="text-xs md:text-sm text-gray-500 dark:text-gray-400">
+                            {new Date(transaction.date).toLocaleDateString()}
+                          </div>
+                        </div>
+                      </div>
+                      {/* Amount */}
+                      <div className="ml-4 text-right flex-shrink-0">
+                        <div
+                          className={`font-semibold md:text-lg ${
+                            transaction.type === "expense"
+                              ? "text-red-500"
+                              : transaction.amount > 0
+                                ? "text-finmate-secondary"
+                                : "text-gray-900 dark:text-gray-100"
+                          }`}
+                        >
+                          {transaction.type === "expense" ? "-" : ""}
+                          <FormatTaka amount={Math.abs(transaction.amount)} />
+                        </div>
+                        {/* Account and time info below, always under the amount/details row */}
+                        <div className="flex flex-col items-end text-right mt-1">
+                          <div className="text-[0.6rem] md:text-xs text-gray-500 dark:text-gray-400 truncate">
+                            {transaction.accountName || "Unknown account"}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-0.5">
+                            {transaction.created_at
+                              ? new Date(
+                                  transaction.created_at,
+                                ).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  second: "2-digit",
+                                  hour12: false,
+                                })
+                              : ""}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                ))}
+                );
+              })}
               </div>
             ) : (
               <div className="text-center py-8">

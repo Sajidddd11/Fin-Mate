@@ -280,7 +280,7 @@ const Budgets = () => {
           // Empty state
           <GlassCard variant="premium" className="text-center py-12 sm:py-20 dark:border-gray-700 dark:bg-gray-800">
             <Wallet className="h-12 w-12 sm:h-16 sm:w-16 text-finmate-secondary mx-auto mb-4 sm:mb-6" />
-            <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-3 sm:mb-4 dark:text-gray-100">
+            <h3 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-3 sm:mb-4 dark:text-gray-100">
               Budget Management
             </h3>
             <p className="text-gray-600 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4 dark:text-gray-400">

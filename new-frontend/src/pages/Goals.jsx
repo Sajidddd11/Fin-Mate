@@ -273,7 +273,7 @@ const Goals = () => {
           // Empty state
           <GlassCard variant="premium" className="text-center py-12 sm:py-20 dark:bg-gradient-to-br dark:from-gray-900/80 dark:to-gray-800/80 dark:border-gray-700">
             <Target className="h-12 w-12 sm:h-16 sm:w-16 text-finmate-primary dark:text-finmate-primary-light mx-auto mb-4 sm:mb-6" />
-            <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">
+            <h3 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">
               Savings Goals
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 max-w-md mx-auto text-sm sm:text-base px-4">
