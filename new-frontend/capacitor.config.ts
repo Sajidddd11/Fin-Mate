@@ -29,7 +29,9 @@ const config: CapacitorConfig = {
         cancel: "Cancel",
         availableDevices: "Available Wallet Devices",
         noDeviceFound: "No wallet devices found"
-      }
+      },
+      androidNeverForLocation: false,
+      androidDisablePermissionChecks: false
     }
   },
   android: {

@@ -14,6 +14,8 @@ import AndroidSplashScreen from "@/components/AndroidSplashScreen";
 import AndroidStatusBarManager from "@/components/AndroidStatusBarManager";
 import { AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useApi";
+import { useToast } from "@/hooks/use-toast";
+import { bluetoothWalletService } from "@/services/bluetooth-wallet-service";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -46,7 +48,7 @@ const queryClient = new QueryClient();
 // Protected route component
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuthContext();
-  
+
   // Debug logging
   console.log('ProtectedRoute render:', { 
     isAuthenticated, 
@@ -146,7 +148,58 @@ const AuthCallback = () => {
 const App = () => {
   // Track if status bar has been initialized
   const statusBarInitialized = useRef(false);
+  const { toast } = useToast();
+  
+  // Auto-reconnect to wallet devices when app starts
+  useEffect(() => {
+    const reconnectWalletDevices = async () => {
+      try {
+        // Check if auto-reconnect is enabled
+        if (!bluetoothWalletService.autoReconnectEnabled) return;
+        
+        // Show reconnecting toast
+        const reconnectingToast = toast({
+          title: "Reconnecting to wallet devices...",
+          description: "Please wait while we reconnect to your wallet devices.",
+          duration: 10000, // 10 seconds
+        });
+        
+        // Attempt to reconnect
+        const result = await bluetoothWalletService.autoReconnectDevices();
+        
+        // Dismiss the reconnecting toast
+        if (reconnectingToast && reconnectingToast.dismiss) {
+          reconnectingToast.dismiss();
+        }
+        
+        // Show result toast
+        if (result.success) {
+          toast({
+            title: "Wallet devices reconnected",
+            description: result.message,
+            variant: "default",
+          });
+        } else if (result.results && result.results.length > 0) {
+          // Some devices failed to reconnect
+          toast({
+            title: "Some wallet devices couldn't reconnect",
+            description: result.message,
+            variant: "destructive",
+          });
+        }
+      } catch (error) {
+        console.error("Error auto-reconnecting to wallet devices:", error);
+      }
+    };
 
+    // Run auto-reconnect after a short delay to ensure app is fully loaded
+    const timer = setTimeout(() => {
+      reconnectWalletDevices();
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [toast]);
+        
   // Initialize Capacitor when running on native platform
   useEffect(() => {
     if (isNative()) {
@@ -202,7 +255,7 @@ const App = () => {
       });
     }
   }, []);
-  
+
   return (
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
@@ -215,106 +268,106 @@ const App = () => {
               <AndroidStatusBarManager />
               <AndroidRouteHandler>
                 <Routes>
-              {/* Public routes */}
-              <Route path="/" element={<Landing />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/verify-otp" element={<VerifyOTP />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route path="/auth/phone-verification" element={<PhoneVerification />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
+                  {/* Public routes */}
+                  <Route path="/" element={<Landing />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/verify-otp" element={<VerifyOTP />} />
+                  <Route path="/auth/callback" element={<AuthCallback />} />
+                  <Route path="/auth/phone-verification" element={<PhoneVerification />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
 
-              {/* Protected routes */}
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/accounts" element={
-                <ProtectedRoute>
-                  <Accounts />
-                </ProtectedRoute>
-              } />
-              <Route path="/transactions" element={
-                <ProtectedRoute>
-                  <Transactions />
-                </ProtectedRoute>
-              } />
-              
-              {/* Bachelor House Management Routes */}
-              <Route path="/houses" element={
-                <ProtectedRoute>
-                  <Houses />
-                </ProtectedRoute>
-              } />
-              <Route path="/houses/:id" element={
-                <ProtectedRoute>
-                  <HouseDetail />
-                </ProtectedRoute>
-              } />
-              <Route path="/houses/:id/expenses" element={
-                <ProtectedRoute>
-                  <HouseExpenses />
-                </ProtectedRoute>
-              } />
-              <Route path="/houses/:id/meal-attendance" element={
-                <ProtectedRoute>
-                  <MealAttendance />
-                </ProtectedRoute>
-              } />
-              <Route path="/houses/:id/balance" element={
-                <ProtectedRoute>
-                  <HouseBalance />
-                </ProtectedRoute>
-              } />
-              
-              {/* Feature-flagged routes */}
-              <Route path="/budgets" element={
-                <ProtectedRoute>
-                  <Budgets />
-                </ProtectedRoute>
-              } />
-              <Route path="/goals" element={
-                <ProtectedRoute>
-                  <Goals />
-                </ProtectedRoute>
-              } />
-              <Route path="/analytics" element={
-                <ProtectedRoute>
-                  <Analytics />
-                </ProtectedRoute>
-              } />
-              
-              <Route path="/settings" element={
-                <ProtectedRoute>
-                  <Settings />
-                </ProtectedRoute>
-              } />
+                  {/* Protected routes */}
+                  <Route path="/dashboard" element={
+                    <ProtectedRoute>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/accounts" element={
+                    <ProtectedRoute>
+                      <Accounts />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/transactions" element={
+                    <ProtectedRoute>
+                      <Transactions />
+                    </ProtectedRoute>
+                  } />
+                  
+                  {/* Bachelor House Management Routes */}
+                  <Route path="/houses" element={
+                    <ProtectedRoute>
+                      <Houses />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/houses/:id" element={
+                    <ProtectedRoute>
+                      <HouseDetail />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/houses/:id/expenses" element={
+                    <ProtectedRoute>
+                      <HouseExpenses />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/houses/:id/meal-attendance" element={
+                    <ProtectedRoute>
+                      <MealAttendance />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/houses/:id/balance" element={
+                    <ProtectedRoute>
+                      <HouseBalance />
+                    </ProtectedRoute>
+                  } />
+                  
+                  {/* Feature-flagged routes */}
+                  <Route path="/budgets" element={
+                    <ProtectedRoute>
+                      <Budgets />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/goals" element={
+                    <ProtectedRoute>
+                      <Goals />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/analytics" element={
+                    <ProtectedRoute>
+                      <Analytics />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/settings" element={
+                    <ProtectedRoute>
+                      <Settings />
+                    </ProtectedRoute>
+                  } />
 
-              {/* FinmateAI Route */}
-              <Route path="/finmate-ai" element={
-                <ProtectedRoute>
-                  <FinmateAI />
-                </ProtectedRoute>
-              } />
+                  {/* FinmateAI Route */}
+                  <Route path="/finmate-ai" element={
+                    <ProtectedRoute>
+                      <FinmateAI />
+                    </ProtectedRoute>
+                  } />
 
-              {/* Profile Route */}
-              <Route path="/profile" element={
-                <ProtectedRoute>
-                  <Profile />
-                </ProtectedRoute>
-              } />
+                  {/* Profile Route */}
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } />
 
-              {/* Catch-all route for 404 */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                  {/* Catch-all route for 404 */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
               </AndroidRouteHandler>
-          </TooltipProvider>
-        </ThemeProvider>
-      </AuthProvider>
-    </QueryClientProvider>
-  </BrowserRouter>
+            </TooltipProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </BrowserRouter>
   );
 };
 

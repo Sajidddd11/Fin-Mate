@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { bluetoothWalletService } from "@/services/bluetooth-wallet-service";
 import { useToast } from "@/hooks/use-toast";
-import { Bluetooth, Loader2, Check, X, RefreshCw } from "lucide-react";
+import { Bluetooth, Loader2, Check, X, RefreshCw, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { isNative } from "@/services/capacitor-service";
 
@@ -20,6 +20,7 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [deviceName, setDeviceName] = useState("");
+  const [foundDevices, setFoundDevices] = useState([]);
   const [error, setError] = useState("");
   const [isBluetoothAvailable, setIsBluetoothAvailable] = useState(true);
   
@@ -36,12 +37,13 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
             return;
           }
           
-          const isPaired = bluetoothWalletService.isDevicePaired(account.id);
+          // Check if device is paired and actually connected
+          const isPaired = await bluetoothWalletService.isDevicePaired(account.id);
           setIsConnected(isPaired);
           
           if (isPaired) {
-            // Try to get the device name from saved devices
-            setDeviceName("Wallet Device"); // In a real app, you would store the device name
+            // Get the device name from saved devices
+            setDeviceName(bluetoothWalletService.getDeviceName(account.id));
           }
         } catch (err) {
           console.error("Error checking Bluetooth:", err);
@@ -63,6 +65,7 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
     setIsScanning(true);
     setError("");
     setDeviceName("");
+    setFoundDevices([]);
     
     toast({
       title: "Scanning for wallet devices",
@@ -70,12 +73,20 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
     });
     
     try {
+      // Access the foundDevices array directly from the service
       const device = await bluetoothWalletService.scanForDevices();
-      if (device) {
-        setDeviceName(device.name || (isNative() ? "ESP32 Wallet" : "Unknown Device"));
+      
+      // Get all found devices from the service
+      const devices = bluetoothWalletService.foundDevices || [];
+      setFoundDevices(devices);
+      
+      if (devices.length > 0) {
+        // If we have at least one device, select it by default
+        setDeviceName(devices[0].name || "ESP32 Wallet");
+        
         toast({
-          title: "Device found!",
-          description: `Found device: ${device.name || "ESP32 Wallet"}`,
+          title: `Found ${devices.length} device(s)!`,
+          description: "Select a device to connect",
         });
       } else {
         setError("No compatible wallet devices found. Please make sure your device is powered on and in range.");
@@ -96,6 +107,11 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
     } finally {
       setIsScanning(false);
     }
+  };
+  
+  const handleSelectDevice = (device) => {
+    bluetoothWalletService.device = device;
+    setDeviceName(device.name || "ESP32 Wallet");
   };
   
   const handleConnectDevice = async () => {
@@ -137,7 +153,7 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
   
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Bluetooth className="h-5 w-5 text-blue-500" />
@@ -156,7 +172,7 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
             <>
               <div className="space-y-2">
                 <Label>Account</Label>
-                <div className="flex items-center space-x-2 p-2 border rounded-md">
+                <div className="flex items-center space-x-2 p-2 border rounded-md bg-gray-50 dark:bg-gray-800">
                   <span>{account.name}</span>
                   <Badge variant="outline">Cash</Badge>
                 </div>
@@ -183,7 +199,7 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
                     </Button>
                   </div>
                   
-                  <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md">
+                  <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded-md">
                     <h3 className="font-medium mb-2">How to use your wallet</h3>
                     <ul className="text-sm space-y-1 list-disc pl-4">
                       <li>Enter amounts using the keypad on your physical wallet</li>
@@ -195,26 +211,69 @@ export const BluetoothWalletModal = ({ isOpen, onClose, account }) => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {deviceName ? (
-                    <div className="flex items-center justify-between p-3 border rounded-md">
-                      <span>{deviceName}</span>
-                      <Button 
-                        onClick={handleConnectDevice}
-                        disabled={isConnecting}
-                      >
-                        {isConnecting ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            Connecting...
-                          </>
-                        ) : (
-                          "Connect"
-                        )}
-                      </Button>
+                  {foundDevices.length > 0 ? (
+                    <div className="space-y-3">
+                      <Label>Available Devices</Label>
+                      <div className="max-h-[200px] overflow-y-auto space-y-2 border rounded-md p-2 bg-gray-50 dark:bg-gray-800">
+                        {foundDevices.map((device, index) => (
+                          <div 
+                            key={device.deviceId || index}
+                            className={`flex items-center justify-between p-2 rounded-md cursor-pointer ${
+                              deviceName === (device.name || "ESP32 Wallet") 
+                                ? "bg-blue-100 dark:bg-blue-900/30" 
+                                : "hover:bg-gray-100 dark:hover:bg-gray-700"
+                            }`}
+                            onClick={() => handleSelectDevice(device)}
+                          >
+                            <div className="flex items-center space-x-2">
+                              <Smartphone className="h-4 w-4 text-blue-500" />
+                              <span className="font-medium">{device.name || "ESP32 Wallet"}</span>
+                            </div>
+                            {deviceName === (device.name || "ESP32 Wallet") && (
+                              <Check className="h-4 w-4 text-blue-500" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleScanForDevices}
+                          disabled={isScanning}
+                        >
+                          {isScanning ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Scanning...
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw className="h-4 w-4 mr-2" />
+                              Scan Again
+                            </>
+                          )}
+                        </Button>
+                        
+                        <Button 
+                          onClick={handleConnectDevice}
+                          disabled={isConnecting || !deviceName}
+                        >
+                          {isConnecting ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Connecting...
+                            </>
+                          ) : (
+                            "Connect"
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center justify-center p-6 border rounded-md border-dashed">
-                      <Bluetooth className="h-12 w-12 text-gray-400 mb-4" />
+                    <div className="flex flex-col items-center justify-center p-6 border rounded-md border-dashed bg-gray-50 dark:bg-gray-800">
+                      <Bluetooth className="h-12 w-12 text-blue-500 mb-4" />
                       <p className="text-center text-gray-600 dark:text-gray-400 mb-4">
                         No wallet device found. Click below to scan for available devices.
                       </p>

@@ -1,12 +1,35 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Settings as SettingsIcon, User, Shield, Bell } from "lucide-react";
 import { BankSmsSettings } from "@/components/settings/BankSmsSettings";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
 // import SmsTester from "@/components/settings/SmsTester"; // Removed
+import { bluetoothWalletService } from "@/services/bluetooth-wallet-service";
 
 const Settings = () => {
+  const [autoReconnectEnabled, setAutoReconnectEnabled] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    // Load auto-reconnect setting
+    setAutoReconnectEnabled(bluetoothWalletService.getAutoReconnectSetting());
+  }, []);
+
+  const handleAutoReconnectToggle = (enabled) => {
+    setAutoReconnectEnabled(enabled);
+    bluetoothWalletService.setAutoReconnectSetting(enabled);
+    toast({
+      title: enabled ? "Auto-reconnect enabled" : "Auto-reconnect disabled",
+      description: enabled
+        ? "Wallet devices will automatically reconnect when the app starts"
+        : "Wallet devices will not automatically reconnect",
+    });
+  };
+
   return (
     <ResponsiveLayout>
       <div className="space-y-4 sm:space-y-6">
@@ -65,6 +88,21 @@ const Settings = () => {
             </div>
           </GlassCard>
         )}
+
+        {/* Wallet Auto-Reconnect Setting */}
+        <div className="flex items-center justify-between">
+          <div>
+            <Label htmlFor="auto-reconnect">Auto-reconnect wallet devices</Label>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Automatically reconnect to paired wallet devices when the app starts
+            </p>
+          </div>
+          <Switch
+            id="auto-reconnect"
+            checked={autoReconnectEnabled}
+            onCheckedChange={handleAutoReconnectToggle}
+          />
+        </div>
 
         {/* Bank SMS Settings */}
         <BankSmsSettings />
