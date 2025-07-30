@@ -8,32 +8,38 @@ const config: CapacitorConfig = {
     androidScheme: 'https'
   },
   plugins: {
-    SmsReceiver: {
-      pluginName: 'SmsReceiver'
-    },
-    StatusBar: {
-      backgroundColor: '#1f2937',
-      style: 'light',
-      overlaysWebView: false
-    },
     SplashScreen: {
-      backgroundColor: '#121212',
-      androidSplashResourceName: 'splash',
-      showSpinner: false
+      launchShowDuration: 2000,
+      backgroundColor: "#ffffffff",
+      androidSplashResourceName: "splash",
+      androidScaleType: "CENTER_CROP",
+      showSpinner: true,
+      androidSpinnerStyle: "large",
+      spinnerColor: "#0085FF",
+      splashFullScreen: true,
+      splashImmersive: true,
     },
     LocalNotifications: {
-      smallIcon: "notification_icon",
-      iconColor: "#488AFF"
+      smallIcon: "ic_stat_name",
+      iconColor: "#0085FF",
+    },
+    BluetoothLe: {
+      displayStrings: {
+        scanning: "Scanning for wallet devices...",
+        cancel: "Cancel",
+        availableDevices: "Available Wallet Devices",
+        noDeviceFound: "No wallet devices found"
+      }
     }
   },
   android: {
-    backgroundColor: '#121212',
-    allowMixedContent: true,
-    captureInput: true,
-    webContentsDebuggingEnabled: false,
-    iconMode: "foreground",
-    icon: "resources/android/icon/drawable-xxxhdpi-icon.png",
-    splashIcon: "resources/android/splash/drawable-port-xxxhdpi-screen.png"
+    permissions: [
+      "android.permission.BLUETOOTH",
+      "android.permission.BLUETOOTH_ADMIN",
+      "android.permission.BLUETOOTH_SCAN",
+      "android.permission.BLUETOOTH_CONNECT",
+      "android.permission.ACCESS_FINE_LOCATION"
+    ]
   }
 };
 

@@ -20,6 +20,7 @@ import {
   SortAsc,
   SortDesc,
   MessageSquare,
+  Bluetooth,
 } from "lucide-react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -57,6 +58,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { useAccounts, useBankSync } from "@/hooks/useApi";
 import { useToast } from "@/hooks/use-toast";
 import { BankSyncModal } from "@/components/modals/BankSyncModal";
+import { BluetoothWalletModal } from "@/components/modals/BluetoothWalletModal";
 import FormatTaka from "@/components/ui/FormatTaka";
 
 const accountTypes = [
@@ -64,6 +66,7 @@ const accountTypes = [
   { value: "savings", label: "Savings", icon: PiggyBank },
   { value: "credit", label: "Credit Card", icon: CreditCard },
   { value: "investment", label: "Investment", icon: Wallet },
+  { value: "cash", label: "Cash", icon: Wallet },
 ];
 
 export const bankOptions = [
@@ -96,6 +99,7 @@ const Accounts = () => {
   const [showApiKey, setShowApiKey] = useState(false);
   const { regenerateApiKey, syncTransactions, isRegenerating, isSyncing } = useBankSync();
   const [isBankSyncModalOpen, setIsBankSyncModalOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
 
   // Filter and search logic
   useEffect(() => {
@@ -276,6 +280,11 @@ const Accounts = () => {
         refetch();
       }
     });
+  };
+
+  const handleConnectWallet = (account) => {
+    setSelectedAccount(account);
+    setIsWalletModalOpen(true);
   };
 
   const openEditDialog = (account) => {
@@ -515,6 +524,16 @@ const Accounts = () => {
                               <Copy className="h-4 w-4" />
                             </Button>
                           )}
+                          {account.type === "cash" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleConnectWallet(account)}
+                              title="Connect Physical Wallet"
+                            >
+                              <Bluetooth className="h-4 w-4 text-blue-500" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -594,6 +613,16 @@ const Accounts = () => {
                           title="Copy API Key"
                         >
                           <Copy className="h-4 w-4" />
+                        </Button>
+                      )}
+                      {account.type === "cash" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleConnectWallet(account)}
+                          title="Connect Physical Wallet"
+                        >
+                          <Bluetooth className="h-4 w-4 text-blue-500" />
                         </Button>
                       )}
                       <Button
@@ -972,6 +1001,13 @@ const Accounts = () => {
         <BankSyncModal
           isOpen={isBankSyncModalOpen}
           onClose={() => setIsBankSyncModalOpen(false)}
+          account={selectedAccount}
+        />
+
+        {/* Add Wallet Modal */}
+        <BluetoothWalletModal
+          isOpen={isWalletModalOpen}
+          onClose={() => setIsWalletModalOpen(false)}
           account={selectedAccount}
         />
       </div>
