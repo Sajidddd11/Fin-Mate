@@ -186,18 +186,23 @@ class BluetoothWalletService {
       
       const pairedAccounts = this.getPairedAccounts();
       if (pairedAccounts.length === 0) {
+        console.log("No paired devices found for auto-reconnect");
         return { success: false, message: "No paired devices found" };
       }
       
+      console.log(`Found ${pairedAccounts.length} paired accounts to reconnect`);
       const reconnectResults = [];
       
       for (const accountId of pairedAccounts) {
         const deviceId = this.getDeviceId(accountId);
         const deviceName = this.getDeviceName(accountId);
         
+        console.log(`Auto-reconnect: Processing device ${deviceName} (${deviceId}) for account ${accountId}`);
+        
         try {
           console.log(`Attempting to reconnect to ${deviceName} (${deviceId}) for account ${accountId}...`);
           await this.reconnectDevice(accountId, deviceId);
+          console.log(`Successfully reconnected to ${deviceName}`);
           reconnectResults.push({ 
             accountId, 
             deviceName, 
@@ -215,6 +220,7 @@ class BluetoothWalletService {
       }
       
       const successCount = reconnectResults.filter(r => r.success).length;
+      console.log(`Auto-reconnect completed: ${successCount}/${pairedAccounts.length} devices reconnected`);
       
       return {
         success: successCount > 0,
@@ -248,6 +254,8 @@ class BluetoothWalletService {
       
       // For native platforms
       if (isNative()) {
+        console.log(`Attempting to reconnect to device ${deviceId} for account ${accountId}`);
+        
         // Try to connect directly with the device ID
         await BleClient.connect(deviceId, (disconnectedDeviceId) => {
           console.log(`Device disconnected: ${disconnectedDeviceId}`);
@@ -259,13 +267,22 @@ class BluetoothWalletService {
           }
         });
         
-        // Start notifications for the transaction characteristic
+        console.log("Device connected successfully, waiting for stable connection");
+        // Add a small delay to ensure connection is stable before setting up notifications
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Start notifications for the transaction characteristic with better logging
+        console.log("Setting up notifications for transaction characteristic");
         await BleClient.startNotifications(
           deviceId,
           this.WALLET_SERVICE_UUID,
           this.TRANSACTION_CHARACTERISTIC_UUID,
-          (value) => this.handleTransactionData({ target: { value } }, accountId)
+          (value) => {
+            console.log("Notification received from device:", deviceId);
+            this.handleTransactionData({ target: { value } }, accountId);
+          }
         );
+        console.log("Notifications successfully set up");
         
         // Save the connected account ID and device
         this.connectedAccountId = accountId;
@@ -280,6 +297,7 @@ class BluetoothWalletService {
         throw new Error("Direct reconnection not supported in web browser");
       }
     } catch (error) {
+      console.error("Error during reconnection:", error);
       this.isConnecting = false;
       throw error;
     }
@@ -555,14 +573,33 @@ class BluetoothWalletService {
       
       console.log("Creating transaction:", transaction);
       
-      // Submit transaction
-      await transactionsAPI.create(transaction);
-      
-      // Return success status
-      return {
-        success: true,
-        transaction
-      };
+      // Submit transaction with better error handling
+      try {
+        const response = await transactionsAPI.create(transaction);
+        console.log("Transaction created successfully:", response);
+        
+        // Dispatch custom event for transaction notification
+        window.dispatchEvent(new CustomEvent('wallet-transaction', {
+          detail: {
+            transaction,
+            response
+          }
+        }));
+        
+        // Return success status
+        return {
+          success: true,
+          transaction,
+          response
+        };
+      } catch (apiError) {
+        console.error("API error creating transaction:", apiError);
+        return {
+          success: false,
+          error: apiError.message,
+          transaction
+        };
+      }
     } catch (error) {
       console.error("Error processing transaction data:", error);
       return {
