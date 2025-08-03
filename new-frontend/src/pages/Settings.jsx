@@ -2,8 +2,9 @@ import React from "react";
 import { ResponsiveLayout } from "@/components/layout/ResponsiveLayout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
-import { Settings as SettingsIcon, User, Shield, Bell } from "lucide-react";
+import { Settings as SettingsIcon, User, Shield, Bell, Play, ExternalLink } from "lucide-react";
 import { BankSmsSettings } from "@/components/settings/BankSmsSettings";
+import { YouTubeVideoCard } from "@/components/ui/youtube-video-card";
 // import SmsTester from "@/components/settings/SmsTester"; // Removed
 
 const Settings = () => {
@@ -18,6 +19,14 @@ const Settings = () => {
             Manage your account preferences and connected services
           </p>
         </div>
+
+        {/* Automatic Bank Transaction Setup - YouTube Style */}
+        <YouTubeVideoCard
+          videoId="-a7osFMLxrM"
+          title="Enable Automatic Bank Transactions for iOS Device"
+          description="Set up automatic transaction detection from your bank SMS notifications. This feature will automatically categorize and record your transactions without manual entry."
+          imageUrl="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop&crop=center"
+        />
 
         {false && (
           <GlassCard variant="premium" className="text-center py-12 sm:py-20">

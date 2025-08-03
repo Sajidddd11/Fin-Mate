@@ -117,7 +117,7 @@ export const TransactionManager = () => {
   }, [datePopoverOpen]);
 
   // Use the useTransactions hook to fetch transactions
-  const { transactions, isLoading, refetch, updateTransaction, deleteTransaction } = useTransactions();
+  const { transactions, isLoading, isRefetching, refetch, updateTransaction, deleteTransaction } = useTransactions();
 
   // Add a handler for the refresh button
   const handleRefresh = () => {
@@ -333,9 +333,9 @@ export const TransactionManager = () => {
               variant="outline" 
               size="sm" 
               onClick={handleRefresh}
-              disabled={isLoading}
+              disabled={isRefetching}
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-4 w-4 mr-2 ${isRefetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
             <Button
@@ -606,8 +606,10 @@ export const TransactionManager = () => {
           </TabsContent>
         </Tabs>
 
+
+        {/* Transaction List */}
         <GlassCard variant="premium" className="hover:scale-[1.00] p-2 md:p-6">
-          {isLoading ? (
+          {isLoading || isRefetching ? (
             <div className="flex items-center justify-center p-8">
               <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </div>
@@ -717,6 +719,20 @@ export const TransactionManager = () => {
               {/* Pagination */}
               {totalPages > 1 && (
                 <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
+                  {/* First Page Button */}
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(1)}
+                    aria-label="First Page"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-4 w-4 -ml-4" />
+                  </Button>
+                  
+                  {/* Previous Page Button */}
                   <Button
                     size="icon"
                     variant="outline"
@@ -727,20 +743,60 @@ export const TransactionManager = () => {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                    (page) => (
+                  
+                  {/* Page Numbers */}
+                  {(() => {
+                    const pages = [];
+                    const maxVisiblePages = 5;
+                    
+                    if (totalPages <= maxVisiblePages) {
+                      // Show all pages if total is 5 or less
+                      for (let i = 1; i <= totalPages; i++) {
+                        pages.push(i);
+                      }
+                    } else {
+                      // Show limited pages with ellipsis
+                      const halfVisible = Math.floor(maxVisiblePages / 2);
+                      let startPage = Math.max(1, currentPage - halfVisible);
+                      let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+                      
+                      // Adjust if we're near the end
+                      if (endPage - startPage < maxVisiblePages - 1) {
+                        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+                      }
+                      
+                      
+                      if (startPage > 1) {
+                        pages.push('...');
+                      }
+                      
+                      
+                      for (let i = startPage; i <= endPage; i++) {
+                        pages.push(i);
+                      }
+                      
+                     
+                      if (endPage < totalPages) {
+                        pages.push('...');
+                      }
+                    }
+                    
+                    return pages.map((page, index) => (
                       <Button
-                        key={page}
+                        key={index}
                         size="icon"
                         variant={page === currentPage ? "default" : "outline"}
-                        className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""}`}
-                        onClick={() => setCurrentPage(page)}
-                        aria-label={`Page ${page}`}
+                        className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""} ${page === '...' ? "cursor-default" : ""}`}
+                        onClick={() => typeof page === 'number' && setCurrentPage(page)}
+                        disabled={page === '...'}
+                        aria-label={typeof page === 'number' ? `Page ${page}` : 'More pages'}
                       >
                         {page}
                       </Button>
-                    ),
-                  )}
+                    ));
+                  })()}
+                  
+                  {/* Next Page Button */}
                   <Button
                     size="icon"
                     variant="outline"
@@ -752,6 +808,19 @@ export const TransactionManager = () => {
                     aria-label="Next Page"
                   >
                     <ChevronRight className="h-4 w-4" />
+                  </Button>
+                  
+                  {/* Last Page Button */}
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(totalPages)}
+                    aria-label="Last Page"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 -ml-4" />
                   </Button>
                 </div>
               )}

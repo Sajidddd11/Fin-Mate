@@ -408,6 +408,7 @@ export const useTransactions = (params = {}) => {
   return {
     transactions: transactionsQuery.data || [],
     isLoading: transactionsQuery.isLoading,
+    isRefetching: transactionsQuery.isRefetching,
     createTransaction: createTransactionMutation.mutate,
     updateTransaction: updateTransactionMutation.mutate,
     deleteTransaction: deleteTransactionMutation.mutate,
@@ -640,6 +641,7 @@ export const useBudgets = () => {
   return {
     budgets: budgetsQuery.data || [],
     isLoading: budgetsQuery.isLoading,
+    isRefetching: budgetsQuery.isRefetching,
     refetch: budgetsQuery.refetch,
     createBudget: createBudgetMutation.mutate,
     isCreating: createBudgetMutation.isPending,
@@ -847,6 +849,7 @@ export const useHouses = () => {
   return {
     houses: housesQuery.data || [],
     isLoading: housesQuery.isLoading,
+    isRefetching: housesQuery.isRefetching,
     createHouse: createHouseMutation.mutate,
     updateHouse: updateHouseMutation.mutate,
     deleteHouse: deleteHouseMutation.mutate,

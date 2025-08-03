@@ -32,8 +32,7 @@ const Budgets = () => {
   const [isCreateBudgetModalOpen, setIsCreateBudgetModalOpen] = useState(false);
   const [selectedBudget, setSelectedBudget] = useState(null);
   const [expandedBudget, setExpandedBudget] = useState(null);
-  const { budgets, isLoading, createBudget, updateBudget, deleteBudget, refetch, getBudgetProgress, refreshBudgets } = useBudgets();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { budgets, isLoading, isRefetching, createBudget, updateBudget, deleteBudget, refetch, getBudgetProgress, refreshBudgets } = useBudgets();
   const { toast } = useToast();
 
   const handleCreateBudget = (budgetData) => {
@@ -89,7 +88,6 @@ const Budgets = () => {
 
   const handleRefreshBudgets = async () => {
     try {
-      setIsRefreshing(true);
       await refreshBudgets();
       toast({
         title: "Budgets refreshed",
@@ -101,8 +99,6 @@ const Budgets = () => {
         description: "Failed to refresh budgets. Please try again.",
         variant: "destructive",
       });
-    } finally {
-      setIsRefreshing(false);
     }
   };
 
@@ -124,10 +120,10 @@ const Budgets = () => {
               size="sm"
               className="w-full sm:w-auto"
               onClick={handleRefreshBudgets}
-              disabled={isRefreshing}
+              disabled={isRefetching}
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-              {isRefreshing ? "Refreshing..." : "Refresh Budgets"}
+              <RefreshCw className={`h-4 w-4 mr-2 ${isRefetching ? 'animate-spin' : ''}`} />
+              {isRefetching ? "Refreshing..." : "Refresh Budgets"}
             </Button>
             <Button
               className="bg-gradient-to-r from-finmate-primary to-finmate-secondary text-white w-full sm:w-auto"
@@ -143,7 +139,7 @@ const Budgets = () => {
           </div>
         </div>
 
-        {isLoading ? (
+        {isLoading || isRefetching ? (
           // Loading state
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (

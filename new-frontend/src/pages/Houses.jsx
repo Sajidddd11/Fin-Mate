@@ -49,7 +49,7 @@ const Houses = () => {
   const [errors, setErrors] = useState({});
 
   // Use the houses hook
-  const { houses, isLoading, createHouse, updateHouse, refetch } = useHouses();
+  const { houses, isLoading, isRefetching, createHouse, updateHouse, refetch } = useHouses();
 
   // Filter houses based on search term
   const filteredHouses = houses.filter((house) => {
@@ -143,9 +143,9 @@ const Houses = () => {
               variant="outline"
               size="sm"
               onClick={() => refetch()}
-              disabled={isLoading}
+              disabled={isRefetching}
             >
-              {isLoading ? (
+              {isRefetching ? (
                 <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
               ) : (
                 <RefreshCw className="h-4 w-4 mr-2" />
@@ -179,7 +179,7 @@ const Houses = () => {
 
         {/* Houses Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full">
-          {isLoading ? (
+          {isLoading || isRefetching ? (
             <GlassCard className="col-span-full flex items-center justify-center p-12">
               <RefreshCw className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
             </GlassCard>
