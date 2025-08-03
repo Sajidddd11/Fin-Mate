@@ -467,7 +467,7 @@ const Accounts = () => {
                       <td className="p-4 text-right">
                         <span
                           className={cn(
-                            "font-semibold text-lg",
+                            "font-semibold text-lg flex",
                             account.balance >= 0
                               ? "text-finmate-secondary"
                               : "text-red-500 dark:text-red-400",
@@ -555,15 +555,30 @@ const Accounts = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                                              <div
-                          className={cn(
-                            "font-semibold text-lg",
-                            account.balance >= 0
-                              ? "text-finmate-secondary"
-                              : "text-red-500 dark:text-red-400",
-                          )}
-                        >
-                        <FormatTaka amount={account.balance} />
+                      <div
+                        className={cn(
+                          "font-semibold text-lg flex items-center justify-end",
+                          account.balance >= 0
+                            ? "text-finmate-secondary"
+                            : "text-red-500 dark:text-red-400",
+                        )}
+                      >
+                        {account.balance < 0 && (
+                          <span className="inline-block align-middle mr-1" title="Negative Balance">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="h-4 w-4 text-red-500 dark:text-red-400"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              style={{ display: "inline", verticalAlign: "middle" }}
+                            >
+                              <line x1="6" y1="12" x2="18" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                            </svg>
+                          </span>
+                        )}
+                        <FormatTaka amount={Math.abs(account.balance)} />
                       </div>
                     </div>
                   </div>
