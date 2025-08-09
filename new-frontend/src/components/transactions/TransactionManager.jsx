@@ -727,20 +727,94 @@ export const TransactionManager = () => {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                    (page) => (
-                      <Button
-                        key={page}
-                        size="icon"
-                        variant={page === currentPage ? "default" : "outline"}
-                        className={`h-8 w-8 ${page === currentPage ? "bg-finmate-primary text-white" : ""}`}
-                        onClick={() => setCurrentPage(page)}
-                        aria-label={`Page ${page}`}
-                      >
-                        {page}
-                      </Button>
-                    ),
-                  )}
+                  
+                  {(() => {
+                    const maxVisiblePages = 5; // Maximum number of page buttons to show
+                    const pages = [];
+                    
+                    // Always show first page
+                    if (currentPage > 3) {
+                      pages.push(
+                        <Button
+                          key={1}
+                          size="icon"
+                          variant={1 === currentPage ? "default" : "outline"}
+                          className={`h-8 w-8 ${1 === currentPage ? "bg-finmate-primary text-white" : ""}`}
+                          onClick={() => setCurrentPage(1)}
+                          aria-label={`Page 1`}
+                        >
+                          1
+                        </Button>
+                      );
+                      
+                      // Show ellipsis if not directly after first page
+                      if (currentPage > 4) {
+                        pages.push(
+                          <span key="ellipsis-start" className="px-1">
+                            ...
+                          </span>
+                        );
+                      }
+                    }
+                    
+                    // Calculate start and end page numbers
+                    let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+                    let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+                    
+                    // Adjust if we're near the end
+                    if (endPage - startPage < maxVisiblePages - 1) {
+                      startPage = Math.max(1, endPage - maxVisiblePages + 1);
+                    }
+                    
+                    // Generate page buttons for the current range
+                    for (let i = startPage; i <= endPage; i++) {
+                      if (i <= totalPages && i >= 1 && 
+                          // Don't duplicate first or last page buttons
+                          !(i === 1 && currentPage > 3) && 
+                          !(i === totalPages && currentPage < totalPages - 2)) {
+                        pages.push(
+                          <Button
+                            key={i}
+                            size="icon"
+                            variant={i === currentPage ? "default" : "outline"}
+                            className={`h-8 w-8 ${i === currentPage ? "bg-finmate-primary text-white" : ""}`}
+                            onClick={() => setCurrentPage(i)}
+                            aria-label={`Page ${i}`}
+                          >
+                            {i}
+                          </Button>
+                        );
+                      }
+                    }
+                    
+                    // Show ellipsis before last page if needed
+                    if (currentPage < totalPages - 3) {
+                      pages.push(
+                        <span key="ellipsis-end" className="px-1">
+                          ...
+                        </span>
+                      );
+                    }
+                    
+                    // Always show last page if not already included
+                    if (currentPage < totalPages - 2) {
+                      pages.push(
+                        <Button
+                          key={totalPages}
+                          size="icon"
+                          variant={totalPages === currentPage ? "default" : "outline"}
+                          className={`h-8 w-8 ${totalPages === currentPage ? "bg-finmate-primary text-white" : ""}`}
+                          onClick={() => setCurrentPage(totalPages)}
+                          aria-label={`Page ${totalPages}`}
+                        >
+                          {totalPages}
+                        </Button>
+                      );
+                    }
+                    
+                    return pages;
+                  })()}
+                  
                   <Button
                     size="icon"
                     variant="outline"
