@@ -101,7 +101,7 @@ const Landing = () => {
   const teamMembers = [
     {
       name: "Sajid Shahriar Islam",
-      role: "Backend & AI",
+      role: "Full Stack",
       description:
         "Specialized backend developer with expertise in AI integration and scalable system design.",
       icon: ServerCog,
@@ -117,7 +117,7 @@ const Landing = () => {
     },
     {
       name: "Md Saleh Sadiq Tanim",
-      role: "Backend+DevOps",
+      role: "Backend",
       description:
         "Developed an AI-based chatbot and managed backend development operations with a focus on robust, scalable solutions.",
       icon: ServerCog,
@@ -344,7 +344,7 @@ const Landing = () => {
                 className="w-full bg-finmate-primary hover:bg-finmate-primary/90"
                 onClick={() =>
                   window.open(
-                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//Finmate_Beta.apk",
+                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app/Finmate%20Beta%201.0.7.apk",
                     "_blank",
                   )
                 }
@@ -359,7 +359,7 @@ const Landing = () => {
                 onClick={() =>
                   navigator.clipboard &&
                   navigator.clipboard.writeText(
-                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app//Finmate_Beta.apk",
+                    "https://woaceodfbdvklulceycf.supabase.co/storage/v1/object/public/app/Finmate%20Beta%201.0.7.apk",
                   )
                 }
               >
