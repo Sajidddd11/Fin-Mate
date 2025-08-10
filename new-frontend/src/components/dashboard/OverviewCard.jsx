@@ -26,7 +26,31 @@ export const OverviewCard = ({
             <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{title}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+            {(() => {
+           
+              let numericValue = 0;
+              if (typeof value === "number") {
+                numericValue = value;
+              } else if (typeof value === "string") {
+              
+                const cleaned = value.replace(/[^0-9.]/g, "");
+                numericValue = parseFloat(cleaned) || 0;
+              } else if (React.isValidElement(value) && value.props?.amount !== undefined) {
+              
+                numericValue = value.props.amount;
+              }
+              const isBig = numericValue > 99999;
+              return (
+                <p
+                  className={
+                    "text-2xl font-bold text-gray-900 dark:text-white " +
+                    (isBig ? "md:text-2xl" : "md:text-3xl")
+                  }
+                >
+                  {value}
+                </p>
+              );
+            })()}
             <div className="flex items-center space-x-2">
               <span
                 className={cn(
@@ -39,7 +63,7 @@ export const OverviewCard = ({
                 {change}
               </span>
               {description && (
-                <span className="text-sm text-gray-500 dark:text-gray-400">{description}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">{description}</span>
               )}
             </div>
           </div>

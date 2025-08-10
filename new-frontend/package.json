@@ -24,6 +24,7 @@
     "setup:android:icons:simple": "node setup-android-icons-simple.js"
   },
   "dependencies": {
+    "@capacitor-community/bluetooth-le": "^7.1.1",
     "@capacitor/android": "^7.4.2",
     "@capacitor/app": "^7.0.1",
     "@capacitor/camera": "^7.0.1",

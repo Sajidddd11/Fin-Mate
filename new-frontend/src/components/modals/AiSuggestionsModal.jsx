@@ -33,7 +33,7 @@ export function AiSuggestionsModal({ isOpen, onClose, suggestions, isLoading }) 
               </p>
             </div>
           ) : (
-            <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/10 p-4 md:p-6 rounded-lg border border-amber-200 dark:border-amber-800/50 shadow-inner">
+            <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/10 p-4 md:p-6 rounded-lg border border-amber-200 dark:border-amber-800/50 shadow-inner overflow-scroll ">
               <div className="flex flex-col gap-2 md:flex-row items-center justify-center ">
                 <LightbulbIcon className="h-8 w-8 text-amber-500 md:mr-3 mt-1 flex-shrink-0" />
                 <p className="text-gray-800 dark:text-gray-200 whitespace-pre-line text-sm md:text- base leading-relaxed">{suggestions}</p>
