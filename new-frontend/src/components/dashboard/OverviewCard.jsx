@@ -26,21 +26,94 @@ export const OverviewCard = ({
             <p className="text-sm font-medium text-gray-600 dark:text-gray-300">{title}</p>
           </div>
           <div className="space-y-1">
-            <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+            {(() => {
+        
+              let textSize = "md:text-3xl"; // default size
+
+              if (React.isValidElement(value) && value.type?.name === 'FormatTaka') {
+          
+                const amount = value.props.amount || 0;
+                if (amount > 999999) {
+                  textSize = "md:text-xl";
+                } else if (amount > 99999) {
+                  textSize = "md:text-2xl";
+                }
+              } else if (typeof value === "number") {
+
+                if (value > 999999) {
+                  textSize = "md:text-xl";
+                } else if (value > 99999) {
+                  textSize = "md:text-2xl";
+                }
+              } else if (typeof value === "string") {
+
+                const numericMatch = value.match(/[\d,]+/);
+                if (numericMatch) {
+                  const numericStr = numericMatch[0].replace(/,/g, "");
+                  const numericValue = parseInt(numericStr);
+                  if (numericValue > 999999) {
+                    textSize = "md:text-xl";
+                  } else if (numericValue > 99999) {
+                    textSize = "md:text-2xl";
+                  }
+                } else if (value.length > 15) {
+
+                  textSize = "md:text-xl";
+                } else if (value.length > 10) {
+                  textSize = "md:text-2xl";
+                }
+              }
+              
+              return (
+                <div
+                  className={`text-2xl ${textSize} font-bold text-gray-900 dark:text-white`}
+                >
+                  {value}
+                </div>
+              );
+            })()}
             <div className="flex items-center space-x-2">
-              <span
-                className={cn(
-                  "text-sm font-medium",
-                  changeType === "positive" && "text-finmate-secondary",
-                  changeType === "negative" && "text-finmate-error",
-                  changeType === "neutral" && "text-gray-500 dark:text-gray-400",
-                )}
-              >
-                {change}
-              </span>
-              {description && (
-                <span className="text-sm text-gray-500 dark:text-gray-400">{description}</span>
-              )}
+              {(() => {
+      
+                let changeTextSize = "text-sm";
+                let descriptionTextSize = "text-sm"; 
+                
+                if (typeof change === "string") {
+               
+                  const numericMatch = change.match(/[+-]?[\d,]+/);
+                  if (numericMatch) {
+                    const numericStr = numericMatch[0].replace(/,/g, "");
+                    const numericValue = parseInt(numericStr.replace(/[+-]/g, ""));
+                    if (numericValue > 999) {
+                      changeTextSize = "text-xs";
+                      descriptionTextSize = "text-xs";
+                    }
+                  }
+                } else if (typeof change === "number") {
+                  if (Math.abs(change) > 999) {
+                    changeTextSize = "text-xs";
+                    descriptionTextSize = "text-xs";
+                  }
+                }
+                
+                return (
+                  <>
+                    <span
+                      className={cn(
+                        `${changeTextSize} font-medium`,
+                        changeType === "positive" && "text-finmate-secondary",
+                        changeType === "negative" && "text-finmate-error",
+                        changeType === "neutral" && "text-gray-500 dark:text-gray-400",
+                      )}
+                    >
+                      {change}
+                    </span>
+                    {description && (
+                      <span className={`${descriptionTextSize} text-gray-500 dark:text-gray-400`}>{description}</span>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
