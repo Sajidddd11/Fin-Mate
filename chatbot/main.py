@@ -1,8 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
 import json
+import os
+import requests
 import uvicorn
 from contextlib import asynccontextmanager
 import hashlib
@@ -11,6 +14,8 @@ import hashlib
 from accounting_handler.graph import Graph
 
 load_dotenv()
+
+BACKEND_API_URL = os.getenv("BACKEND_API_URL", "http://localhost:5001/api").rstrip("/")
 
 graph = Graph()  # Instantiate early so it's available inside lifespan
 graph_app = None
@@ -49,6 +54,46 @@ async def create_item(request: Request, message: Message):
 
     if not header.startswith("Bearer "):
         return {"error": "Authorization header must start with 'Bearer '"}
+
+    # Verify active Fin-Mate Pro subscription via backend local mirror
+    try:
+        sub_resp = requests.get(
+            f"{BACKEND_API_URL}/subscription/status",
+            headers={"Authorization": header},
+            timeout=5,
+        )
+        if sub_resp.status_code == 401:
+            return JSONResponse(
+                status_code=401,
+                content={"error": "Unauthorized", "code": "UNAUTHORIZED"},
+            )
+        if not sub_resp.ok:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": "Unable to verify subscription status right now.",
+                    "code": "SUBSCRIPTION_CHECK_FAILED",
+                },
+            )
+        sub_data = sub_resp.json()
+        if not sub_data.get("isSubscribed"):
+            return JSONResponse(
+                status_code=403,
+                content={
+                    "error": "An active Fin-Mate Pro subscription (BDT 1.39/day) is required to use FinmateAI.",
+                    "code": "SUBSCRIPTION_REQUIRED",
+                    "subscriptionStatus": sub_data.get("status", "UNREGISTERED"),
+                },
+            )
+    except requests.RequestException as exc:
+        print(f"Subscription check error: {exc}")
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": "Unable to verify subscription status right now.",
+                "code": "SUBSCRIPTION_CHECK_FAILED",
+            },
+        )
 
     # Create a consistent user ID from the token
     user_id = hashlib.md5(header.encode()).hexdigest()[:16]

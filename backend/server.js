@@ -17,6 +17,9 @@ const budgetRoutes = require('./routes/budgets');
 const goalRoutes = require('./routes/goals');
 const analyticsRoutes = require('./routes/analytics');
 const smsRoutes = require('./routes/sms');
+const subscriptionRoutes = require('./routes/subscription');
+const applinkConfig = require('./config/applink');
+const subscriptionService = require('./services/subscriptionService');
 
 // Import bachelor house management routes
 const housesRoutes = require('./routes/houses');
@@ -53,6 +56,7 @@ app.use('/api/budgets', budgetRoutes);
 app.use('/api/goals', goalRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/sms', smsRoutes);
+app.use('/api/subscription', subscriptionRoutes);
 
 // Bachelor house management routes
 app.use('/api/houses', housesRoutes);
@@ -72,6 +76,12 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs, { explorer: 
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  // Applink callbacks must always acknowledge HTTP 200 S1000 even on malformed JSON
+  if (req.path === '/api/subscription/notify') {
+    console.warn('[Applink][Notify] Malformed payload acknowledged and discarded:', err.message);
+    return res.status(200).json({ statusCode: 'S1000', statusDetail: 'Success' });
+  }
+
   console.error('Global error handler:', err);
   res.status(err.status || 500).json({
     message: err.message || 'Internal Server Error',
@@ -93,6 +103,22 @@ app.listen(PORT, () => {
     
     if (!process.env.OPENAI_API_KEY) {
       console.warn('WARNING: OpenAI API key is not set. LLM-based SMS processing will fail.');
+    }
+  }
+
+  // Log redacted Applink configuration summary
+  console.log('Applink Config:', applinkConfig.describeConfig());
+
+  // Periodic background reconciliation for stale/pending subscriptions (every 6 hours)
+  if (applinkConfig.isApplinkConfigured()) {
+    const RECONCILE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+    const timer = setInterval(() => {
+      subscriptionService.reconcileStaleSubscriptions().catch((err) => {
+        console.error('[Applink][Reconcile] Sweep error:', err.message);
+      });
+    }, RECONCILE_INTERVAL_MS);
+    if (typeof timer.unref === 'function') {
+      timer.unref();
     }
   }
 });

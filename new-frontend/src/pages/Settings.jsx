@@ -4,6 +4,8 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Settings as SettingsIcon, User, Shield, Bell, Play, ExternalLink } from "lucide-react";
 import { BankSmsSettings } from "@/components/settings/BankSmsSettings";
+import { SubscriptionCard } from "@/components/subscription/SubscriptionCard";
+import { SubscriptionGate } from "@/components/subscription/SubscriptionGate";
 import { YouTubeVideoCard } from "@/components/ui/youtube-video-card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -43,13 +45,25 @@ const Settings = () => {
           </p>
         </div>
 
+        {/* Fin-Mate Pro Subscription Management */}
+        <SubscriptionCard />
+
         {/* Automatic Bank Transaction Setup - YouTube Style */}
-        <YouTubeVideoCard
-          videoId="-a7osFMLxrM"
-          title="Enable Automatic Bank Transactions for iOS Device"
-          description="Set up automatic transaction detection from your bank SMS notifications. This feature will automatically categorize and record your transactions without manual entry."
-          imageUrl="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop&crop=center"
-        />
+        <SubscriptionGate
+          featureName="Bank Synchronization"
+          description="Subscribe to Fin-Mate Pro (৳1.39/day via Banglalink) to enable automatic bank SMS transaction detection and syncing."
+          compact
+        >
+          <div className="space-y-4">
+            <YouTubeVideoCard
+              videoId="-a7osFMLxrM"
+              title="Enable Automatic Bank Transactions for iOS Device"
+              description="Set up automatic transaction detection from your bank SMS notifications. This feature will automatically categorize and record your transactions without manual entry."
+              imageUrl="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=300&fit=crop&crop=center"
+            />
+            <BankSmsSettings />
+          </div>
+        </SubscriptionGate>
 
         {false && (
           <GlassCard variant="premium" className="text-center py-12 sm:py-20">
@@ -99,22 +113,25 @@ const Settings = () => {
         )}
 
         {/* Wallet Auto-Reconnect Setting */}
-        <div className="flex items-center justify-between">
-          <div>
-            <Label htmlFor="auto-reconnect">Auto-reconnect wallet devices</Label>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Automatically reconnect to paired wallet devices when the app starts
-            </p>
+        <SubscriptionGate
+          featureName="Physical Bluetooth Wallet"
+          description="Subscribe to Fin-Mate Pro (৳1.39/day via Banglalink) to connect and auto-reconnect your ESP32 physical wallet."
+          compact
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <Label htmlFor="auto-reconnect">Auto-reconnect wallet devices</Label>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Automatically reconnect to paired wallet devices when the app starts
+              </p>
+            </div>
+            <Switch
+              id="auto-reconnect"
+              checked={autoReconnectEnabled}
+              onCheckedChange={handleAutoReconnectToggle}
+            />
           </div>
-          <Switch
-            id="auto-reconnect"
-            checked={autoReconnectEnabled}
-            onCheckedChange={handleAutoReconnectToggle}
-          />
-        </div>
-
-        {/* Bank SMS Settings */}
-        <BankSmsSettings />
+        </SubscriptionGate>
 
         {/* SMS Testing Tool - Removed */}
         {/* <GlassCard>

@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Toast } from '@capacitor/toast';
 import { Preferences } from '@capacitor/preferences';
-import { bankSyncAPI } from './api';
+import { bankSyncAPI, subscriptionAPI } from './api';
 import { SmsReceiver } from 'capacitor-sms-receiver';
 
 // Constants for storage keys
@@ -232,6 +232,21 @@ class SmsBroadcastService {
     }
 
     try {
+      // Require active Fin-Mate Pro subscription for automatic Bank SMS listening
+      try {
+        const sub = await subscriptionAPI.getStatus();
+        if (!sub?.isSubscribed) {
+          await Toast.show({
+            text: 'Fin-Mate Pro subscription (BDT 1.39/day) is required for Bank Synchronization',
+            duration: 'long'
+          });
+          return false;
+        }
+      } catch (subErr) {
+        console.error('Failed to verify subscription before starting SMS listener:', subErr);
+        return false;
+      }
+
       // Check permission first
       let hasPermission = await this.checkSmsPermission();
       

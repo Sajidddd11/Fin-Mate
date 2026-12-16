@@ -55,10 +55,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
 import { cn, formatCurrency } from "@/lib/utils";
-import { useAccounts, useBankSync } from "@/hooks/useApi";
+import { useAccounts, useBankSync, useSubscription } from "@/hooks/useApi";
 import { useToast } from "@/hooks/use-toast";
 import { BankSyncModal } from "@/components/modals/BankSyncModal";
 import { BluetoothWalletModal } from "@/components/modals/BluetoothWalletModal";
+import { SubscriptionModal } from "@/components/subscription/SubscriptionModal";
 import FormatTaka from "@/components/ui/FormatTaka";
 
 const accountTypes = [
@@ -98,8 +99,11 @@ const Accounts = () => {
   const [errors, setErrors] = useState({});
   const [showApiKey, setShowApiKey] = useState(false);
   const { regenerateApiKey, syncTransactions, isRegenerating, isSyncing } = useBankSync();
+  const { isSubscribed } = useSubscription();
   const [isBankSyncModalOpen, setIsBankSyncModalOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [subscriptionTriggerFeature, setSubscriptionTriggerFeature] = useState("");
 
   // Filter and search logic
   useEffect(() => {
@@ -247,7 +251,16 @@ const Accounts = () => {
     });
   };
 
+  const openSubscriptionPrompt = (featureName) => {
+    setSubscriptionTriggerFeature(featureName);
+    setIsSubscriptionModalOpen(true);
+  };
+
   const handleCopyApiKey = (apiKey) => {
+    if (!isSubscribed) {
+      openSubscriptionPrompt("Bank Synchronization");
+      return;
+    }
     const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
     navigator.clipboard.writeText(`${apiBaseUrl}/bank-sync/process/${apiKey}`);
     toast({
@@ -257,6 +270,10 @@ const Accounts = () => {
   };
 
   const handleRegenerateApiKey = (accountId) => {
+    if (!isSubscribed) {
+      openSubscriptionPrompt("Bank Synchronization");
+      return;
+    }
     if (window.confirm("Are you sure you want to regenerate the API key? This will invalidate the previous key.")) {
       regenerateApiKey(accountId, {
         onSuccess: () => {
@@ -271,6 +288,10 @@ const Accounts = () => {
   };
 
   const handleSyncTransactions = (accountId) => {
+    if (!isSubscribed) {
+      openSubscriptionPrompt("Bank Synchronization");
+      return;
+    }
     syncTransactions(accountId, {
       onSuccess: () => {
         toast({
@@ -283,6 +304,10 @@ const Accounts = () => {
   };
 
   const handleConnectWallet = (account) => {
+    if (!isSubscribed) {
+      openSubscriptionPrompt("Physical Bluetooth Wallet");
+      return;
+    }
     setSelectedAccount(account);
     setIsWalletModalOpen(true);
   };
@@ -1014,16 +1039,23 @@ const Accounts = () => {
         </AlertDialog>
 
         <BankSyncModal
-          isOpen={isBankSyncModalOpen}
+          isOpen={isBankSyncModalOpen && isSubscribed}
           onClose={() => setIsBankSyncModalOpen(false)}
           account={selectedAccount}
         />
 
         {/* Add Wallet Modal */}
         <BluetoothWalletModal
-          isOpen={isWalletModalOpen}
+          isOpen={isWalletModalOpen && isSubscribed}
           onClose={() => setIsWalletModalOpen(false)}
           account={selectedAccount}
+        />
+
+        {/* Fin-Mate Pro Subscription Modal */}
+        <SubscriptionModal
+          isOpen={isSubscriptionModalOpen}
+          onClose={() => setIsSubscriptionModalOpen(false)}
+          triggerFeature={subscriptionTriggerFeature}
         />
       </div>
     </ResponsiveLayout>

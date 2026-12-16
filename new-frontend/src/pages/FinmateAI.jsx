@@ -19,6 +19,7 @@ import {
   Camera,
 } from "lucide-react";
 import { useAuthContext } from "@/contexts/AuthContext";
+import { SubscriptionGate } from "@/components/subscription/SubscriptionGate";
 import { Badge } from "@/components/ui/badge";
 import { Capacitor } from "@capacitor/core";
 import { Keyboard } from "@capacitor/keyboard";
@@ -656,6 +657,10 @@ const FinmateAI = () => {
 
   return (
     <ResponsiveLayout>
+      <SubscriptionGate
+        featureName="FinmateAI Chatbot"
+        description="Subscribe to Fin-Mate Pro (৳1.39/day via Banglalink) to chat with FinmateAI, log expenses in natural language, and get smart financial insights."
+      >
       {isAndroidApp ? (
         <AndroidChatBox />
       ) : (
@@ -996,6 +1001,7 @@ const FinmateAI = () => {
           </div>
         </div>
       )}
+      </SubscriptionGate>
     </ResponsiveLayout>
   );
 };

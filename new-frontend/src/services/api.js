@@ -35,9 +35,25 @@ export const authAPI = {
       phoneNumber: userData.phoneNumber,
     };
     
-    // This now returns registrationData instead of token
     const response = await apiClient.post("/auth/register", backendUserData);
-    
+
+    if (response.token) {
+      apiClient.setToken(response.token);
+      return {
+        token: response.token,
+        user: {
+          id: response.id,
+          email: response.email,
+          name: response.name,
+          firstName: response.name?.split(" ")[0] || "",
+          lastName: response.name?.split(" ").slice(1).join(" ") || "",
+          phoneNumber: response.phoneNumber,
+          avatar_url: response.avatar_url,
+        },
+        message: response.message,
+      };
+    }
+
     return {
       registrationData: response.registrationData,
       phoneNumber: response.phoneNumber,
@@ -1507,4 +1523,35 @@ export const balanceAdjustmentsAPI = {
       throw error;
     }
   }
+};
+
+// Applink Subscription Services (Daily BDT 1.39 Pro Plan)
+export const subscriptionAPI = {
+  getStatus: async () => {
+    return apiClient.get("/subscription/status");
+  },
+
+  requestOtp: async ({ phoneNumber, consentAccepted, channel, clientMeta }) => {
+    return apiClient.post("/subscription/otp/request", {
+      phoneNumber,
+      consentAccepted,
+      channel,
+      clientMeta,
+    });
+  },
+
+  verifyOtp: async ({ otpSessionId, otp }) => {
+    return apiClient.post("/subscription/otp/verify", {
+      otpSessionId,
+      otp,
+    });
+  },
+
+  syncStatus: async () => {
+    return apiClient.post("/subscription/sync", {});
+  },
+
+  unsubscribe: async () => {
+    return apiClient.post("/subscription/unsubscribe", {});
+  },
 };

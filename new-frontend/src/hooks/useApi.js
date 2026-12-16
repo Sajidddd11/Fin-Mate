@@ -13,7 +13,8 @@ import {
   houseExpensesAPI,
   mealAttendanceAPI,
   balanceTransactionsAPI,
-  balanceAdjustmentsAPI
+  balanceAdjustmentsAPI,
+  subscriptionAPI
 } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
@@ -72,12 +73,21 @@ export const useAuth = () => {
   const registerMutation = useMutation({
     mutationFn: authAPI.register,
     onSuccess: (data) => {
-      // Instead of setting user data, we redirect to OTP verification
+      if (data?.token && data?.user) {
+        queryClient.setQueryData(["currentUser"], data.user);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        toast({
+          title: "Account Created! 🎉",
+          description: "Welcome to Fin-Mate!",
+        });
+        window.location.href = "/dashboard";
+        return;
+      }
+      // Fallback if OTP flow is ever re-enabled
       toast({
         title: "Verification Required",
         description: "Please enter the verification code sent to your phone.",
       });
-      // Redirect to OTP verification page with registration data
       window.location.href = `/verify-otp?registrationData=${encodeURIComponent(data.registrationData)}&phoneNumber=${encodeURIComponent(data.phoneNumber)}`;
     },
     onError: (error) => {
@@ -1587,5 +1597,112 @@ export const useBalanceAdjustments = (houseId) => {
       adjustmentsQuery.refetch();
       combinedBalancesQuery.refetch();
     },
+  };
+};
+
+// Applink Subscription Hook (reads local DB mirror; zero Applink calls on normal page loads)
+export const useSubscription = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const hasToken = !!localStorage.getItem("fin_mate_token");
+
+  const statusQuery = useQuery({
+    queryKey: ["subscriptionStatus"],
+    queryFn: subscriptionAPI.getStatus,
+    enabled: hasToken,
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+
+  const requestOtpMutation = useMutation({
+    mutationFn: subscriptionAPI.requestOtp,
+    onError: (error) => {
+      toast({
+        title: "Could not send PIN",
+        description: error.message || "Please check your Banglalink number and try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyOtpMutation = useMutation({
+    mutationFn: subscriptionAPI.verifyOtp,
+    onSuccess: (data) => {
+      if (data?.subscription) {
+        queryClient.setQueryData(["subscriptionStatus"], data.subscription);
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["subscriptionStatus"] });
+      }
+    },
+    onError: (error) => {
+      toast({
+        title: "Verification Failed",
+        description: error.message || "Please check the PIN and try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const syncStatusMutation = useMutation({
+    mutationFn: subscriptionAPI.syncStatus,
+    onSuccess: (data) => {
+      if (data?.subscription) {
+        queryClient.setQueryData(["subscriptionStatus"], data.subscription);
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["subscriptionStatus"] });
+      }
+    },
+    onError: (error) => {
+      toast({
+        title: "Status Sync Failed",
+        description: error.message || "Unable to refresh subscription status right now.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unsubscribeMutation = useMutation({
+    mutationFn: subscriptionAPI.unsubscribe,
+    onSuccess: (data) => {
+      if (data?.subscription) {
+        queryClient.setQueryData(["subscriptionStatus"], data.subscription);
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["subscriptionStatus"] });
+      }
+      toast({
+        title: "Unsubscribed",
+        description: "Your Fin-Mate Pro daily subscription has been cancelled.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Unsubscribe Failed",
+        description: error.message || "Please try again or text STOP chin1 to 21213.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const subscription = statusQuery.data || null;
+  const status = subscription?.status || "UNREGISTERED";
+  const isSubscribed = Boolean(subscription?.isSubscribed);
+  const isPending = Boolean(subscription?.isPending);
+
+  return {
+    subscription,
+    status,
+    isSubscribed,
+    isPending,
+    isLoading: hasToken && statusQuery.isLoading,
+    isError: statusQuery.isError,
+    refetch: statusQuery.refetch,
+    requestOtp: requestOtpMutation.mutateAsync,
+    verifyOtp: verifyOtpMutation.mutateAsync,
+    syncStatus: syncStatusMutation.mutateAsync,
+    unsubscribe: unsubscribeMutation.mutateAsync,
+    isRequestingOtp: requestOtpMutation.isPending,
+    isVerifyingOtp: verifyOtpMutation.isPending,
+    isSyncing: syncStatusMutation.isPending,
+    isUnsubscribing: unsubscribeMutation.isPending,
   };
 };

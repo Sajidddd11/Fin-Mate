@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
 import { AddTransactionModal } from "@/components/modals/AddTransactionModal";
-import { useAccounts, useTransactions } from "@/hooks/useApi";
+import { useAccounts, useTransactions, useSubscription } from "@/hooks/useApi";
 import FormatTaka from "@/components/ui/FormatTaka";
 
 const navigation = [
@@ -43,6 +43,7 @@ export const Sidebar = () => {
   const [isAddTransactionModalOpen, setIsAddTransactionModalOpen] = useState(false);
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const { transactions, isLoading: transactionsLoading } = useTransactions({ limit: 3 });
+  const { isSubscribed } = useSubscription();
   const [totalBalance, setTotalBalance] = useState(0);
   const [monthlyChange, setMonthlyChange] = useState(0);
 
@@ -101,7 +102,12 @@ export const Sidebar = () => {
               }
             >
               <item.icon className="h-5 w-5 mr-3" />
-              {item.name}
+              <span className="flex-1">{item.name}</span>
+              {item.href === "/finmate-ai" && !isSubscribed && (
+                <Badge className="ml-2 text-[10px] px-1.5 py-0 bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30">
+                  PRO
+                </Badge>
+              )}
             </NavLink>
           ))}
         </nav>

@@ -102,27 +102,38 @@ router.post('/register', async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Store registration data in a JWT to be used after OTP verification
-    const registrationData = jwt.sign(
-      { email, password: hashedPassword, name, phoneNumber },
-      process.env.JWT_SECRET,
-      { expiresIn: '15m' } // Registration data expires in 15 minutes
-    );
+    // Create user directly (sign-up OTP disabled)
+    const { data: newUser, error: createError } = await supabase
+      .from('users')
+      .insert([
+        { email, password: hashedPassword, name, phone_number: phoneNumber }
+      ])
+      .select();
 
-    // Send OTP to the phone number
-    const otpResult = await smsService.sendOTPSms(phoneNumber);
-
-    if (!otpResult.success) {
-      return res.status(400).json({ 
-        message: 'Failed to send verification code', 
-        error: otpResult.error 
+    if (createError || !newUser || !newUser[0]) {
+      console.error('Error creating user:', createError);
+      return res.status(500).json({
+        success: false,
+        message: 'Error creating user',
+        error: createError
       });
     }
 
-    res.json({
-      message: 'Verification code sent to your phone number',
-      phoneNumber,
-      registrationData
+    const token = jwt.sign(
+      { id: newUser[0].id, email: newUser[0].email },
+      process.env.JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Account created successfully',
+      id: newUser[0].id,
+      name: newUser[0].name,
+      email: newUser[0].email,
+      phoneNumber: newUser[0].phone_number,
+      avatar_url: newUser[0].avatar_url,
+      token
     });
   } catch (error) {
     console.error('Registration initiation error:', error);

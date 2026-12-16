@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { supabase } = require('../config/supabaseClient');
 const auth = require('../middleware/auth');
+const requireSubscription = require('../middleware/requireSubscription');
+const subscriptionService = require('../services/subscriptionService');
 const openaiSmsService = require('../services/openaiSmsService');
 const dotenv = require('dotenv');
 
@@ -153,7 +155,7 @@ async function processWithLLM(sms, bankName) {
  *         description: Server error
  */
 // Get all bank SMS formats
-router.get('/formats', auth, async (req, res) => {
+router.get('/formats', auth, requireSubscription, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('bank_sms_formats')
@@ -191,7 +193,7 @@ router.get('/formats', auth, async (req, res) => {
  *         description: Server error
  */
 // Get all bank SMS senders (NEW ENDPOINT for mobile app)
-router.get('/senders', auth, async (req, res) => {
+router.get('/senders', auth, requireSubscription, async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('bank_sms_senders')
@@ -317,7 +319,7 @@ router.get('/account/:apiKey', async (req, res) => {
  *         description: Server error
  */
 // Process bank SMS (MOBILE VERSION - uses JWT auth)
-router.post('/process-mobile', auth, async (req, res) => {
+router.post('/process-mobile', auth, requireSubscription, async (req, res) => {
   try {
     const userId = req.user.id;
     const { account_id, sms } = req.body;
@@ -342,6 +344,16 @@ router.post('/process-mobile', auth, async (req, res) => {
       
     if (accountError || !account) {
       return res.status(404).json({ message: 'Account not found or not a bank account' });
+    }
+
+    // Enforce active Fin-Mate Pro subscription for API-key Bank Sync
+    const subscription = await subscriptionService.getUserSubscription(account.user_id);
+    if (!subscription.isSubscribed) {
+      return res.status(403).json({
+        message: 'An active Fin-Mate Pro subscription (BDT 1.39/day) is required for Bank Synchronization.',
+        code: 'SUBSCRIPTION_REQUIRED',
+        subscriptionStatus: subscription.status,
+      });
     }
     
     // Process SMS based on the configured method
@@ -564,6 +576,16 @@ router.post('/process/:apiKey', async (req, res) => {
     if (accountError || !account) {
       return res.status(404).json({ message: 'Account not found or not a bank account' });
     }
+
+    // Enforce active Fin-Mate Pro subscription for API-key Bank Sync
+    const subscription = await subscriptionService.getUserSubscription(account.user_id);
+    if (!subscription.isSubscribed) {
+      return res.status(403).json({
+        message: 'An active Fin-Mate Pro subscription (BDT 1.39/day) is required for Bank Synchronization.',
+        code: 'SUBSCRIPTION_REQUIRED',
+        subscriptionStatus: subscription.status,
+      });
+    }
     
     // Process SMS based on the configured method
     let transactionData;
@@ -752,7 +774,7 @@ router.post('/process/:apiKey', async (req, res) => {
  *         description: Server error
  */
 // Get SMS sender numbers for the user's bank accounts
-router.get('/user-bank-senders', auth, async (req, res) => {
+router.get('/user-bank-senders', auth, requireSubscription, async (req, res) => {
   try {
     const userId = req.user.id;
     

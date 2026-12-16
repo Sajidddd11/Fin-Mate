@@ -8,6 +8,10 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "capacitor-sms-receiver": path.resolve(
+        __dirname,
+        "./android/capacitor-sms-receiver/src/index.ts"
+      ),
     },
   },
   server: {

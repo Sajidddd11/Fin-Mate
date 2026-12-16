@@ -16,6 +16,7 @@ import { AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useApi";
 import { useToast } from "@/hooks/use-toast";
 import { bluetoothWalletService } from "@/services/bluetooth-wallet-service";
+import { subscriptionAPI } from "@/services/api";
 
 // Import pages
 import Landing from "./pages/Landing";
@@ -154,8 +155,16 @@ const App = () => {
   useEffect(() => {
     const reconnectWalletDevices = async () => {
       try {
-        // Check if auto-reconnect is enabled
+        // Check if auto-reconnect is enabled and user has an active Pro subscription
         if (!bluetoothWalletService.autoReconnectEnabled) return;
+        if (!localStorage.getItem('fin_mate_token')) return;
+
+        try {
+          const sub = await subscriptionAPI.getStatus();
+          if (!sub?.isSubscribed) return;
+        } catch {
+          return;
+        }
         
         // Show reconnecting toast
         const reconnectingToast = toast({

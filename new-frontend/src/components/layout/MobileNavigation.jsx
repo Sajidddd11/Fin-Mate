@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AddTransactionModal } from "@/components/modals/AddTransactionModal";
+import { useSubscription } from "@/hooks/useApi";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -26,6 +27,7 @@ const navigation = [
 export const MobileNavigation = () => {
   const location = useLocation();
   const [isAddTransactionModalOpen, setIsAddTransactionModalOpen] = useState(false);
+  const { isSubscribed } = useSubscription();
 
   // Debug logging
   console.log('MobileNavigation render:', {
@@ -65,7 +67,14 @@ export const MobileNavigation = () => {
                     : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300",
                 )}
               >
-                <item.icon className="h-5 w-5" />
+                <div className="relative">
+                  <item.icon className="h-5 w-5" />
+                  {item.href === "/finmate-ai" && !isSubscribed && (
+                    <span className="absolute -top-1 -right-2 text-[8px] font-bold px-1 rounded bg-amber-500 text-white leading-tight">
+                      PRO
+                    </span>
+                  )}
+                </div>
                 <span className="text-xs font-medium">{item.name}</span>
                 {isActive && (
                   <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-8 h-1 bg-finmate-primary rounded-full" />

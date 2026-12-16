@@ -38,63 +38,55 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
           return done(fetchError);
         }
 
-        // If user exists and has phone number, proceed with normal login
-        if (existingUser && existingUser.phone_number) {
-          // Update user's profile picture if available from Google
-          if (picture && picture !== existingUser.avatar_url) {
+        // Sign-up phone OTP disabled: log in existing user or create Google user directly
+        let userRecord = existingUser;
+        let isNewUser = false;
+
+        if (userRecord) {
+          if (picture && picture !== userRecord.avatar_url) {
             const { error: updateError } = await supabase
               .from('users')
               .update({ avatar_url: picture })
-              .eq('id', existingUser.id);
-            
+              .eq('id', userRecord.id);
+
             if (!updateError) {
-              existingUser.avatar_url = picture;
+              userRecord.avatar_url = picture;
             }
           }
-          
-          // Generate JWT token
-          const token = jwt.sign(
-            { id: existingUser.id, email: existingUser.email },
-            process.env.JWT_SECRET,
-            { expiresIn: '30d' }
-          );
+        } else {
+          const { data: createdUsers, error: createError } = await supabase
+            .from('users')
+            .insert([
+              {
+                email,
+                name,
+                avatar_url: picture,
+                password: '',
+                phone_number: null,
+              }
+            ])
+            .select();
 
-          return done(null, { 
-            user: existingUser, 
-            token,
-            isNewUser: false
-          });
+          if (createError || !createdUsers || !createdUsers[0]) {
+            console.error('Error creating Google user:', createError);
+            return done(createError || new Error('Failed to create user'));
+          }
+
+          userRecord = createdUsers[0];
+          isNewUser = true;
         }
-        
-        // If user exists but doesn't have phone number, or if user doesn't exist
-        // Create temporary user data or get existing user data
-        const userData = existingUser || {
-          email,
-          name,
-          avatar_url: picture, // Include Google profile picture
-          password: '', // Empty password for OAuth users
-          isNewRegistration: true
-        };
-        
-        // Create a temporary token with user data for the frontend to complete registration with phone verification
-        const authData = jwt.sign(
-          { 
-            id: existingUser ? existingUser.id : null,
-            email, 
-            name,
-            avatar_url: picture, // Include Google profile picture
-            isNewUser: !existingUser
-          },
+
+        const token = jwt.sign(
+          { id: userRecord.id, email: userRecord.email },
           process.env.JWT_SECRET,
-          { expiresIn: '15m' }
+          { expiresIn: '30d' }
         );
 
-        // Return auth data for phone verification
-        return done(null, { 
-          user: userData, 
-          token: null, // No token yet - will be generated after phone verification
-          authData, // Temporary auth data for phone verification
-          requiresPhoneVerification: true
+        return done(null, {
+          user: userRecord,
+          token,
+          isNewUser,
+          requiresPhoneVerification: false
         });
       } catch (error) {
         console.error('Error in Google authentication:', error);

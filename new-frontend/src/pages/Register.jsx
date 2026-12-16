@@ -55,13 +55,13 @@ const Register = () => {
           phoneNumber: formattedPhoneNumber,
         });
         
-        // The register function now redirects to OTP page, so we don't need to do anything else here
         setModal({
           open: true,
           type: "success",
-          title: "Verification Required",
-          description: "Please check your phone for a verification code.",
+          title: "Account Created!",
+          description: "Welcome to Fin-Mate! Redirecting to your dashboard...",
         });
+        setTimeout(() => navigate("/dashboard"), 800);
       } catch (err) {
         setModal({
           open: true,

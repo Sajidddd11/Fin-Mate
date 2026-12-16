@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { cn } from "@/lib/utils";
 import { useAuthContext } from "@/contexts/AuthContext";
+import { SubscriptionCard } from "@/components/subscription/SubscriptionCard";
 
 const initialProfile = {
   name: "",
@@ -149,6 +150,9 @@ const Profile = () => {
             </div>
           )}
         </GlassCard>
+
+        {/* Subscription Management */}
+        <SubscriptionCard />
       </div>
     </ResponsiveLayout>
   );
