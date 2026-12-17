@@ -101,7 +101,7 @@ const AuthCallback = () => {
           throw new Error('Invalid authentication data received');
         }
         
-        // Process the auth callback using the mutation
+        // Process the auth callback using the mutat ion
         await handleAuthCallbackMutation.mutateAsync(params);
         
         // Navigate to dashboard after successful authentication
