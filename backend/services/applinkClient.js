@@ -65,6 +65,11 @@ function normalizeTelAddress(input) {
     return normalizePlainMsisdn(rest);
   }
 
+  // Bare opaque/masked subscriberId (no tel: prefix, e.g. Applink base64 token)
+  if (!/^[+\d\s\-()]+$/.test(trimmed) && /^[A-Za-z0-9+/=_-]{16,}$/.test(trimmed)) {
+    return `tel:${trimmed}`;
+  }
+
   return normalizePlainMsisdn(trimmed);
 }
 
@@ -89,15 +94,38 @@ function normalizePlainMsisdn(raw) {
 }
 
 /**
- * Mask subscriberId for logs — keeps prefix and last 3 characters.
+ * Compact masked subscriberId for logs — caps mask length so opaque tokens don't flood logs.
  */
 function maskAddress(address) {
   if (!address || typeof address !== 'string') return '***';
-  const clean = address.startsWith('tel:') ? address.slice(4) : address;
+  const clean = address.replace(/^tel:/i, '').trim();
   if (clean.length <= 6) return 'tel:***';
   const prefix = clean.slice(0, 3);
   const suffix = clean.slice(-3);
-  return `tel:${prefix}${'*'.repeat(Math.max(3, clean.length - 6))}${suffix}`;
+  const starCount = Math.min(7, Math.max(3, clean.length - 6));
+  return `tel:${prefix}${'*'.repeat(starCount)}${suffix}`;
+}
+
+/**
+ * Clean, short display label for UI (handles both plain BD MSISDNs and opaque Applink masked IDs).
+ */
+function formatSubscriberDisplay(address) {
+  if (!address || typeof address !== 'string') return null;
+  const clean = address.replace(/^tel:/i, '').trim();
+  if (!clean) return null;
+
+  // Plain Bangladesh MSISDN: 8801XXXXXXXXX -> +880 19****530
+  if (/^8801[3-9]\d{8}$/.test(clean)) {
+    return `+880 ${clean.slice(3, 5)}****${clean.slice(-3)}`;
+  }
+
+  // Opaque/encrypted Applink subscriber token -> compact readable ID
+  if (clean.length > 14 || !/^\d+$/.test(clean)) {
+    return `Masked (${clean.slice(0, 4)}…${clean.slice(-4)})`;
+  }
+
+  if (clean.length <= 6) return '***';
+  return `${clean.slice(0, 3)}****${clean.slice(-3)}`;
 }
 
 /**
@@ -353,6 +381,7 @@ module.exports = {
   classifyStatusCode,
   normalizeTelAddress,
   maskAddress,
+  formatSubscriberDisplay,
   normalizeSubscriptionStatus,
   requestOtp,
   verifyOtp,

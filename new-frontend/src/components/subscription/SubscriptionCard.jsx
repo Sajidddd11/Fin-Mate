@@ -24,9 +24,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useSubscription } from "@/hooks/useApi";
+import { useToast } from "@/hooks/use-toast";
 import { SubscriptionModal } from "./SubscriptionModal";
 
 export const SubscriptionCard = () => {
+  const { toast } = useToast();
   const {
     subscription,
     status,
@@ -41,6 +43,31 @@ export const SubscriptionCard = () => {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUnsubDialogOpen, setIsUnsubDialogOpen] = useState(false);
+
+  const handleManualSync = async () => {
+    try {
+      const res = await syncStatus();
+      const synced = res?.subscription;
+      if (synced?.isSubscribed) {
+        toast({
+          title: "Subscription Active",
+          description: "Your Fin-Mate Pro subscription is active.",
+        });
+      } else if (synced?.isPending) {
+        toast({
+          title: "Activation Pending",
+          description: "Banglalink is still confirming your charge. Try again in a few seconds.",
+        });
+      } else {
+        toast({
+          title: "Status Up to Date",
+          description: "You are currently on the Free Plan (not subscribed).",
+        });
+      }
+    } catch {
+      // Error toast is handled by the mutation
+    }
+  };
 
   const renderStatusBadge = () => {
     if (isSubscribed) {
@@ -115,23 +142,26 @@ export const SubscriptionCard = () => {
 
               {subscription?.subscriberIdMasked && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs rounded-lg bg-gray-50 dark:bg-gray-800/60 p-3 border border-gray-100 dark:border-gray-800">
-                  <div>
-                    <span className="text-gray-500 dark:text-gray-400 block">Banglalink Number</span>
-                    <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
+                  <div className="min-w-0">
+                    <span className="text-gray-500 dark:text-gray-400 block">Banglalink Subscriber</span>
+                    <span
+                      className="font-mono font-medium text-gray-900 dark:text-gray-100 block truncate"
+                      title={subscription.subscriberIdMasked}
+                    >
                       {subscription.subscriberIdMasked}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-gray-500 dark:text-gray-400 block">Last Charged</span>
-                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                    <span className="font-medium text-gray-900 dark:text-gray-100 block truncate">
                       {subscription.lastChargedAt
                         ? new Date(subscription.lastChargedAt).toLocaleString()
                         : "—"}
                     </span>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-gray-500 dark:text-gray-400 block">Plan Rate</span>
-                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                    <span className="font-medium text-gray-900 dark:text-gray-100 block truncate">
                       ৳1.39 / day (incl. tax)
                     </span>
                   </div>
@@ -150,7 +180,7 @@ export const SubscriptionCard = () => {
                 )}
 
                 {subscription?.subscriberIdMasked && (
-                  <Button variant="outline" size="sm" onClick={() => syncStatus()} disabled={isSyncing}>
+                  <Button variant="outline" size="sm" onClick={handleManualSync} disabled={isSyncing}>
                     {isSyncing ? (
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     ) : (

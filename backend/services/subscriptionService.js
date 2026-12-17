@@ -63,7 +63,7 @@ function formatSubscriptionResponse(row) {
     isSubscribed,
     status,
     isPending: PENDING_STATUSES.has(status),
-    subscriberIdMasked: row?.subscriber_id ? applinkClient.maskAddress(row.subscriber_id) : null,
+    subscriberIdMasked: row?.subscriber_id ? applinkClient.formatSubscriberDisplay(row.subscriber_id) : null,
     frequency: row?.frequency || SUBSCRIPTION_PLAN.frequency,
     lastChargedAt: row?.last_charged_at || null,
     lastChargedAmount: row?.last_charged_amount || null,
@@ -210,7 +210,7 @@ async function initiateOtpSubscription(userId, phoneNumber, options = {}) {
     otpSessionId: sessionRow.id,
     expiresAt: sessionRow.expires_at,
     expiresInSeconds: otpTtlSeconds,
-    maskedPhone: applinkClient.maskAddress(normalizedMsisdn),
+    maskedPhone: applinkClient.formatSubscriberDisplay(normalizedMsisdn),
   };
 }
 
@@ -389,10 +389,62 @@ async function syncUserSubscription(userId, { bypassCooldown = false } = {}) {
   }
   lastSyncByUser.set(userId, Date.now());
 
-  const infoList = await applinkClient.getSubscriberChargingInfo([row.subscriber_id]);
-  const info = infoList.find((item) => item.subscriberId === row.subscriber_id) || infoList[0];
+  let infoList;
+  try {
+    infoList = await applinkClient.getSubscriberChargingInfo([row.subscriber_id]);
+  } catch (err) {
+    // Applink returns E1951 ("Format of the address is invalid Or User Already UnRegistered")
+    // when checking a subscriber who is already unsubscribed. Treat that as confirmed UNREGISTERED.
+    if (err instanceof applinkClient.ApplinkError && err.statusCode === 'E1951') {
+      const nowIso = new Date().toISOString();
+      const { data: updatedRow, error: updateErr } = await supabase
+        .from('user_subscriptions')
+        .update({
+          status: 'UNREGISTERED',
+          last_confirmed_at: nowIso,
+          last_confirmed_source: 'reconcile',
+          unsubscribed_at: row.unsubscribed_at || nowIso,
+        })
+        .eq('user_id', userId)
+        .select('*')
+        .single();
 
-  if (!info || info.statusCode !== 'S1000') {
+      if (updateErr) throw updateErr;
+      return formatSubscriptionResponse(updatedRow);
+    }
+    throw err;
+  }
+
+  const rowBare = row.subscriber_id.replace(/^tel:/i, '');
+  const info =
+    infoList.find((item) => {
+      const itemBare = (item.subscriberId || '').replace(/^tel:/i, '');
+      return item.subscriberId === row.subscriber_id || (itemBare && itemBare === rowBare);
+    }) || infoList[0];
+
+  if (!info) {
+    return formatSubscriptionResponse(row);
+  }
+
+  if (info.statusCode === 'E1951') {
+    const nowIso = new Date().toISOString();
+    const { data: updatedRow, error: updateErr } = await supabase
+      .from('user_subscriptions')
+      .update({
+        status: 'UNREGISTERED',
+        last_confirmed_at: nowIso,
+        last_confirmed_source: 'reconcile',
+        unsubscribed_at: row.unsubscribed_at || nowIso,
+      })
+      .eq('user_id', userId)
+      .select('*')
+      .single();
+
+    if (updateErr) throw updateErr;
+    return formatSubscriptionResponse(updatedRow);
+  }
+
+  if (info.statusCode !== 'S1000') {
     return formatSubscriptionResponse(row);
   }
 
@@ -439,9 +491,18 @@ async function unsubscribeUser(userId) {
     return formatSubscriptionResponse(row);
   }
 
-  const result = await applinkClient.unregister(row.subscriber_id);
+  let nextStatus = 'UNREGISTERED';
+  try {
+    const result = await applinkClient.unregister(row.subscriber_id);
+    nextStatus = result.subscriptionStatus || 'UNREGISTERED';
+  } catch (err) {
+    // E1951 means user is already unregistered on Applink — mirror UNREGISTERED cleanly
+    if (!(err instanceof applinkClient.ApplinkError && err.statusCode === 'E1951')) {
+      throw err;
+    }
+  }
+
   const nowIso = new Date().toISOString();
-  const nextStatus = result.subscriptionStatus || 'UNREGISTERED';
 
   const { data: updatedRow, error: updateErr } = await supabase
     .from('user_subscriptions')
@@ -548,15 +609,17 @@ async function processSubscriberNotification(rawBody) {
     updatePayload.unsubscribed_at = parseApplinkDate(timeStamp) || nowIso;
   }
 
-  // Update matching subscription row (try exact subscriberId first, then normalized tel: form)
-  let normalizedCandidate = subscriberId;
+  // Update matching subscription row (match raw, bare without tel:, with tel:, and normalized MSISDN)
+  const bareId = subscriberId.replace(/^tel:/i, '').trim();
+  const withTel = bareId ? `tel:${bareId}` : subscriberId;
+  let normalizedCandidate = withTel;
   try {
     normalizedCandidate = applinkClient.normalizeTelAddress(subscriberId);
   } catch {
     // Keep opaque subscriberId as-is
   }
 
-  const candidates = [...new Set([subscriberId, normalizedCandidate])];
+  const candidates = [...new Set([subscriberId, bareId, withTel, normalizedCandidate].filter(Boolean))];
   const { data: matchedRows, error: updateSubErr } = await supabase
     .from('user_subscriptions')
     .update(updatePayload)
@@ -599,14 +662,51 @@ async function reconcileStaleSubscriptions() {
   }
   if (!rows || rows.length === 0) return { checked: 0, updated: 0 };
 
-  const bySubId = new Map(rows.map((r) => [r.subscriber_id, r]));
-  const infoList = await applinkClient.getSubscriberChargingInfo([...bySubId.keys()]);
+  const byBareId = new Map(
+    rows.map((r) => [r.subscriber_id.replace(/^tel:/i, '').trim(), r])
+  );
+  let infoList = [];
+  try {
+    infoList = await applinkClient.getSubscriberChargingInfo(rows.map((r) => r.subscriber_id));
+  } catch (err) {
+    if (err instanceof applinkClient.ApplinkError && err.statusCode === 'E1951') {
+      console.warn('[Applink][Reconcile] Batch returned E1951; falling back to per-user sync');
+      let updated = 0;
+      for (const r of rows) {
+        try {
+          await syncUserSubscription(r.user_id, { bypassCooldown: true });
+          updated += 1;
+        } catch (singleErr) {
+          console.warn('[Applink][Reconcile] Single sync skipped:', singleErr.message);
+        }
+      }
+      return { checked: rows.length, updated };
+    }
+    throw err;
+  }
 
   let updated = 0;
   const nowIso = new Date().toISOString();
   for (const info of infoList) {
-    const row = bySubId.get(info.subscriberId);
-    if (!row || info.statusCode !== 'S1000') continue;
+    const bareInfoId = (info.subscriberId || '').replace(/^tel:/i, '').trim();
+    const row = byBareId.get(bareInfoId);
+    if (!row) continue;
+
+    if (info.statusCode === 'E1951') {
+      const { error: patchErr } = await supabase
+        .from('user_subscriptions')
+        .update({
+          status: 'UNREGISTERED',
+          last_confirmed_at: nowIso,
+          last_confirmed_source: 'reconcile',
+          unsubscribed_at: row.unsubscribed_at || nowIso,
+        })
+        .eq('id', row.id);
+      if (!patchErr) updated += 1;
+      continue;
+    }
+
+    if (info.statusCode !== 'S1000') continue;
 
     const patch = {
       status: info.subscriptionStatus,
