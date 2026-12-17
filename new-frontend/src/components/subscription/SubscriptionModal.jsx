@@ -39,6 +39,7 @@ export const SubscriptionModal = ({ isOpen, onClose, triggerFeature }) => {
   const { user } = useAuthContext();
   const { toast } = useToast();
   const {
+    subscription,
     requestOtp,
     verifyOtp,
     syncStatus,
@@ -262,9 +263,21 @@ export const SubscriptionModal = ({ isOpen, onClose, triggerFeature }) => {
                 Billing: ৳1.39/day (BDT 1.00 + VAT/Tax) — Auto-renews daily via Banglalink
               </p>
               <p>
-                Cancel anytime from Fin-Mate Settings or by texting{" "}
-                <span className="font-mono font-semibold">STOP chin1</span> to{" "}
-                <span className="font-mono font-semibold">21213</span>.
+                {subscription?.plan?.cancelSmsText && subscription?.plan?.cancelSmsShortcode ? (
+                  <>
+                    Cancel anytime from Fin-Mate Settings or by texting{" "}
+                    <span className="font-mono font-semibold">
+                      {subscription.plan.cancelSmsText}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-mono font-semibold">
+                      {subscription.plan.cancelSmsShortcode}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  "Cancel anytime from Fin-Mate Settings or via Banglalink SMS."
+                )}
               </p>
             </div>
 

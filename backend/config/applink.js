@@ -10,17 +10,31 @@ const ENDPOINT_ENV_VARS = {
   subscriptionChargingInfo: 'APPLINK_SUBSCRIPTION_CHARGING_INFO_URL',
 };
 
+function readTrimmedEnv(name) {
+  const value = process.env[name];
+  if (typeof value !== 'string') return '';
+  return value.trim();
+}
+
+const cancelSmsText = readTrimmedEnv('APPLINK_CANCEL_SMS_TEXT') || null;
+const cancelSmsShortcode = readTrimmedEnv('APPLINK_CANCEL_SMS_SHORTCODE') || null;
+const cancelSmsClause =
+  cancelSmsText && cancelSmsShortcode
+    ? `by texting ${cancelSmsText} to ${cancelSmsShortcode}`
+    : 'via Banglalink SMS';
+
 const SUBSCRIPTION_PLAN = {
+  appName: 'Finmate',
+  appDescription: 'Finance management',
   name: 'Fin-Mate Pro',
   frequency: 'daily',
   baseAmountBdt: '1.00',
   displayPriceBdt: '1.39',
   currency: 'BDT',
   taxInclusive: true,
-  cancelSmsText: 'STOP chin1',
-  cancelSmsShortcode: '21213',
-  disclosureText:
-    'I agree to subscribe to Fin-Mate Pro via Banglalink at BDT 1.39/day (BDT 1.00 + VAT/Tax, auto-renewing daily). I can cancel anytime from Fin-Mate Settings or by texting STOP chin1 to 21213.',
+  cancelSmsText,
+  cancelSmsShortcode,
+  disclosureText: `I agree to subscribe to Fin-Mate Pro via Banglalink at BDT 1.39/day (BDT 1.00 + VAT/Tax, auto-renewing daily). I can cancel anytime from Fin-Mate Settings or ${cancelSmsClause}.`,
   features: [
     {
       id: 'ai_chatbot',
@@ -39,12 +53,6 @@ const SUBSCRIPTION_PLAN = {
     },
   ],
 };
-
-function readTrimmedEnv(name) {
-  const value = process.env[name];
-  if (typeof value !== 'string') return '';
-  return value.trim();
-}
 
 function getApplinkConfig() {
   const appId = readTrimmedEnv('APPLINK_APP_ID');

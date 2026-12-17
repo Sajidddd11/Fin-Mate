@@ -175,9 +175,21 @@ export const SubscriptionCard = () => {
               </div>
 
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                You can also cancel anytime via Banglalink SMS by texting{" "}
-                <span className="font-mono font-medium">STOP chin1</span> to{" "}
-                <span className="font-mono font-medium">21213</span>.
+                {subscription?.plan?.cancelSmsText && subscription?.plan?.cancelSmsShortcode ? (
+                  <>
+                    You can also cancel anytime via Banglalink SMS by texting{" "}
+                    <span className="font-mono font-medium">
+                      {subscription.plan.cancelSmsText}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-mono font-medium">
+                      {subscription.plan.cancelSmsShortcode}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  "You can cancel anytime from Fin-Mate Settings or via Banglalink SMS."
+                )}
               </p>
             </>
           )}

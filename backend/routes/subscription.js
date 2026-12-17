@@ -169,15 +169,16 @@ router.post('/unsubscribe', auth, async (req, res) => {
 });
 
 /**
- * POST /api/subscription/notify
- * Inbound Applink Subscriber Notification webhook (matches portal URL /api/subscription/notify).
+ * POST /api/notify (primary, matches Finmate portal URL https://finmate.mooo.com/api/notify)
+ * POST /api/subscription/notify (legacy alias)
+ * Inbound Applink Subscriber Notification webhook.
  *
  * Rules enforced:
  * - Always acknowledge HTTP 200 {"statusCode":"S1000","statusDetail":"Success"} immediately.
  * - Process DB update asynchronously via setImmediate.
  * - Strip password field before any log or persistence.
  */
-router.post('/notify', (req, res) => {
+function handleNotifyWebhook(req, res) {
   const { callbackAllowedIps } = getApplinkConfig();
   const clientIp = getClientIp(req);
 
@@ -200,6 +201,10 @@ router.post('/notify', (req, res) => {
       console.error('[Applink][Notify] Async processing failed:', err.message);
     });
   });
-});
+}
+
+router.post('/notify', handleNotifyWebhook);
+
+router.handleNotifyWebhook = handleNotifyWebhook;
 
 module.exports = router;

@@ -57,6 +57,7 @@ app.use('/api/goals', goalRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/sms', smsRoutes);
 app.use('/api/subscription', subscriptionRoutes);
+app.post('/api/notify', subscriptionRoutes.handleNotifyWebhook);
 
 // Bachelor house management routes
 app.use('/api/houses', housesRoutes);
@@ -77,7 +78,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpecs, { explorer: 
 // Error handling middleware
 app.use((err, req, res, next) => {
   // Applink callbacks must always acknowledge HTTP 200 S1000 even on malformed JSON
-  if (req.path === '/api/subscription/notify') {
+  if (req.path === '/api/notify' || req.path === '/api/subscription/notify') {
     console.warn('[Applink][Notify] Malformed payload acknowledged and discarded:', err.message);
     return res.status(200).json({ statusCode: 'S1000', statusDetail: 'Success' });
   }

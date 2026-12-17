@@ -1677,7 +1677,7 @@ export const useSubscription = () => {
     onError: (error) => {
       toast({
         title: "Unsubscribe Failed",
-        description: error.message || "Please try again or text STOP chin1 to 21213.",
+        description: error.message || "Please try again or cancel via Banglalink SMS.",
         variant: "destructive",
       });
     },
